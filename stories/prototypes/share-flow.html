@@ -48,7 +48,7 @@ const cover=`<!-- COVER -->`;
 const samples=[['晚风里的歌','demo'],['清晨练声','warmup-demo'],['冬日钟声','demo']];
 const path='M15 6l-6 6 6 6',right='M9 6l6 6-6 6',plus='M12 5v14M5 12h14',up='M12 15V3m-4 4 4-4 4 4M6 10H5a2 2 0 0 0-2 2v7a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7a2 2 0 0 0-2-2h-1',note='M9 18V5l10-2v13M9 18a3 3 0 1 1-3-3c2 0 3 1 3 3zm10-2a3 3 0 1 1-3-3c2 0 3 1 3 3z',x='M6 6l12 12M6 18L18 6',tick='m5 12 5 5 9-10';
 const ico=(d,n=20)=>`<span class="folioicon" style="width:${n}px;height:${n}px" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="${d}"/></svg></span>`;
-const fresh=()=>({songs:[],signedIn:false,name:'临时谱夹',code:'2468',shares:[],nextId:1});
+const fresh=()=>({songs:[],signedIn:false,name:'临时谱夹',code:'2468',shares:[],nextId:1,voiced:false});
 let s=fresh(),toastTimer,loads=0;
 const say=t=>{const b=$('.toast');b.textContent=t;b.classList.add('visible');clearTimeout(toastTimer);toastTimer=setTimeout(()=>b.classList.remove('visible'),1600)};
 const close=()=>{veil.hidden=true;$('.toast').classList.remove('visible')};
@@ -156,6 +156,15 @@ function practice(i,viewer){
    share.hidden=true;
    sub.textContent=one?'有人分享给你':'‹ 返回谱夹';
    take(lib,one?()=>{}:()=>inside(viewer));
+   if(!s.voiced){
+    // The player's own voice sheet, with nothing chosen yet.
+    d.querySelector('#ch-phone .part').click();
+    d.querySelector('#ch-settings-title').textContent='选择你的声部';
+    d.querySelector('.choices .quiet').hidden=true;
+    d.querySelectorAll('.choices [aria-pressed]').forEach(b=>{b.setAttribute('aria-pressed','false');[...b.children].slice(1).forEach(c=>c.hidden=true);b.addEventListener('click',()=>s.voiced=true)});
+    const tip=d.createElement('p');tip.textContent='会记住你的选择，右上角可以随时换。';
+    d.querySelector('.choices').prepend(tip);
+   }
   }
  });
 }
