@@ -41,7 +41,7 @@ async function page(indexedDB, hash = "") {
 }
 const titles = (w) =>
   [...w.document.querySelectorAll("#songfoliopreview .listitem b")].map((b) => b.textContent);
-test("导入多首都留在临时谱夹，坏文件单独说明，重新打开后还在，可以移除", async () => {
+test("导入多首后首页就是谱夹，坏文件单独说明，重新打开后还在，可以移除", async () => {
   const db = new IDBFactory();
   // The test double cannot clone a file, so keep only what it can store.
   const put = IDBObjectStore.prototype.put;
@@ -56,10 +56,11 @@ test("导入多首都留在临时谱夹，坏文件单独说明，重新打开�
   ]);
   await wait(() => !first.q("#songfoliopreview").hidden);
   assert.deepEqual(titles(first.w), ["甲", "乙"]);
-  assert.equal(first.w.location.hash, "#binder");
+  assert.equal(first.q("#desk").hidden, true);
   assert.match(first.q("#songfoliopreview .sheet").textContent, /坏的\.musicxml/);
   first.w.close();
-  const again = await page(db, "#binder");
+  const again = await page(db);
+  assert.equal(again.q("#desk").hidden, true);
   assert.deepEqual(titles(again.w), ["甲", "乙"]);
   again.q("#songfoliopreview .remove").click();
   again.q("#songfoliopreview .confirm").click();
@@ -68,9 +69,10 @@ test("导入多首都留在临时谱夹，坏文件单独说明，重新打开�
   again.q("#songfoliopreview .confirm").click();
   await wait(() => titles(again.w).length === 1);
   assert.deepEqual(titles(again.w), ["乙"]);
+  again.q("#songfoliopreview .remove").click();
+  again.q("#songfoliopreview .pick").click();
+  again.q("#songfoliopreview .confirm").click();
+  await wait(() => !again.q("#desk").hidden);
+  assert.equal(again.q("#songfoliopreview").hidden, true);
   again.w.close();
-  const home = await page(db);
-  await wait(() => /1 首/.test(home.q(".binder-trial").textContent));
-  assert.equal(home.q(".binder-trial").getAttribute("href"), "#binder");
-  home.w.close();
 });

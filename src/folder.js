@@ -1,4 +1,5 @@
-// The binder of scores imported on this device. Styles come from binders.html.
+// The home page once there are scores on this device: one list, no second page.
+// Styles come from binders.html.
 const folder = document.querySelector("#songfoliopreview"),
   part$ = (s) => folder.querySelector(s);
 const folderIcons = {
@@ -50,11 +51,20 @@ function scoreFacts({ song }) {
     ? `${bars} bars · ${parts} ${parts === 1 ? "part" : "parts"}`
     : `${bars} 小节 · ${parts} 个声部`;
 }
+// Where the player left off in this score.
+function barText({ id, song }) {
+  let bar = 1;
+  try {
+    const { pos } = JSON.parse(localStorage.getItem("choir:state:" + id));
+    const starts = song.starts || song.parts[0].map((_, m) => m * 16);
+    bar = Math.max(1, starts.filter((at, m) => m < song.parts[0].length && at <= pos).length);
+  } catch {}
+  return isEnglish ? `Bar ${bar}` : `第 ${bar} 小节`;
+}
 async function showFolder(failed = []) {
   watchAddress();
   const list = await shelfList();
   if (!list.length) {
-    history.replaceState(null, "", location.pathname + location.search);
     folder.hidden = true;
     return showDesk();
   }
@@ -63,25 +73,27 @@ async function showFolder(failed = []) {
   closeFolderSheet();
   part$(".device").lang = document.documentElement.lang;
   const cover = document.querySelector("#folder-cover").innerHTML;
-  part$(".content").innerHTML = `<div class="row"><button type="button" class="back-button">${folderIcon("back", 18)}<span>${uiText("首页")}</span></button><button type="button" class="round" aria-label="${uiText("再导入乐谱")}">${folderIcon("plus", 22)}</button></div>
-<div class="foliohead">${cover}<div class="grow"><h1>${uiText("临时谱夹")}</h1><small>${countText(list.length)}</small><small>${uiText("只存在这台设备，清除浏览器数据会丢失")}</small></div></div>
+  // A shortcut back to the last one. With a single score it would only repeat it.
+  const last = list.length > 1 && local && list.find(({ id }) => id === songId(local));
+  part$(".content").innerHTML = `<div class="row"><h1>${uiText("谱夹")}</h1><button type="button" class="lang">${isEnglish ? "中文" : "EN"}</button><button type="button" class="round" aria-label="${uiText("导入乐谱")}">${folderIcon("plus", 23)}</button></div>
+${last ? `<button type="button" class="resume">${cover}<div class="grow"><small>${uiText("继续练习")}</small><b>${plain(last.song.title)}</b><small>${barText(last)}</small></div>${folderIcon("next", 18)}</button>` : ""}
+<section class="library-group"><h2>${uiText("本机乐谱")}</h2><small>${uiText("只存在这台设备，清除浏览器数据会丢失")}</small>
 ${list
   .map(
     (entry, i) =>
       `<button type="button" class="listitem" data-score="${i}"><span class="note">${folderIcon("note", 20)}</span><div class="grow"><b>${plain(entry.song.title)}</b><small>${scoreFacts(entry)}</small></div>${folderIcon("next", 16)}</button>`,
   )
-  .join("")}
+  .join("")}</section>
 <button type="button" class="pill remove">${uiText("移除乐谱")}</button>
 <small class="folder-status" role="status"></small>`;
-  part$(".back-button").onclick = () => {
-    location.hash = "";
+  part$(".lang").onclick = switchLanguage;
+  const practise = ({ id, song }) => {
+    rememberLast(song);
+    location.hash = "id=" + id;
   };
+  if (last) part$(".resume").onclick = () => practise(last);
   for (const button of folder.querySelectorAll("[data-score]"))
-    button.onclick = () => {
-      const { id, song } = list[button.dataset.score];
-      rememberLast(song);
-      location.hash = "id=" + id;
-    };
+    button.onclick = () => practise(list[button.dataset.score]);
   const picker = part$(".folder-file");
   part$(".round").onclick = () => {
     picker.value = "";

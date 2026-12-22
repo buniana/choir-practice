@@ -7,13 +7,7 @@ function showDesk() {
   const binderLink = find(".binder-trial");
   binderLink.hidden = standalone;
   if (isEnglish) binderLink.href = "./binders.html?lang=en";
-  if (shelf)
-    shelfList().then((list) => {
-      if (!list.length) return;
-      binderLink.href = "#binder";
-      binderLink.textContent =
-        uiText("打开临时谱夹") + " · " + countText(list.length);
-    });
+
   for (const question of desk.querySelectorAll(".faq button")) {
     const answer = document.getElementById(
       question.getAttribute("aria-controls"),
@@ -55,10 +49,8 @@ function showDesk() {
     const { added, failed } = await importFiles(files);
     choose.disabled = false;
     notice.textContent = "";
-    if (added) {
-      history.pushState(null, "", "#binder");
-      showFolder(failed);
-    } else
+    if (added) showFolder(failed);
+    else
       notice.textContent = failed
         .map(([name, why]) => (failed.length > 1 ? name + "：" : "") + why)
         .join(" ");

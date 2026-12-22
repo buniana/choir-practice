@@ -94,7 +94,7 @@ function openPlayer(song, shared = null) {
   if (shelf && !shared && !song.demo && !song.demoId) {
     q(".library").setAttribute("aria-label", uiText("返回谱夹"));
     q(".library").onclick = () => {
-      location.hash = "binder";
+      location.hash = "";
     };
   }
   if (binderTrial) {
@@ -105,7 +105,6 @@ function openPlayer(song, shared = null) {
 }
 async function start() {
   if (window.indexedDB) await openShelf();
-  if (shelf && params.has("binder")) return showFolder();
   const auth = new URLSearchParams(location.search).get("code");
   if (db && auth) return finishLogin(auth);
   if (db && params.has("error")) {
@@ -115,7 +114,7 @@ async function start() {
       uiText("登录链接无效或已过期，请重新申请。");
     return;
   }
-  if (!project && !params.has("id")) return showDesk();
+  if (!project && !params.has("id")) return shelf ? showFolder() : showDesk();
   if (project && db) {
     try {
       const {
