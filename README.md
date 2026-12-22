@@ -66,6 +66,15 @@ npm start
 
 构建出的 `dist/index.html` 也可以单独双击打开，用来快速试谱。这样打开时没有分享按钮。
 
+### 设计系统（Storybook）
+
+```sh
+npm run storybook        # 本地打开 http://localhost:6006
+npm run storybook:build  # 生成可以部署的 storybook-static/
+```
+
+组件的样式直接读取 `src/` 里的 CSS，结构由 `tools/story-fixtures.js` 从构建好的页面截取。改完页面后重新运行命令就会更新。「基础 / 待统一」记录了三处界面目前不一致的地方。
+
 | 目录 | 内容 |
 | --- | --- |
 | src/home.* | 导入、示例和继续练习 |
