@@ -115,7 +115,7 @@ ${list
 function scoreMenu({ id, song }) {
   const sheet = folderSheet(
     plain(song.title),
-    `<button type="button" class="listitem remove"><div class="grow"><b class="danger">${uiText("移除")}</b><small>${uiText("只从这台设备移除，你的原文件不受影响")}</small></div></button>`,
+    `<p>${uiText("只从这台设备移除，你的原文件不受影响")}</p><button type="button" class="pill solid remove">${uiText("移除")}</button>`,
   );
   sheet.querySelector(".remove").onclick = async (e) => {
     e.currentTarget.disabled = true;
