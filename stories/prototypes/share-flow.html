@@ -161,9 +161,10 @@ function practice(i,viewer){
     d.querySelector('#ch-phone .part').click();
     d.querySelector('#ch-settings-title').textContent='选择你的声部';
     d.querySelector('.choices .quiet').hidden=true;
-    d.querySelectorAll('.choices [aria-pressed]').forEach(b=>{b.setAttribute('aria-pressed','false');[...b.children].slice(1).forEach(c=>c.hidden=true);b.addEventListener('click',()=>s.voiced=true)});
+    d.querySelectorAll('.choices [aria-pressed]').forEach(b=>{b.removeAttribute('aria-pressed');[...b.children].slice(1).forEach(c=>c.hidden=true);b.addEventListener('click',()=>s.voiced=true)});
     const tip=d.createElement('p');tip.textContent='会记住你的选择，右上角可以随时换。';
     d.querySelector('.choices').prepend(tip);
+    const box=d.querySelector('.sheet');box.tabIndex=-1;box.style.outline='none';box.focus();
    }
   }
  });
