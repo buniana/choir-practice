@@ -18,12 +18,7 @@
 #songfoliopreview .pick .folioicon{visibility:hidden}
 #songfoliopreview .pick[aria-pressed=true]{background:var(--mint);color:var(--green);font-weight:600}
 #songfoliopreview .pick[aria-pressed=true] .folioicon{visibility:visible}
-/* Same as the two buttons under the rename field in the player. */
-#songfoliopreview .pair{display:grid;grid-template-columns:1fr 1fr;gap:10px}
-#songfoliopreview .unlock .book{width:48px;height:62px;margin:16px 0 20px}
-#songfoliopreview .unlock form{margin:24px 0 0}
-#songfoliopreview .unlock .pill{margin-top:20px}
-#songfoliopreview .unlock .ask{text-align:center;margin-top:16px}
+#songfoliopreview .mode.wide{width:100%;margin-top:6px}
 #songfoliopreview .main .plain{font-size:14px;color:var(--sub);line-height:1.65}
 #songfoliopreview .sheet .foliohead{margin-top:8px}
 </style>
@@ -108,7 +103,7 @@ function ask(h,single){
 }
 function sign(h){
  if(s.signedIn)return create(h);
- show('登录后开启分享','<p>登录后可以在其他设备管理这个谱夹和它的分享链接。团员只需要谱夹密码。</p>'+pill('g','用 Google 继续','solid')+pill('m','用邮箱继续')+pill('later','暂不分享')+'<small>原型里不会真的登录。</small>',{later:close,g:()=>{s.signedIn=true;named(h)},m:()=>{s.signedIn=true;named(h)}});
+ show('登录后开启分享','<p>登录后可以在其他设备管理这个谱夹和它的分享链接。团员只需要谱夹密码。</p>'+pill('g','用 Google 继续','solid')+pill('m','用邮箱继续')+'<button type="button" class="mode wide" id="later">暂不分享</button>'+'<small>原型里不会真的登录。</small>',{later:close,g:()=>{s.signedIn=true;named(h)},m:()=>{s.signedIn=true;named(h)}});
 }
 function named(h){
  show('给谱夹起个名字','<p>组员会看到这个名字。</p><form class="binder-form"><label><span>谱夹名称</span><input maxlength="40" value="我的谱夹"></label><button class="pill solid">完成</button></form>');
@@ -129,14 +124,24 @@ const link=h=>`https://choir.example/s/${h.id}k7Qm2x`;
 const message=h=>`【合唱练习】${plain(h.all?s.name:label(h))}${h.from?'，'+h.from+'开始':''}，密码 ${s.code}，点开就能练：${link(h)}#${s.code}`;
 function result(h){
  const n=(h.all?s.songs:h.songs).length;
- show(h.all?'分享谱夹':'分享乐谱',`<div class="foliohead">${cover}<div class="grow"><b>${h.all?s.name:label(h)}</b><small>${n} 首 · 分享中</small></div></div><div class="row"><b>谱夹密码</b><b>${s.code}</b></div><p>${h.from?h.from+'开始。':''}${h.all?'一个链接可读全部曲目。之后放进这个谱夹的曲目也会共享。':'对方只看到'+(n===1?'这一首':'这 '+n+' 首')+'。这个谱夹的链接都用同一个密码。'}</p>${pill('copy','复制链接和密码','solid')}${pill('view','预览团员收到的链接')}<div class="pair">${pill('bare','只复制链接')}${pill('newcode','换密码')}</div>${pill('off','关闭分享')}`,{
+ const scope=h.all?`${n} 首 · 以后加的歌也会出现`:n===1?'只有这一首':`只有这 ${n} 首`;
+ show(h.all?'分享谱夹':'分享乐谱',`<div class="foliohead winter-head">${cover}<div class="grow"><b>${h.all?s.name:label(h)}</b><small>${scope}</small>${h.from?`<small>${h.from}开始</small>`:''}</div></div><div class="row"><b>谱夹密码</b><b>${s.code}</b></div>${pill('copy','复制链接和密码','solid')}<button type="button" class="mode wide" id="manage">管理分享</button>`,{
   copy:()=>{navigator.clipboard?.writeText(message(h)).catch(()=>{});say('已复制')},
-  bare:()=>{navigator.clipboard?.writeText(link(h)).catch(()=>{});say('已复制，打开时需要输密码')},
-  view:()=>show('预览哪种链接？','<p>原型用来对比，正式版没有这一步。</p>'+pill('with','带密码的，自动填好','solid')+pill('none','只有链接，自己输'),{with:()=>member(h,s.code),none:()=>member(h)}),
-  newcode:()=>{s.code=String(Math.floor(Math.random()*1e4)).padStart(4,'0');result(h);say('这个谱夹的链接都改用新密码')},
-  off:()=>{const b=$('#off');if(!b.dataset.sure){b.dataset.sure=1;b.textContent='再点一次关闭';return}s.shares=s.shares.filter(o=>o!==h);main.hidden?close():binder()}
+  manage:()=>manage(h)
  });
 }
+// Rarely needed, so one step further in. Same rows as the song lists.
+function manage(h){
+ const item=(id,t,d)=>`<button type="button" class="listitem" id="${id}"><div class="grow"><b>${t}</b><small>${d}</small></div></button>`;
+ show('管理分享',item('bare','只复制链接','对方打开时要自己输密码')+item('newcode','换密码',`现在是 ${s.code}，换了之后旧消息会打不开`)+item('view','预览','看看团员打开的样子')+item('off','关闭分享','链接马上失效')+`<button type="button" class="mode wide" id="done">返回</button>`,{
+  done:()=>result(h),
+  bare:()=>{navigator.clipboard?.writeText(link(h)).catch(()=>{});say('已复制')},
+  newcode:()=>{s.code=String(Math.floor(Math.random()*1e4)).padStart(4,'0');result(h);say('已换密码，请重新发一次')},
+  view:()=>show('预览哪种链接？','<p>原型用来对比，正式版没有这一步。</p>'+pill('with','带密码的，自动填好','solid')+pill('none','只有链接，自己输'),{with:()=>member(h,s.code),none:()=>member(h)}),
+  off:()=>{const b=$('#off');if(!b.dataset.sure){b.dataset.sure=1;b.querySelector('b').textContent='再点一次关闭';return}s.shares=s.shares.filter(o=>o!==h);main.hidden?close():binder()}
+ });
+}
+
 function practice(i,viewer){
  const song=viewer?viewer.songs[i]:s.songs[i];
  app(`index.html?lang=zh#id=${song[1]}`,d=>{
