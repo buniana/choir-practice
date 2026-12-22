@@ -29,6 +29,7 @@ export const 文字 = () =>
 export const 圆角和尺寸 = () =>
   doc(`<h1>圆角和尺寸</h1><h2>圆角</h2><div class="sb-row">${[["12px", "输入框"], ["14px", "气泡、谱行"], ["24px", "弹窗、上传区"], ["999px", "按钮、标签"]].map(([r, u]) => `<div style="text-align:center"><div class="sb-box" style="border-radius:${r}">${r}</div><small>${u}</small></div>`).join("")}</div>
 <h2>可点区域</h2><p>手机上所有能点的东西至少 44px 高。弹窗里的主按钮是 50px，播放按钮是 58px。看起来更小的按钮，会用透明边补足 44px。</p>
+<h2>分段切换</h2><p>撑满一行的用高的：选中块 36px，字 13px。放在右上角的用矮的：选中块 24px，字 12px。</p>
 <h2>页面</h2><p>内容最宽 520px，左右留白 18 到 20px。首页最宽 1050px。</p>`);
 const moves = [
   ["--spring", "cubic-bezier(0.23, 1.25, 0.36, 1)", "320ms", "分段控件的滑块、按钮松手回弹"],
@@ -38,8 +39,7 @@ const moves = [
 export const 动效 = () =>
   doc(`<h1>动效</h1><p>鼠标放到灰条上，或用 Tab 选中它，可以看曲线。按下时按钮缩到 94%，播放按钮缩到 89%。系统开了「减弱动态效果」时，动画会关掉。</p>${moves.map(([n, c, d, u]) => `<h2><code>${n}</code></h2><p>${u} · ${d}</p><div class="sb-track" tabindex="0" role="img" aria-label="${n} 演示"><div class="sb-move" style="transition:transform ${d} ${c}"></div></div>`).join("")}`);
 export const 待统一 = () =>
-  doc(`<h1>待统一</h1><p>主按钮、弹窗、输入框、复制提示、按下反馈和色值已经统一。下面是还没动的。</p><table><tr><th>地方</th><th>现在</th><th>建议</th></tr>${[
-    ["分段切换", "练习页高 36px、字 13px，谱夹高 24px、字 12px", "等 Lina 看完整页对比再定"],
+  doc(`<h1>待统一</h1><p>主按钮、分段切换、弹窗、输入框、复制提示、按下反馈和色值已经统一。下面是还没动的。</p><table><tr><th>地方</th><th>现在</th><th>建议</th></tr>${[
     ["颜色变量名", "同一种颜色在三处叫法不同", "合成一份公用的变量文件"],
     ["字重", "500 到 660 之间用了十来种", "收成 500、600、650 三档"],
     ["字号", "12 到 19px 之间几乎每个像素都有", "收成 12、14、16、18、26"],

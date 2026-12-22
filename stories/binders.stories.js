@@ -23,3 +23,16 @@ export const 按钮 = {
     return box;
   },
 };
+export const 密码格子 = {
+  args: { typed: "28", wrong: false },
+  argTypes: { typed: { name: "已输入" }, wrong: { name: "输错" } },
+  render: ({ typed, wrong }) => {
+    const box = binder('<div class="pin"><span></span><span></span><span></span><span></span></div>');
+    box.querySelector(".pin").classList.toggle("wrong", wrong);
+    box.querySelectorAll("span").forEach((cell, i) => {
+      cell.textContent = typed[i] || "";
+      cell.classList.toggle("full", i < typed.length);
+    });
+    return box;
+  },
+};

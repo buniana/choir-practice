@@ -20,14 +20,6 @@
 #songfoliopreview .pick[aria-pressed=true] .folioicon{visibility:visible}
 /* Same as the two buttons under the rename field in the player. */
 #songfoliopreview .pair{display:grid;grid-template-columns:1fr 1fr;gap:10px}
-/* Four cells drawn like our text field, with one real field on top. */
-#songfoliopreview .pin{position:relative;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;padding:0}
-#songfoliopreview .pin span{display:grid;place-items:center;width:auto;height:80px;line-height:1;font-size:32px;background:var(--paper);border:1px solid var(--line);border-radius:12px;font-variant-numeric:tabular-nums}
-#songfoliopreview .pin .full{border:2px solid var(--ink)}
-#songfoliopreview .pin:focus-within .next:empty::after{content:"";width:2px;height:32px;background:var(--ink);animation:caret 1.1s steps(1) infinite}
-#songfoliopreview .pin.wrong span{border-color:light-dark(#8d342a,#ffa69a)}
-#songfoliopreview .pin input{position:absolute;inset:0;width:100%;height:100%;opacity:0;font-size:16px;border:0}
-@keyframes caret{50%{opacity:0}}
 #songfoliopreview .unlock .book{width:48px;height:62px;margin:16px 0 20px}
 #songfoliopreview .unlock form{margin:24px 0 0}
 #songfoliopreview .unlock .pill{margin-top:20px}
