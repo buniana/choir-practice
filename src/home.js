@@ -9,7 +9,7 @@ function showDesk() {
     picker = q(".file");
   if (db)
     find(".sharing").textContent =
-      "预览时点分享，登录后明确选择上传原谱，再添加获准的邮箱。复制链接给团员即可。成员还需要有站点访问权限。";
+      "目前仅项目所有者可测试。点分享可以复制练习设置，登录曲库后也能主动上传原谱。团员使用前还需开放站点访问并配置团外邮件投递。";
   if (window.matchMedia?.("(pointer:coarse)").matches)
     find("strong").textContent = "导入 MuseScore 乐谱";
   function enter(song) {
@@ -43,7 +43,8 @@ function showDesk() {
       choose.disabled = false;
     }
   }
-  choose.onclick = () => {
+  drop.onclick = () => {
+    if (choose.disabled) return;
     picker.value = "";
     picker.click();
   };

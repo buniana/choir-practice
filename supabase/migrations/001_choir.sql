@@ -11,6 +11,7 @@ create table public.choir_access (
  email text not null check (email=lower(trim(email)) and position('@' in email)>1 and length(email)<=254),
  primary key(score_id,email)
 );
+create index choir_scores_owner on public.choir_scores(owner_id);
 alter table public.choir_scores enable row level security;
 alter table public.choir_access enable row level security;
 revoke all on public.choir_scores, public.choir_access from public,anon,authenticated;
@@ -24,21 +25,21 @@ create function choir_internal.invited(sid uuid)
 returns boolean language sql stable security definer set search_path='' as $$
  select exists (
   select 1 from public.choir_access a join auth.users u on lower(u.email)=a.email
-  where a.score_id=sid and u.id=auth.uid() and u.email_confirmed_at is not null
+  where a.score_id=sid and u.id=(select auth.uid()) and u.email_confirmed_at is not null
  );
 $$;
 revoke all on function choir_internal.invited(uuid) from public;
 grant execute on function choir_internal.invited(uuid) to authenticated;
 
 create policy score_read on public.choir_scores for select to authenticated
- using (owner_id=auth.uid() or choir_internal.invited(id));
+ using (owner_id=(select auth.uid()) or choir_internal.invited(id));
 create policy score_create on public.choir_scores for insert to authenticated
- with check (owner_id=auth.uid());
+ with check (owner_id=(select auth.uid()));
 create policy score_delete on public.choir_scores for delete to authenticated
- using (owner_id=auth.uid());
+ using (owner_id=(select auth.uid()));
 create policy manage_roster on public.choir_access for all to authenticated
- using (exists(select 1 from public.choir_scores s where s.id=score_id and s.owner_id=auth.uid()))
- with check (exists(select 1 from public.choir_scores s where s.id=score_id and s.owner_id=auth.uid()));
+ using (exists(select 1 from public.choir_scores s where s.id=score_id and s.owner_id=(select auth.uid())))
+ with check (exists(select 1 from public.choir_scores s where s.id=score_id and s.owner_id=(select auth.uid())));
 
 insert into storage.buckets(id,name,public,file_size_limit)
  values('choir-scores','choir-scores',false,12582912);
@@ -49,10 +50,10 @@ create policy choir_download on storage.objects for select to authenticated
  ));
 create policy choir_upload on storage.objects for insert to authenticated
  with check (bucket_id='choir-scores' and exists (
-  select 1 from public.choir_scores s where s.id::text=objects.name and s.owner_id=auth.uid()
+  select 1 from public.choir_scores s where s.id::text=objects.name and s.owner_id=(select auth.uid())
  ));
 create policy choir_remove on storage.objects for delete to authenticated
  using (bucket_id='choir-scores' and exists (
-  select 1 from public.choir_scores s where s.id::text=objects.name and s.owner_id=auth.uid()
+  select 1 from public.choir_scores s where s.id::text=objects.name and s.owner_id=(select auth.uid())
  ));
 commit;

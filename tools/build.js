@@ -13,7 +13,7 @@ const cloud = url
     JSON.stringify(url) +
     "," +
     JSON.stringify(key) +
-    ",{auth:{detectSessionInUrl:false}});" +
+    ",{auth:{flowType:'pkce',detectSessionInUrl:false}});" +
     read("cloud.js")
   : "const db=null;";
 const source = [

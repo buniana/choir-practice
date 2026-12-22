@@ -79,6 +79,7 @@ body:has(#desk:not([hidden])) {
 #desk .drop {
   background: light-dark(#fafbfa, #222524);
   border: 1.5px dashed var(--line);
+  cursor: pointer;
   border-radius: 24px;
   padding: clamp(25px, 5vh, 50px) 15px;
   transition:
@@ -96,10 +97,64 @@ body:has(#desk:not([hidden])) {
   display: block;
   width: 144px;
   margin: 0 auto 14px;
-  transition: transform 0.3s cubic-bezier(0.2, 0.75, 0.28, 1.35);
+  overflow: visible;
+  transform-origin: 50% 60%;
+  pointer-events: none;
 }
-#desk .over .paper {
-  transform: translateY(-7px) rotate(-7deg);
+#desk .paper > g {
+  transform-box: fill-box;
+  transform-origin: center;
+}
+#desk .paper .back-page {
+  transform: rotate(-12deg);
+}
+#desk .paper .front-page {
+  transform: rotate(7deg);
+}
+@media (prefers-reduced-motion: no-preference) {
+  #desk .paper,
+  #desk .paper > g {
+    transition: transform 360ms cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  @media (hover: hover) and (pointer: fine) {
+    #desk .drop:hover {
+      --lift: -5px;
+      --grow: 1.13;
+      --tilt: 12deg;
+      --fan: -19deg;
+      --spread: 3px;
+    }
+  }
+  #desk .drop:has(.choose:focus-visible),
+  #desk .drop:active {
+    --lift: -4px;
+    --grow: 1.1;
+    --tilt: 11deg;
+    --fan: -17deg;
+    --spread: 2px;
+  }
+  #desk .drop.over {
+    --lift: -8px;
+    --grow: 1.19;
+    --tilt: 15deg;
+    --fan: -24deg;
+    --spread: 5px;
+  }
+  #desk .drop .paper {
+    transform: translateY(var(--lift, 0px)) scale(var(--grow, 1));
+  }
+  #desk .drop .paper .back-page {
+    transform: translateX(calc(-1 * var(--spread, 0px)))
+      rotate(var(--fan, -12deg));
+  }
+  #desk .drop .paper .front-page {
+    transform: translateX(var(--spread, 0px)) rotate(var(--tilt, 7deg));
+  }
+  #desk .drop:is(:hover, .over, :active) .paper,
+  #desk .drop:is(:hover, .over, :active) .paper > g {
+    transition-timing-function: cubic-bezier(0.2, 0.87, 0.27, 1.28);
+    transition-duration: 420ms;
+  }
 }
 #desk strong {
   font-size: 17px;
@@ -200,5 +255,46 @@ body:has(#desk:not([hidden])) {
 @media (prefers-reduced-motion: reduce) {
   #desk * {
     transition: none !important;
+  }
+}
+#desk .example {
+  transition:
+    color 220ms ease,
+    background-color 220ms ease,
+    transform 240ms cubic-bezier(0.2, 0.8, 0.25, 1);
+}
+#desk .example span {
+  display: inline-block;
+  transition: transform 330ms cubic-bezier(0.22, 0.94, 0.3, 1.24);
+}
+#desk .example:focus-visible,
+#desk .example:active {
+  background: var(--pale);
+  color: var(--green);
+}
+@media (hover: hover) and (pointer: fine) {
+  #desk .example:hover {
+    background: var(--pale);
+    color: var(--green);
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  @media (hover: hover) and (pointer: fine) {
+    #desk .example:hover span {
+      transform: translate(2px, -2px);
+    }
+  }
+  #desk .example:focus-visible span,
+  #desk .example:active span {
+    transform: translate(2px, -2px);
+  }
+  #desk .example:active {
+    transform: scale(0.96);
+    transition-duration: 90ms;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  #desk button:active {
+    transform: none;
   }
 }

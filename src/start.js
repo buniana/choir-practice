@@ -58,6 +58,14 @@ function openPlayer(song, shared = null) {
   // INSERT_PLAYER
 }
 async function start() {
+  const auth = new URLSearchParams(location.search).get("code");
+  if (db && auth) return finishLogin(auth);
+  if (db && params.has("error")) {
+    history.replaceState(null, "", location.pathname);
+    showDesk();
+    find(".feedback").textContent = "登录链接无效或已过期，请重新申请。";
+    return;
+  }
   if (!project && !params.has("id")) return showDesk();
   if (project && db) {
     try {

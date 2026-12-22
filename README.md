@@ -43,4 +43,4 @@ npm start
 | src/cloud.js、supabase/migrations | 可选的登录、私有曲库和成员权限 |
 | tools、tests | 构建、预览、界面交互和数据库权限测试 |
 
-在线个人版不带 Supabase 客户端。团内版代码已写好，需要单独配置项目、邮件服务和站点访问权限。暂未在真实 Supabase 项目和 iPhone 真机上验证。
+本地默认构建不带 Supabase 客户端。线上私人站点已接入 Choir Practice 工作区的 choir-practice 免费项目，配置了私有存储、权限策略和登录返回地址。仅供所有者试用，尚未用真实邮件走完登录和跨设备取谱，也未在 iPhone 真机上验证。开放给团员前还要设置发信服务和站点访问权限。

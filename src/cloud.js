@@ -1,3 +1,26 @@
+async function finishLogin(code) {
+  history.replaceState(null, "", location.pathname);
+  try {
+    checked(await db.auth.exchangeCodeForSession(code));
+    const dest = localStorage.getItem("choir:pending");
+    localStorage.removeItem("choir:pending");
+    if (
+      dest?.startsWith("#") &&
+      new URLSearchParams(dest.slice(1)).has("project")
+    ) {
+      history.replaceState(null, "", location.pathname + dest);
+      location.reload();
+      return;
+    }
+    showDesk();
+    find(".feedback").textContent =
+      "已登录曲库。可以回到原来的标签页继续，也可以在这里选择原谱。";
+  } catch {
+    showDesk();
+    find(".feedback").textContent =
+      "链接已失效或打开的浏览器不同，请在原浏览器重新登录。";
+  }
+}
 // Included only in builds configured with a project URL and publishable key.
 const bucket = db.storage.from("choir-scores");
 function checked(result) {
@@ -55,34 +78,34 @@ async function cloudPanel({
     } = await db.auth.getUser();
     if (!marker.isConnected) return;
     if (!user) {
-      marker.textContent = "团内乐谱 · 用邮箱验证码登录";
+      marker.textContent = "团内曲库 · 通过邮件链接登录";
+      info(
+        "目前仅供项目所有者测试。请用同一台设备上的同一浏览器打开邮件链接。",
+      );
       const email = field("邮箱地址", "email");
       email.autocomplete = "email";
       email.required = true;
-      action("发送验证码", async () => {
+      const send = action("发送登录链接", async () => {
         if (!email.reportValidity()) return;
         const address = email.value.trim().toLowerCase();
+        localStorage.setItem("choir:pending", pending ? location.hash : "");
         checked(await db.auth.signInWithOtp({ email: address }));
         email.readOnly = true;
-        const code = field("邮件中的验证码");
-        code.autocomplete = "one-time-code";
-        code.inputMode = "numeric";
-        action(
-          "登录",
-          async () => {
-            checked(
-              await db.auth.verifyOtp({
-                email: address,
-                token: code.value.trim(),
-                type: "email",
-              }),
-            );
-            if (pending) location.reload();
-            else share();
-          },
-          true,
+        send.remove();
+        info(
+          "请查看邮件并点登录链接。若邮件打开了新标签，可回到这里继续上传。",
         );
-        code.focus();
+        const update = action("我已登录，继续", async () => {
+          const {
+            data: { user: current },
+          } = await db.auth.getUser();
+          if (!current) {
+            update.textContent = "还未检测到登录，再试一次";
+            return;
+          }
+          if (pending) location.reload();
+          else share();
+        });
       });
       return;
     }
@@ -93,12 +116,10 @@ async function cloudPanel({
       action("添加到名单", async () => {
         if (!email.reportValidity()) return;
         checked(
-          await db
-            .from("choir_access")
-            .insert({
-              score_id: shared.id,
-              email: email.value.trim().toLowerCase(),
-            }),
+          await db.from("choir_access").insert({
+            score_id: shared.id,
+            email: email.value.trim().toLowerCase(),
+          }),
         );
         share();
       });
