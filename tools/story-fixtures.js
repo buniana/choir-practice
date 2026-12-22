@@ -93,4 +93,14 @@ for (const [name, button] of [
 }
 mkdirSync("stories/generated", { recursive: true });
 writeFileSync("stories/generated/fixtures.json", JSON.stringify(out, null, 1));
+// Prototypes borrow the real styles and cover art instead of copying them.
+const styles = readFileSync("src/binders.html", "utf8").match(/<style>[\s\S]*?<\/style>/)[0];
+const cover = out.binderHead.match(/<div aria-hidden="true" class="book[\s\S]*?<\/svg>[\s\S]*?<\/div>/)[0];
+mkdirSync("stories/generated/prototypes", { recursive: true });
+writeFileSync(
+  "stories/generated/prototypes/share-flow.html",
+  readFileSync("stories/prototypes/share-flow.html", "utf8")
+    .replace("<!-- BINDER_STYLES -->", () => styles)
+    .replace("<!-- COVER -->", () => cover),
+);
 console.log("已截取 " + Object.keys(out).length + " 个组件");

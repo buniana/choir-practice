@@ -11,15 +11,15 @@ body{margin:0;background:light-dark(#f7f7f7,#161617)}
 #songfoliopreview .cursor-interaction{cursor:pointer}
 #songfoliopreview .preview-label{color:var(--sub);font-size:12px;margin-bottom:10px}
 #songfoliopreview .preview-label a{color:inherit;text-decoration:none;padding:8px 0;min-height:44px;display:inline-flex;align-items:center}
-#songfoliopreview .share-link{font:inherit;color:var(--ink);font-size:16px;background:var(--soft);border:1px solid var(--line);width:100%;border-radius:10px;padding:12px}
+#songfoliopreview .share-link{font:inherit;color:var(--ink);font-size:16px;background:var(--paper);border:1px solid var(--line);width:100%;min-height:44px;border-radius:12px;padding:10px 12px}
 #songfoliopreview{display:grid;grid-template-columns:minmax(0,1fr);justify-items:center}
 #songfoliopreview .device{
- --paper:light-dark(#fff,#1b1b1c);--ink:light-dark(#191a19,#f5f5f6);--sub:light-dark(#646866,#b4bab8);--soft:light-dark(#f3f4f3,#2e3030);--line:light-dark(#e9ebe9,#383b39);--green:light-dark(#1d6953,#9adfc4);--mint:light-dark(#e5f0eb,#254539);--ring:light-dark(#252726,#595b5b);
+ --paper:light-dark(#fff,#1c1c1d);--ink:light-dark(#191919,#f5f5f5);--sub:light-dark(#696969,#b7b7b8);--soft:light-dark(#f3f3f3,#313132);--line:light-dark(#e5e5e5,#424243);--green:light-dark(#216852,#98ddc2);--mint:light-dark(#e3ede9,#314a43);
  font:14px/1.45 -apple-system,BlinkMacSystemFont,"PingFang SC",sans-serif;color:var(--ink);background:var(--paper);width:min(100%,520px);position:relative;overflow:hidden;isolation:isolate
 }
 #songfoliopreview .device *{box-sizing:border-box}
 #songfoliopreview button{font:inherit;color:inherit;background:none;border:0;display:flex;align-items:center;justify-content:center;gap:6px;padding:0;min-height:44px;border-radius:14px;text-align:left;transition:transform .2s,background .2s;touch-action:manipulation}
-#songfoliopreview button:active{transform:scale(.965)}
+#songfoliopreview button:active{transform:scale(.94)}
 #songfoliopreview .main{display:flex;flex-direction:column;min-height:100dvh;padding-top:env(safe-area-inset-top)}
 #songfoliopreview .lang{margin-left:auto;font-size:14px;color:var(--sub);min-width:44px}
 #songfoliopreview .device[lang=en] .shelf b{font-size:14px}
@@ -34,7 +34,7 @@ body{margin:0;background:light-dark(#f7f7f7,#161617)}
 #songfoliopreview .back-button .folioicon>svg{translate:1px 0}
 #songfoliopreview h1,#songfoliopreview h2,#songfoliopreview p{margin:0;color:inherit}
 #songfoliopreview h1{font-size:26px;line-height:1.3;letter-spacing:-.6px;font-weight:660}
-#songfoliopreview h2{font-size:17px;line-height:1.4;font-weight:610}
+#songfoliopreview h2{font-size:17px;line-height:1.4;font-weight:600}
 #songfoliopreview small{display:block;font-size:12px;font-weight:400;color:var(--sub);margin:3px 0 0}
 #songfoliopreview .round{min-width:44px;background:var(--soft);border-radius:50%}
 #songfoliopreview svg{display:block;flex-shrink:0}
@@ -50,7 +50,7 @@ body{margin:0;background:light-dark(#f7f7f7,#161617)}
 #songfoliopreview .binder-view.source-tabs button>span{padding-inline:2px}
 #songfoliopreview .library-empty{margin:12px 0}
 #songfoliopreview .binder-form label{display:grid;gap:7px}
-#songfoliopreview .binder-form input{width:100%;min-height:46px;border:1px solid var(--line);border-radius:12px;background:var(--soft);color:var(--ink);font:inherit;font-size:16px;padding:0 12px}
+#songfoliopreview .binder-form input{width:100%;min-height:44px;border:1px solid var(--line);border-radius:12px;background:var(--paper);color:var(--ink);font:inherit;font-size:16px;padding:0 12px}
 #songfoliopreview .binder-form [role=alert]{color:light-dark(#8d342a,#ffa69a)}
 #songfoliopreview .shelf{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px 18px;margin-top:6px}
 #songfoliopreview .shelf button{display:block;min-width:0;border-radius:9px}
@@ -73,9 +73,11 @@ body{margin:0;background:light-dark(#f7f7f7,#161617)}
 #songfoliopreview .nav button[data-go=tab1] .folioicon>svg{translate:1px 0}
 #songfoliopreview .nav button[aria-current=true]{font-weight:630;color:var(--green)}
 #songfoliopreview .nav button[aria-current=true] svg{stroke-width:2.3}
-#songfoliopreview .veil{position:fixed;inset:0;background:#0004;display:flex;align-items:flex-end;justify-content:center;z-index:5}
+#songfoliopreview .veil{position:fixed;inset:0;background:#0003;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;z-index:5}
+#songfoliopreview .toast{flex:none;margin-bottom:12px;padding:9px 16px;border-radius:999px;background:var(--ink);color:var(--paper);font-weight:600;opacity:0;transform:translateY(6px) scale(.96);transition:opacity .15s,transform .21s cubic-bezier(.22,1,.32,1);pointer-events:none}
+#songfoliopreview .toast.visible{opacity:1;transform:none}
 #songfoliopreview .veil[hidden]{display:none}
-#songfoliopreview .sheet{width:min(100%,520px);max-height:100dvh;overflow-y:auto;background:var(--paper);border-radius:26px 26px 0 0;padding:14px 19px calc(28px + env(safe-area-inset-bottom));animation:folioRise .32s cubic-bezier(.2,.75,.25,1)}
+#songfoliopreview .sheet{width:min(100%,520px);max-height:100dvh;overflow-y:auto;background:var(--paper);border-radius:24px 24px 0 0;padding:14px 19px calc(28px + env(safe-area-inset-bottom));animation:folioRise .32s cubic-bezier(.2,.75,.25,1)}
 #songfoliopreview .sheet p,#songfoliopreview .muted{font-size:14px;color:var(--sub);margin:10px 0 16px;line-height:1.65}
 #songfoliopreview .sheet .row{margin:0 0 10px}
 #songfoliopreview .close{min-width:44px}
@@ -86,23 +88,8 @@ body{margin:0;background:light-dark(#f7f7f7,#161617)}
 #songfoliopreview .foliohead .book{width:90px;height:116px}
 #songfoliopreview .note{display:grid;place-items:center;flex:none;width:44px;height:44px;background:var(--soft);border-radius:12px;color:var(--green)}
 #songfoliopreview .note .folioicon>svg{translate:.5px 0}
-#songfoliopreview .hint{padding:10px 12px;color:var(--green);font-size:13px;background:var(--mint);border-radius:12px;margin:16px 0}
 #songfoliopreview .pin{display:flex;gap:9px;justify-content:center;padding:20px 0}
 #songfoliopreview .pin span{font-size:25px;font-weight:600;border-radius:14px;background:var(--soft);width:50px;text-align:center;line-height:58px}
-#songfoliopreview .speedrow{padding:12px 0;border-bottom:1px solid var(--line);display:flex;align-items:center;gap:8px}
-#songfoliopreview .speedrow strong{font-size:19px;font-weight:580;color:var(--green);font-variant-numeric:tabular-nums}
-#songfoliopreview .adjust{display:flex;align-items:center;justify-content:space-evenly;margin:20px auto}
-#songfoliopreview .adjust strong{font-size:32px;font-weight:550;font-variant-numeric:tabular-nums}
-#songfoliopreview .choice{border-radius:30px;background:var(--soft);display:flex;padding:4px;margin:12px 0}
-#songfoliopreview .choice button{flex:1;border-radius:24px}
-#songfoliopreview .choice [aria-pressed=true]{background:var(--paper);box-shadow:0 1px 4px #0001;font-weight:600}
-#songfoliopreview .practice{display:flex;flex-direction:column;min-height:470px}
-#songfoliopreview .practice h1{overflow-wrap:anywhere}
-#songfoliopreview .excerpt{flex:1;margin:20px 0;color:var(--ink);display:grid;align-content:center;gap:28px}
-#songfoliopreview .excerpt svg{width:100%;height:auto;display:block}
-#songfoliopreview .practicefoot{border-top:1px solid var(--line);padding-top:8px;margin-top:auto}
-#songfoliopreview .practicefoot .pill{width:auto;margin:0;min-height:48px;font-variant-numeric:tabular-nums}
-#songfoliopreview .practicefoot small{max-width:62%;text-align:right}
 #songfoliopreview .binder-actions{display:flex;align-items:center;gap:4px}
 #songfoliopreview .binder-share{min-width:44px}
 #songfoliopreview .binder-view{--segment-inset:4px;--segment-height:24px;display:inline-grid;grid-template-columns:repeat(2, minmax(56px,1fr));position:relative;isolation:isolate;border-radius:999px}
@@ -189,7 +176,7 @@ body{margin:0;background:light-dark(#f7f7f7,#161617)}
 </style>
 <div class="device" aria-label="谱夹">
  <div class="main"><div class="content"></div><nav class="nav" aria-label="主导航"></nav></div>
- <div class="veil" hidden><div class="sheet" role="dialog" aria-modal="true" aria-labelledby="folio-title"></div></div>
+ <div class="veil" hidden><div class="toast" role="status"></div><div class="sheet" role="dialog" aria-modal="true" aria-labelledby="folio-title"></div></div>
 </div>
 <script>
 (()=>{
@@ -517,7 +504,8 @@ function releaseSwipe(e){
  const fast=e.timeStamp-gesture.start<220&&fold.pull>=32;
  finishTurn(fold,released&&(fast||fold.pull>=Math.min(64,fold.width*.22)));
 }
-function close(){veil.hidden=true;q('.main').inert=false}
+let toastTimer;
+function close(){veil.hidden=true;q('.toast').classList.remove('visible');q('.main').inert=false}
 function show(t,body){
  sheet.innerHTML='<div class="row"><h2 id="folio-title">'+t+'</h2>'+btn('close',ico('x',22),'close','关闭')+'</div>'+body;
  q('.main').inert=true;veil.hidden=false;icons();
@@ -590,8 +578,11 @@ function run(a){
  field.focus();
  field.select();
  navigator.clipboard?.writeText(field.value).then(()=>{
- const copied=q('[data-go=copyBinder]');
- if(copied)copied.textContent=translate('已复制');
+ const toast=q('.toast');
+ toast.textContent=translate('已复制');
+ toast.classList.add('visible');
+ clearTimeout(toastTimer);
+ toastTimer=setTimeout(()=>toast.classList.remove('visible'),1600);
  }).catch(()=>{});
  }
  else if(a==='add'&&tab===0)show('添加',pill('newBinder','新建谱夹','solid')+pill('importScore','导入乐谱'));

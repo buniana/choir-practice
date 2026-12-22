@@ -230,6 +230,12 @@
   font-size: 13px;
   transition: color 160ms ease;
 }
+/* 36px pill, 44px target. */
+#ch-phone .menu button::after {
+  content: "";
+  position: absolute;
+  inset: -4px 0;
+}
 #ch-phone .menu button[aria-pressed="true"] {
   color: var(--ink);
   font-weight: 550;
@@ -531,8 +537,8 @@
   width: 100%;
 }
 #ch-phone .sheet strong {
-  font-size: 16px;
-  font-weight: 550;
+  font-size: 17px;
+  font-weight: 600;
 }
 #ch-phone .choices button {
   display: flex;
@@ -833,7 +839,9 @@ body {
   text-align: left;
 }
 #ch-phone .choices button.primary {
-  background: var(--mark);
+  min-height: 50px;
+  font-size: 15px;
+  background: var(--ink);
   color: var(--paper);
   justify-content: center;
   font-weight: 600;
@@ -894,10 +902,6 @@ body {
 #ch-phone .voice-name-actions button {
   justify-content: center;
   text-align: center;
-}
-#ch-phone .voice-name-actions button.primary {
-  background: var(--ink);
-  color: var(--paper);
 }
 #ch-phone .rail {
   height: clamp(24px, var(--rail-height), min(224px, 70%));
