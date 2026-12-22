@@ -17,7 +17,7 @@ function showDesk() {
     choose = find(".choose"),
     notice = find(".feedback"),
     picker = q(".file");
-  if (location.protocol === "file:")
+  if (standalone)
     find(".sharing").closest(".faq").hidden = true;
   if (db)
     find(".sharing").textContent = uiText(
@@ -26,7 +26,7 @@ function showDesk() {
   if (window.matchMedia?.("(pointer:coarse)").matches)
     find("strong").textContent = uiText("导入 MuseScore 乐谱");
   function enter(song) {
-    if (location.protocol !== "file:")
+    if (!standalone)
       history.pushState(null, "", "#id=" + songId(song));
     openPlayer(song);
   }
@@ -47,7 +47,7 @@ function showDesk() {
       try {
         localStorage.setItem(localKey, JSON.stringify(song));
       } catch {
-        if (location.protocol !== "file:")
+        if (!standalone)
           throw Error(uiText("无法保存乐谱，请检查浏览器的存储空间。"));
       }
       activeFile = file;

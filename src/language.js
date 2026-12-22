@@ -1,5 +1,8 @@
 import english from "./src/en.json";
 
+// Opened as a local file or inside a preview frame: there is no address to
+// update, and storage may be blocked, so keep everything in this page.
+const standalone = !/^https?:$/.test(location.protocol);
 const requestedLanguage = new URLSearchParams(location.search).get("lang");
 let language = document.documentElement.lang === "en" ? "en" : "zh";
 try {

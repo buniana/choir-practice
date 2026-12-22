@@ -23,7 +23,7 @@ if (
   manual = Number.isInteger(speed) && speed >= 30 && speed <= 240;
   if (manual) bpm = speed;
   save();
-  if (!shared && location.protocol !== "file:")
+  if (!shared && !standalone)
     history.replaceState(
       null,
       "",
@@ -79,7 +79,7 @@ function field(label, type = "text") {
   return f;
 }
 function home() {
-  if (location.protocol === "file:") {
+  if (standalone) {
     if (location.hash) location.hash = "";
     else location.reload();
     return;
@@ -109,7 +109,7 @@ function selectFile() {
         throw Error(uiText("浏览器无法保存乐谱，请检查可用空间和存储设置。"));
       }
       if (project || !params.has("bar") || params.get("id") === "demo") {
-        if (location.protocol === "file:") {
+        if (standalone) {
           location.hash = "id=" + songId(imported);
           return;
         }

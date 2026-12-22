@@ -20,7 +20,7 @@ function songId(song) {
 function openPlayer(song, shared = null) {
   desk.hidden = true;
   root.hidden = false;
-  q(".share").hidden = location.protocol === "file:";
+  q(".share").hidden = standalone;
   const id = songId(song),
     barCount = song.parts[0].length,
     starts =
