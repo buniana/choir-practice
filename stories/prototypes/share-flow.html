@@ -129,7 +129,7 @@ function create(h){
  const made=same||{...h,id:s.nextId++};
  if(!same)s.shares.push(made);
  if(!main.hidden)binder();
- result(made,!same);
+ result(made);
  if(!same)copy(made);
 }
 // One line to paste into a chat. The link goes last so nothing sticks to it.
@@ -138,11 +138,10 @@ const plain=t=>{const d=document.createElement('div');d.innerHTML=t;return d.tex
 const link=h=>`https://choir.example/s/${h.id}k7Qm2x`;
 const message=h=>`【合唱练习】${plain(h.all?s.name:label(h))}${h.from?'，'+h.from+'开始':''}，密码 ${s.code}，点开就能练：${link(h)}#${s.code}`;
 const copy=h=>{navigator.clipboard?.writeText(message(h)).catch(()=>{});say('已复制')};
-// Right after sharing there is nothing to manage yet, so that link waits for the next visit.
-function result(h,fresh){
+function result(h){
  const n=(h.all?s.songs:h.songs).length;
  const scope=h.all?`${n} 首 · 以后加的歌也会出现`:n===1?'只有这一首':`只有这 ${n} 首`;
- show(h.all?'分享谱夹':'分享乐谱',`<div class="foliohead winter-head">${cover}<div class="grow"><b>${h.all?s.name:label(h)}</b><small>${scope}</small>${h.from?`<small>${h.from}开始</small>`:''}</div></div><div class="row"><b>谱夹密码</b><b>${s.code}</b></div>${pill('copy','复制链接和密码','solid')}${fresh?'':'<button type="button" class="pill" id="manage">管理分享</button>'}`,{
+ show(h.all?'分享谱夹':'分享乐谱',`<div class="foliohead winter-head">${cover}<div class="grow"><b>${h.all?s.name:label(h)}</b><small>${scope}</small>${h.from?`<small>${h.from}开始</small>`:''}</div></div><div class="row"><b>谱夹密码</b><b>${s.code}</b></div>${pill('copy','复制链接和密码','solid')}${pill('manage','管理分享')}`,{
   copy:()=>copy(h),
   manage:()=>manage(h)
  });
