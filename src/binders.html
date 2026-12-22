@@ -84,6 +84,8 @@ body{margin:0;background:light-dark(#f7f7f7,#161617)}
 #songfoliopreview .close{min-width:44px}
 #songfoliopreview .pill{background:var(--soft);width:100%;min-height:50px;padding:8px 14px;font-size:15px;font-weight:550;border-radius:32px;margin-top:14px;text-align:center}
 #songfoliopreview .solid{background:var(--ink);color:var(--paper)}
+/* Behind an open sheet, so the black copy notice stays clear of it. */
+#songfoliopreview .main[inert] .solid{background:var(--soft);color:var(--sub)}
 #songfoliopreview .tinted{background:var(--mint);color:var(--green)}
 #songfoliopreview .foliohead{margin:20px 0 12px;display:flex;gap:18px;align-items:center}
 #songfoliopreview .foliohead .book{width:90px;height:116px}

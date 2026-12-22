@@ -40,12 +40,12 @@ const ico=(d,n=20)=>`<span class="folioicon" style="width:${n}px;height:${n}px" 
 const fresh=()=>({songs:[],signedIn:false,name:'临时谱夹',code:'',shares:[],nextId:1,voiced:false});
 let s=fresh(),toastTimer,loads=0;
 const say=t=>{const b=$('.toast');b.innerHTML=ico(tick,17)+`<span>${t}</span>`;b.classList.add('visible');clearTimeout(toastTimer);toastTimer=setTimeout(()=>b.classList.remove('visible'),1600)};
-const close=()=>{veil.hidden=true;$('.toast').classList.remove('visible')};
+const close=()=>{veil.hidden=true;main.inert=false;$('.toast').classList.remove('visible')};
 const role=(t)=>$('#role').textContent=t;
 const pill=(id,t,c='')=>`<button type="button" class="pill ${c}" id="${id}">${t}</button>`;
 function show(title,body,on={}){
  sheet.innerHTML=`<div class="row"><h2 id="t">${title}</h2><button type="button" class="close" id="x" aria-label="关闭">${ico(x,22)}</button></div>${body}`;
- veil.hidden=false;$('#x').onclick=close;
+ veil.hidden=false;main.inert=true;$('#x').onclick=close;
  for(const [id,f] of Object.entries(on))if($('#'+id))$('#'+id).onclick=f;
 }
 const row=(i,t,on)=>`<button type="button" class="pick" aria-pressed="${on}" data-pick="${i}">${t}${ico(tick,18)}</button>`;
