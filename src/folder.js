@@ -7,7 +7,7 @@ const folderIcons = {
   next: "M9 6l6 6-6 6",
   plus: "M12 5v14M5 12h14",
   close: "M6 6l12 12M6 18L18 6",
-  tick: "m5 12 5 5 9-10",
+  more: "M5 12h.01M12 12h.01M19 12h.01",
   note: "M9 18V5l10-2v13M9 18a3 3 0 1 1-3-3c2 0 3 1 3 3zm10-2a3 3 0 1 1-3-3c2 0 3 1 3 3z",
 };
 const folderIcon = (name, size) =>
@@ -83,10 +83,9 @@ ${last ? `<button type="button" class="resume">${cover}<div class="grow"><small>
 ${list
   .map(
     (entry, i) =>
-      `<button type="button" class="listitem" data-score="${i}"><span class="note">${folderIcon("note", 20)}</span><div class="grow"><b>${plain(entry.song.title)}</b><small>${scoreFacts(entry)}</small></div>${folderIcon("next", 16)}</button>`,
+      `<div class="listrow"><button type="button" class="listitem" data-score="${i}"><span class="note">${folderIcon("note", 20)}</span><div class="grow"><b>${plain(entry.song.title)}</b><small>${scoreFacts(entry)}</small></div></button><button type="button" class="more" data-more="${i}" aria-haspopup="dialog" aria-label="${uiText("更多操作：")}${plain(entry.song.title)}">${folderIcon("more", 22)}</button></div>`,
   )
   .join("")}</section>
-<button type="button" class="pill remove">${uiText("移除乐谱")}</button>
 <small class="folder-status" role="status"></small>`;
   part$(".lang").onclick = switchLanguage;
   const practise = ({ id, song }) => {
@@ -109,51 +108,20 @@ ${list
     const result = await importFiles(files);
     await showFolder(result.failed);
   };
-  part$(".remove").onclick = () => chooseRemoval(list);
+  for (const button of folder.querySelectorAll("[data-more]"))
+    button.onclick = () => scoreMenu(list[button.dataset.more]);
   showFailed(failed);
 }
-function chooseRemoval(list) {
+function scoreMenu({ id, song }) {
   const sheet = folderSheet(
-    uiText("移除哪几首？"),
-    list
-      .map(
-        ({ song }, i) =>
-          `<button type="button" class="pick" aria-pressed="false" data-pick="${i}"><span>${plain(song.title)}</span>${folderIcon("tick", 18)}</button>`,
-      )
-      .join("") +
-      `<p role="status">${uiText("只从这台设备移除。你的原文件不受影响。")}</p><button type="button" class="pill solid confirm"></button>`,
+    plain(song.title),
+    `<button type="button" class="listitem remove"><div class="grow"><b class="danger">${uiText("移除")}</b><small>${uiText("只从这台设备移除，你的原文件不受影响")}</small></div></button>`,
   );
-  const picked = () => [...sheet.querySelectorAll('.pick[aria-pressed="true"]')];
-  const confirm = sheet.querySelector(".confirm"),
-    note = sheet.querySelector("p");
-  const draw = () => {
-    const n = picked().length;
-    confirm.textContent = !n
-      ? uiText("移除")
-      : isEnglish
-        ? `Remove ${countText(n)}`
-        : `移除这 ${n} 首`;
-    note.textContent = uiText("只从这台设备移除。你的原文件不受影响。");
-  };
-  for (const button of sheet.querySelectorAll(".pick"))
-    button.onclick = () => {
-      button.setAttribute(
-        "aria-pressed",
-        String(button.getAttribute("aria-pressed") !== "true"),
-      );
-      draw();
-    };
-  confirm.onclick = async () => {
-    const ids = picked().map((b) => list[b.dataset.pick].id);
-    if (!ids.length) {
-      note.textContent = uiText("至少选一首。");
-      return;
-    }
-    confirm.disabled = true;
-    await shelfRemove(ids);
+  sheet.querySelector(".remove").onclick = async (e) => {
+    e.currentTarget.disabled = true;
+    await shelfRemove([id]);
     await showFolder();
   };
-  draw();
 }
 part$(".veil").onclick = (e) => {
   if (e.target === part$(".veil")) closeFolderSheet();
