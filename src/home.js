@@ -2,10 +2,18 @@ const desk = document.querySelector("#desk"),
   find = (s) => desk.querySelector(s);
 let activeFile;
 function showDesk() {
+  watchAddress();
   desk.hidden = false;
   const binderLink = find(".binder-trial");
   binderLink.hidden = standalone;
   if (isEnglish) binderLink.href = "./binders.html?lang=en";
+  if (shelf)
+    shelfList().then((list) => {
+      if (!list.length) return;
+      binderLink.href = "#binder";
+      binderLink.textContent =
+        uiText("打开临时谱夹") + " · " + countText(list.length);
+    });
   for (const question of desk.querySelectorAll(".faq button")) {
     const answer = document.getElementById(
       question.getAttribute("aria-controls"),
@@ -39,6 +47,22 @@ function showDesk() {
     find(".recent b").textContent = local.title;
     find(".recent button").onclick = () => enter(local);
   }
+  async function keep(files) {
+    if (!files.length || choose.disabled) return;
+    if (!shelf) return preview(files[0]);
+    choose.disabled = true;
+    notice.textContent = uiText("正在读谱…");
+    const { added, failed } = await importFiles(files);
+    choose.disabled = false;
+    notice.textContent = "";
+    if (added) {
+      history.pushState(null, "", "#binder");
+      showFolder(failed);
+    } else
+      notice.textContent = failed
+        .map(([name, why]) => (failed.length > 1 ? name + "：" : "") + why)
+        .join(" ");
+  }
   async function preview(file) {
     if (!file || choose.disabled) return;
     choose.disabled = true;
@@ -66,7 +90,8 @@ function showDesk() {
     picker.value = "";
     picker.click();
   };
-  picker.onchange = () => preview(picker.files[0]);
+  picker.multiple = !!shelf;
+  picker.onchange = () => keep([...picker.files]);
   drop.ondragover = (e) => {
     e.preventDefault();
     drop.classList.add("over");
@@ -77,6 +102,6 @@ function showDesk() {
   drop.ondrop = (e) => {
     e.preventDefault();
     drop.classList.remove("over");
-    preview(e.dataTransfer.files[0]);
+    keep([...e.dataTransfer.files]);
   };
 }

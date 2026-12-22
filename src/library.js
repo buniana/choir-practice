@@ -1,0 +1,80 @@
+// Imported scores stay on this device in IndexedDB, with the original file kept
+// for sharing later. Without IndexedDB the app keeps only the last score.
+let shelf = null;
+const settle = (request) =>
+  new Promise((resolve, reject) => {
+    request.onsuccess = () => resolve(request.result);
+    request.onerror = () => reject(request.error);
+  });
+async function openShelf() {
+  if (standalone || !window.indexedDB) return;
+  try {
+    const request = indexedDB.open("choir", 1);
+    request.onupgradeneeded = () =>
+      request.result.createObjectStore("scores", { keyPath: "id" });
+    shelf = await settle(request);
+    // The one score older versions kept.
+    if (local?.parts?.length && !(await shelfGet(songId(local))))
+      await shelfAdd(local, null);
+  } catch {
+    shelf = null;
+  }
+}
+const scores = (mode) => shelf.transaction("scores", mode).objectStore("scores");
+const shelfGet = (id) => settle(scores("readonly").get(id));
+async function shelfList() {
+  const list = await settle(scores("readonly").getAll());
+  return list.sort((a, b) => a.added - b.added);
+}
+async function shelfAdd(song, file) {
+  const id = songId(song),
+    old = await shelfGet(id);
+  const store = scores("readwrite");
+  store.put({ id, song, file: file || old?.file || null, added: old?.added || Date.now() });
+  await new Promise((resolve, reject) => {
+    store.transaction.oncomplete = resolve;
+    store.transaction.onabort = store.transaction.onerror = () =>
+      reject(Error("浏览器无法保存乐谱，请检查可用空间和存储设置。"));
+  });
+  return id;
+}
+async function shelfRemove(ids) {
+  const store = scores("readwrite");
+  for (const id of ids) store.delete(id);
+  await new Promise((resolve, reject) => {
+    store.transaction.oncomplete = resolve;
+    store.transaction.onabort = () => reject(store.transaction.error);
+  });
+  if (local && ids.includes(songId(local))) {
+    localStorage.removeItem(localKey);
+    local = null;
+  }
+}
+// The home page resumes this one. The shelf already holds it, so a full
+// localStorage is no reason to stop.
+function rememberLast(song) {
+  try {
+    localStorage.setItem(localKey, JSON.stringify(song));
+  } catch {
+    try {
+      localStorage.removeItem(localKey);
+    } catch {}
+  }
+}
+// Reads every file and keeps what works. Returns the files that did not.
+async function importFiles(files) {
+  const failed = [];
+  let added = 0;
+  for (const file of files)
+    try {
+      if (!/\.(msc[zx]|musicxml|mxl|xml)$/i.test(file.name))
+        throw Error("请选择 MuseScore 或 MusicXML 格式的乐谱。");
+      const song = await readScore(file);
+      await shelfAdd(song, file);
+      rememberLast(song);
+      added++;
+    } catch (error) {
+      failed.push([file.name, importMessage(error)]);
+    }
+  return { added, failed };
+}

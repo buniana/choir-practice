@@ -166,5 +166,16 @@
   "已略过":"Skipped: ",
   "装饰音":"grace notes",
   "、":", ",
-  "声部":"Part"
+  "声部":"Part",
+  "首页":"Home",
+  "临时谱夹":"Temporary binder",
+  "再导入乐谱":"Import another score",
+  "只存在这台设备，清除浏览器数据会丢失":"Only on this device. Clearing browser data removes it",
+  "移除乐谱":"Remove scores",
+  "移除哪几首？":"Remove which scores?",
+  "移除":"Remove",
+  "只从这台设备移除。你的原文件不受影响。":"Removed from this device only. Your original files are not touched.",
+  "至少选一首。":"Choose at least one.",
+  "有乐谱没导入":"Some scores were not imported",
+  "打开临时谱夹":"Open temporary binder"
 }

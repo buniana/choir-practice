@@ -90,6 +90,7 @@ function home() {
 const picker = q(".file");
 function selectFile() {
   picker.value = "";
+  picker.multiple = false;
   picker.onchange = async () => {
     const f = picker.files[0];
     if (!f) return;
@@ -103,8 +104,10 @@ function selectFile() {
         songId(imported) !== params.get("id")
       )
         throw Error(uiText("这份谱和链接中的版本不一致。请重新选择。"));
+      if (shelf) await shelfAdd(imported, f);
       try {
-        localStorage.setItem(localKey, JSON.stringify(imported));
+        if (shelf) rememberLast(imported);
+        else localStorage.setItem(localKey, JSON.stringify(imported));
       } catch {
         throw Error(uiText("浏览器无法保存乐谱，请检查可用空间和存储设置。"));
       }

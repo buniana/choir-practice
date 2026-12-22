@@ -79,11 +79,17 @@ body{margin:0;background:light-dark(#f7f7f7,#161617)}
 #songfoliopreview .toast.visible{opacity:1;transform:none}
 #songfoliopreview .veil[hidden]{display:none}
 #songfoliopreview .sheet{width:min(100%,520px);max-height:100dvh;overflow-y:auto;background:var(--paper);border-radius:24px 24px 0 0;padding:14px 19px calc(28px + env(safe-area-inset-bottom));animation:folioRise .32s cubic-bezier(.2,.75,.25,1)}
+#songfoliopreview .sheet:focus{outline:none}
 #songfoliopreview .sheet p,#songfoliopreview .muted{font-size:14px;color:var(--sub);margin:10px 0 16px;line-height:1.65}
 #songfoliopreview .sheet .row{margin:0 0 10px}
 #songfoliopreview .close{min-width:44px}
 #songfoliopreview .pill{background:var(--soft);width:100%;min-height:50px;padding:8px 14px;font-size:15px;font-weight:550;border-radius:32px;margin-top:14px;text-align:center}
 #songfoliopreview .solid{background:var(--ink);color:var(--paper)}
+/* Same as the selected row in the voice sheet of the player. */
+#songfoliopreview .pick{width:100%;justify-content:space-between;padding:0 13px;margin:6px 0;border-radius:24px}
+#songfoliopreview .pick .folioicon{visibility:hidden}
+#songfoliopreview .pick[aria-pressed=true]{background:var(--mint);color:var(--green);font-weight:600}
+#songfoliopreview .pick[aria-pressed=true] .folioicon{visibility:visible}
 /* Behind an open sheet, so the black copy notice stays clear of it. */
 #songfoliopreview .main[inert] .solid{background:var(--soft);color:var(--sub)}
 #songfoliopreview .tinted{background:var(--mint);color:var(--green)}

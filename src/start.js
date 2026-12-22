@@ -60,7 +60,9 @@ function openPlayer(song, shared = null) {
     song.demo && isEnglish ? "Evening Breeze" : song.demoId ? uiText(song.title) : song.title;
   q(".sub").textContent = song.demo
     ? uiText("打开本机乐谱 ﹀")
-    : (shared ? uiText("团内乐谱") : uiText("本机乐谱")) + uiText(" · 切换 ﹀");
+    : shelf && !shared && !song.demoId
+      ? "‹ " + uiText("返回谱夹")
+      : (shared ? uiText("团内乐谱") : uiText("本机乐谱")) + uiText(" · 切换 ﹀");
   const frame = q(".score").getBoundingClientRect();
   const linesPerPage =
     frame.width > 20
@@ -89,6 +91,12 @@ function openPlayer(song, shared = null) {
     };
   }
   // INSERT_PLAYER
+  if (shelf && !shared && !song.demo && !song.demoId) {
+    q(".library").setAttribute("aria-label", uiText("返回谱夹"));
+    q(".library").onclick = () => {
+      location.hash = "binder";
+    };
+  }
   if (binderTrial) {
     q(".sub").textContent = uiText("返回谱夹");
     q(".library").setAttribute("aria-label", uiText("返回谱夹"));
@@ -96,6 +104,8 @@ function openPlayer(song, shared = null) {
   }
 }
 async function start() {
+  if (window.indexedDB) await openShelf();
+  if (shelf && params.has("binder")) return showFolder();
   const auth = new URLSearchParams(location.search).get("code");
   if (db && auth) return finishLogin(auth);
   if (db && params.has("error")) {
@@ -121,6 +131,12 @@ async function start() {
     }
   }
   if (!project && trialId === "warmup-demo") return openPlayer(warmupDemo());
+  const kept =
+    shelf && !project && trialId !== "demo" && (await shelfGet(trialId));
+  if (kept) {
+    rememberLast(kept.song);
+    return openPlayer(kept.song);
+  }
   openPlayer(!project && trialId === "demo" ? demo() : fallback);
 }
 start();
