@@ -492,11 +492,13 @@
     transform 210ms var(--ease);
 }
 #ch-phone .sheet-toast .icon {
-  /* The accent green, swapped because the notice inverts the page. */
-  color: light-dark(#98ddc2, #216852);
   width: 17px;
   height: 17px;
   stroke-width: 2.3;
+}
+/* The accent green, swapped because the notice inverts the page. */
+#ch-phone .sheet-toast:not(.warning) .icon {
+  color: light-dark(#98ddc2, #216852);
 }
 #ch-phone .sheet-toast.visible {
   opacity: 1;
