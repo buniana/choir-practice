@@ -1,0 +1,10 @@
+{
+  "name": "合唱练习",
+  "short_name": "合唱练习",
+  "lang": "zh-CN",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#ffffff",
+  "icons": [{ "src": "choir.png", "sizes": "512x512", "type": "image/png" }]
+}

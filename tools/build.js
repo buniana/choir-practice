@@ -1,4 +1,4 @@
-import { readFileSync, mkdirSync, writeFileSync } from "node:fs";
+import { readFileSync, mkdirSync, writeFileSync, copyFileSync } from "node:fs";
 import { build } from "esbuild";
 const read = (name) => readFileSync("src/" + name, "utf8");
 const { SUPABASE_URL: url, SUPABASE_PUBLISHABLE_KEY: key } = process.env;
@@ -36,9 +36,15 @@ const { outputFiles } = await build({
 const html = `<!doctype html>
 <html lang="zh-CN"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="合唱练习">
+<link rel="apple-touch-icon" href="./choir.png"><link rel="manifest" href="./app.webmanifest">
 <meta name="color-scheme" content="light dark"><meta name="referrer" content="no-referrer">
 <title>合唱练习</title><style>${read("player.css") + read("home.css")}</style></head>
 <body>${read("home.html") + read("player.html")}<script>${outputFiles[0].text.replace(/<\/script/gi, "<\\/script")}</script></body></html>`;
 mkdirSync("dist", { recursive: true });
 writeFileSync("dist/index.html", html);
 console.log(url ? "已启用 Supabase" : "本机练习模式");
+for (const file of ["app.webmanifest", "choir.png"])
+  copyFileSync("src/" + file, "dist/" + file);

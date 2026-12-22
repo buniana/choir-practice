@@ -99,3 +99,22 @@ test("首页问答允许快速反向切换、独立展开和收起", () => {
   assert.ok(!q("#answer-sharing").hasAttribute("inert"));
   w.close();
 });
+test("主屏幕启动进入首页，调速操作占满实际按钮高度", () => {
+  const { w, q } = page("#id=demo");
+  assert.equal(q('meta[name="apple-mobile-web-app-capable"]').content, "yes");
+  const manifest = JSON.parse(fs.readFileSync("dist/app.webmanifest", "utf8"));
+  assert.equal(manifest.display, "standalone");
+  assert.equal(manifest.start_url, "./");
+  assert.ok(fs.existsSync("dist/" + manifest.icons[0].src));
+  q(".speed").click();
+  assert.equal(w.getComputedStyle(q(".tempo-actions")).gap, "14px");
+  assert.equal(
+    w.getComputedStyle(q(".tempo-actions")).gridTemplateColumns,
+    "minmax(0px, 1fr)",
+  );
+  for (const name of [".restore", ".done"])
+    assert.equal(w.getComputedStyle(q(name)).minHeight, "50px");
+  q(".done").click();
+  assert.equal(q(".cover").hidden, true);
+  w.close();
+});

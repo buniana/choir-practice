@@ -118,7 +118,7 @@
 #ch-phone .source {
   font-size: 13px;
   color: var(--hint);
-  margin-bottom: 15px;
+  margin-bottom: 11px;
 }
 #ch-phone .adjust {
   display: flex;
@@ -156,28 +156,26 @@
 #ch-phone .bpm-slider {
   width: 100%;
   display: block;
-  margin: 5px 0;
+  margin: 3px 0;
   height: 44px;
   accent-color: var(--mark);
   touch-action: pan-y;
 }
 #ch-phone .tempo-actions {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 12px;
-  flex-wrap: wrap;
-  margin-top: 8px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 14px;
+  margin-top: 6px;
 }
 #ch-phone .tempo-actions button {
+  width: 100%;
   position: relative;
-  flex: 0 0 auto;
-  width: max-content;
-  min-width: 80px;
-  min-height: 44px;
-  padding: 0 17px;
+  min-width: 0;
+  min-height: 50px;
+  padding: 0 12px;
+  border-radius: 999px;
   color: light-dark(#4a4a4a, #ddd);
-  font-size: 14px;
+  font-size: 16px;
   font-weight: 550;
   line-height: 20px;
   font-variant-numeric: tabular-nums;
@@ -185,7 +183,7 @@
 #ch-phone .tempo-actions button::before {
   content: "";
   position: absolute;
-  inset: 5px 0;
+  inset: 0;
   border-radius: 999px;
   pointer-events: none;
 }
@@ -214,7 +212,12 @@
 #ch-phone .tempo-actions .done {
   color: var(--paper);
   isolation: isolate;
-  padding-inline: 24px;
+  font-weight: 600;
+}
+@media (max-height: 760px) {
+  #ch-phone .sheet:has(.tempo-panel:not([hidden])) {
+    padding-top: 8px;
+  }
 }
 #ch-phone .tempo-panel button:disabled {
   opacity: 0.38;
