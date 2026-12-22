@@ -20,8 +20,13 @@
 #songfoliopreview .pick[aria-pressed=true] .folioicon{visibility:visible}
 /* Same as the two buttons under the rename field in the player. */
 #songfoliopreview .pair{display:grid;grid-template-columns:1fr 1fr;gap:10px}
-#songfoliopreview .sheet h1{margin:2px 0 0;font-variant-numeric:tabular-nums}
-#songfoliopreview .main form{margin-top:20px}
+/* One real field lies over the four existing passcode cells. */
+#songfoliopreview .pin{position:relative}
+#songfoliopreview .pin span{min-height:58px}
+#songfoliopreview .pin input{position:absolute;inset:0;width:100%;opacity:0;font-size:16px;border:0}
+#songfoliopreview .pin:focus-within .next{outline:2px solid var(--ink);outline-offset:-2px}
+#songfoliopreview .main .plain{font-size:14px;color:var(--sub);line-height:1.65}
+#songfoliopreview .sheet .foliohead{margin-top:8px}
 </style>
 <body>
 <div id="proto"><span id="role"></span><button id="again" type="button">从头开始</button></div>
@@ -36,7 +41,7 @@ const cover=`<!-- COVER -->`;
 const samples=[['晚风里的歌','demo'],['清晨练声','warmup-demo'],['冬日钟声','demo']];
 const path='M15 6l-6 6 6 6',right='M9 6l6 6-6 6',plus='M12 5v14M5 12h14',up='M12 15V3m-4 4 4-4 4 4M6 10H5a2 2 0 0 0-2 2v7a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7a2 2 0 0 0-2-2h-1',note='M9 18V5l10-2v13M9 18a3 3 0 1 1-3-3c2 0 3 1 3 3zm10-2a3 3 0 1 1-3-3c2 0 3 1 3 3z',x='M6 6l12 12M6 18L18 6',tick='m5 12 5 5 9-10';
 const ico=(d,n=20)=>`<span class="folioicon" style="width:${n}px;height:${n}px" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="${d}"/></svg></span>`;
-const fresh=()=>({songs:[],signedIn:false,name:'临时谱夹',code:'481027',shares:[],nextId:1});
+const fresh=()=>({songs:[],signedIn:false,name:'临时谱夹',code:'2468',shares:[],nextId:1});
 let s=fresh(),toastTimer,loads=0;
 const say=t=>{const b=$('.toast');b.textContent=t;b.classList.add('visible');clearTimeout(toastTimer);toastTimer=setTimeout(()=>b.classList.remove('visible'),1600)};
 const close=()=>{veil.hidden=true;$('.toast').classList.remove('visible')};
@@ -104,7 +109,7 @@ function ask(h,single){
 }
 function sign(h){
  if(s.signedIn)return create(h);
- show('登录后分享','<p>登录后可以随时换密码或关闭链接。收到链接的人不用登录。</p>'+pill('g','用 Google 继续','solid')+pill('m','用邮箱继续')+'<p>原型里不会真的登录。</p>',{g:()=>{s.signedIn=true;named(h)},m:()=>{s.signedIn=true;named(h)}});
+ show('登录后开启分享','<p>登录后可以在其他设备管理这个谱夹和它的分享链接。团员只需要谱夹密码。</p>'+pill('g','用 Google 继续','solid')+pill('m','用邮箱继续')+pill('later','暂不分享')+'<small>原型里不会真的登录。</small>',{later:close,g:()=>{s.signedIn=true;named(h)},m:()=>{s.signedIn=true;named(h)}});
 }
 function named(h){
  show('给谱夹起个名字','<p>组员会看到这个名字。</p><form class="binder-form"><label><span>谱夹名称</span><input maxlength="40" value="我的谱夹"></label><button class="pill solid">完成</button></form>');
@@ -119,10 +124,11 @@ function create(h){
  result(made);
 }
 function result(h){
- show(`分享${label(h)}`,`<small>密码</small><h1>${s.code}</h1><p>${h.from?h.from+'开始。':''}这个谱夹的链接都用这一个密码。</p>${pill('copy','复制链接和密码','solid')}${pill('view','看看组员打开的样子')}<div class="pair">${pill('newcode','换密码')}${pill('off','关闭这个链接')}</div>`,{
+ const n=(h.all?s.songs:h.songs).length;
+ show(h.all?'分享谱夹':'分享乐谱',`<div class="foliohead">${cover}<div class="grow"><b>${h.all?s.name:label(h)}</b><small>${n} 首 · 分享中</small></div></div><div class="row"><b>谱夹密码</b><b>${s.code}</b></div><p>${h.from?h.from+'开始。':''}${h.all?'一个链接可读全部曲目。之后放进这个谱夹的曲目也会共享。':'对方只看到'+(n===1?'这一首':'这 '+n+' 首')+'。这个谱夹的链接都用同一个密码。'}</p>${pill('copy','复制链接和密码','solid')}${pill('view','预览团员收到的链接')}<div class="pair">${pill('newcode','换密码')}${pill('off','关闭分享')}</div>`,{
   copy:()=>{navigator.clipboard?.writeText(`${s.name} · ${label(h)}\n（原型链接）\n密码：${s.code}`).catch(()=>{});say('已复制')},
   view:()=>member(h),
-  newcode:()=>{s.code=String(Math.floor(Math.random()*1e6)).padStart(6,'0');result(h);say('这个谱夹的链接都改用新密码')},
+  newcode:()=>{s.code=String(Math.floor(Math.random()*1e4)).padStart(4,'0');result(h);say('这个谱夹的链接都改用新密码')},
   off:()=>{const b=$('#off');if(!b.dataset.sure){b.dataset.sure=1;b.textContent='再点一次关闭';return}s.shares=s.shares.filter(o=>o!==h);main.hidden?close():binder()}
  });
 }
@@ -147,15 +153,24 @@ function practice(i,viewer){
  });
 }
 function member(h){
- role('组员（没有登录）');
+ role('团员（没有登录）');
  const songs=h.all?s.songs:h.songs;
- page(`<div class="foliohead">${cover}<div class="grow"><small>有人分享给你</small><h1>${h.all?s.name:label(h)}</h1><small>${songs.length} 首</small></div></div>
- <form class="binder-form"><label><span>输入 6 位密码</span><input id="pass" inputmode="numeric" maxlength="6" autocomplete="off"></label><small id="err" role="alert"></small><button class="pill solid">打开</button></form><small>原型密码：${s.code}</small>`);
- stage.querySelector('form').onsubmit=e=>{e.preventDefault();if($('#pass').value!==s.code){$('#err').textContent='密码不对，请再试一次。';$('#pass').select();return}
-  const v={...h,songs};songs.length===1&&!h.all?practice(0,v):inside(v)};
+ page(`<div class="row"><h2>打开共享谱夹</h2></div><div class="foliohead">${cover}<div class="grow"><b>${h.all?s.name:label(h)}</b><small>${songs.length} 首 · 只读</small></div></div>
+ <p class="plain">同一台设备只需解锁一次，之后可以直接切歌。</p>
+ <form class="binder-form"><div class="pin"><span></span><span></span><span></span><span></span><input id="pass" inputmode="numeric" maxlength="4" autocomplete="off" aria-label="4 位谱夹密码" aria-describedby="err"></div><small id="err" role="alert"></small><button class="pill solid">打开</button></form><small>原型密码：${s.code}</small>`);
+ const pass=$('#pass'),cells=[...stage.querySelectorAll('.pin span')];
+ const paint=()=>cells.forEach((c,i)=>{c.textContent=pass.value[i]||'';c.classList.toggle('next',i===Math.min(pass.value.length,3))});
+ const open=()=>{
+  if(pass.value.length<4){$('#err').textContent='请输入 4 位密码。';pass.focus();return}
+  if(pass.value!==s.code){$('#err').textContent='密码不对，请再试一次。';pass.value='';paint();pass.focus();return}
+  const v={...h,songs};songs.length===1&&!h.all?practice(0,v):inside(v);
+ };
+ pass.oninput=()=>{pass.value=pass.value.replace(/\D/g,'');paint();if(pass.value)$('#err').textContent='';if(pass.value.length===4)open()};
+ stage.querySelector('form').onsubmit=e=>{e.preventDefault();open()};
+ paint();pass.focus();
 }
 function inside(v){
- role('组员（没有登录）');
+ role('团员（没有登录）');
  page(`<div class="foliohead">${cover}<div class="grow"><h1>${v.all?s.name:label(v)}</h1><small>${v.songs.length} 首 · 只能看和练</small></div></div>
  ${v.songs.map(([n],i)=>`<button type="button" class="listitem" data-song="${i}"><span class="note">${ico(note)}</span><div class="grow"><b>${n}</b><small>SATB</small></div>${ico(right,16)}</button>`).join('')}`);
  stage.querySelectorAll('[data-song]').forEach(b=>b.onclick=()=>practice(+b.dataset.song,v));
