@@ -474,6 +474,8 @@
   overscroll-behavior: contain;
 }
 #ch-phone .sheet-toast {
+  /* Keeps the notice visible over a black button. */
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--paper) 30%, transparent);
   display: flex;
   align-items: center;
   gap: 6px;
