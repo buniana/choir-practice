@@ -22,6 +22,7 @@ const cloud = url
 const source = [
   read("language.js"),
   read("import.js"),
+  read("musicxml.js"),
   cloud,
   read("home.js"),
   read("start.js").replace(

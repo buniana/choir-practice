@@ -17,7 +17,7 @@ function showDesk() {
     choose = find(".choose"),
     notice = find(".feedback"),
     picker = q(".file");
-  if (location.protocol === "file:")
+  if (standalone)
     find(".sharing").closest(".faq").hidden = true;
   if (db)
     find(".sharing").textContent = uiText(
@@ -26,12 +26,12 @@ function showDesk() {
   if (window.matchMedia?.("(pointer:coarse)").matches)
     find("strong").textContent = uiText("导入 MuseScore 乐谱");
   function enter(song) {
-    if (location.protocol !== "file:")
+    if (!standalone)
       history.pushState(null, "", "#id=" + songId(song));
     openPlayer(song);
   }
   find(".example").onclick = () => enter(demo());
-  if (local?.parts?.length === 4) {
+  if (local?.parts?.length) {
     find(".recent").hidden = false;
     find(".recent b").textContent = local.title;
     find(".recent button").onclick = () => enter(local);
@@ -41,13 +41,13 @@ function showDesk() {
     choose.disabled = true;
     notice.textContent = uiText("正在读谱…");
     try {
-      if (!/\.msc[zx]$/i.test(file.name))
-        throw Error(uiText("请选择 .mscz 或 .mscx 格式的乐谱。"));
+      if (!/\.(msc[zx]|musicxml|mxl|xml)$/i.test(file.name))
+        throw Error(uiText("请选择 MuseScore 或 MusicXML 格式的乐谱。"));
       const song = await readScore(file);
       try {
         localStorage.setItem(localKey, JSON.stringify(song));
       } catch {
-        if (location.protocol !== "file:")
+        if (!standalone)
           throw Error(uiText("无法保存乐谱，请检查浏览器的存储空间。"));
       }
       activeFile = file;

@@ -88,7 +88,7 @@ function releasePage(g, to) {
 }
 function draw() {
   const line = lineAt(pos),
-    measure = Math.floor(pos / 16) + 1,
+    measure = barAt(pos) + 1,
     pg = shownPage(),
     page = pg * linesPerPage,
     key = part + "-" + page;
@@ -162,7 +162,7 @@ function draw() {
     el.classList.toggle("inRange", on);
     el.classList.toggle("picking", on && !!selection);
   });
-  const ticksToReturn = right * 16 - pos;
+  const ticksToReturn = starts[right] - pos;
   const approaching =
     loop && playing && !selection && ticksToReturn > 0 && ticksToReturn <= 8;
   all(".live [data-return]").forEach((el) => {
@@ -263,8 +263,11 @@ function draw() {
     : issue ||
       (metro && playing
         ? uiText("节拍器已开启 · 第 ") +
-          (1 + Math.floor((pos % 16) / 4)) +
-          uiText(" 拍 / 4")
+          (1 + Math.floor((pos - starts[measure - 1]) / beatOf(measure - 1))) +
+          uiText(" 拍 / ") +
+          Math.ceil(
+            (starts[measure] - starts[measure - 1]) / beatOf(measure - 1),
+          )
         : loop
           ? uiText("点循环图标可退出循环")
           : notice);
@@ -325,6 +328,53 @@ function pianoKey(note) {
   keys.set(note, buf);
   return buf;
 }
+const hits = new Map();
+// Beatbox and drum-kit sounds, synthesised like the piano above.
+function drumHit(note) {
+  if (hits.has(note)) return hits.get(note);
+  const kind = [35, 36].includes(note)
+    ? "kick"
+    : [38, 39, 40].includes(note)
+      ? "snare"
+      : [42, 44, 54, 69, 70].includes(note)
+        ? "hat"
+        : note === 46
+          ? "open"
+          : [49, 51, 52, 53, 55, 57, 59].includes(note)
+            ? "cymbal"
+            : [41, 43, 45, 47, 48, 50].includes(note)
+              ? "tom"
+              : "rim";
+  const [seconds, tone, drop, toneDecay, noise, noiseDecay] = {
+    kick: [0.35, 52, 95, 13, 0.05, 90],
+    snare: [0.25, 185, 40, 26, 0.55, 22],
+    hat: [0.09, 0, 0, 1, 0.4, 75],
+    open: [0.4, 0, 0, 1, 0.36, 11],
+    cymbal: [1.1, 0, 0, 1, 0.34, 4.5],
+    tom: [0.4, 60 + (note - 41) * 9, 45, 11, 0.05, 60],
+    rim: [0.07, 820, 0, 70, 0.3, 95],
+  }[kind];
+  const sr = context.sampleRate,
+    buf = context.createBuffer(1, Math.ceil(sr * seconds), sr),
+    data = buf.getChannelData(0);
+  const thin = !tone || kind === "rim" || kind === "snare";
+  let phase = 0,
+    last = 0;
+  for (let i = 0; i < data.length; i++) {
+    const t = i / sr,
+      white = Math.random() * 2 - 1;
+    phase += (2 * Math.PI * (tone + drop * Math.exp(-32 * t))) / sr;
+    data[i] =
+      Math.min(1, t / 0.001) *
+      Math.min(1, (seconds - t) / 0.01) *
+      ((tone ? 1.5 * Math.sin(phase) * Math.exp(-toneDecay * t) : 0) +
+        2 * noise * (thin ? white - last : white) * Math.exp(-noiseDecay * t));
+    last = white;
+  }
+  hits.set(note, buf);
+  return buf;
+}
+const sample = (j, p) => (song.drums?.includes(j) ? drumHit(p) : pianoKey(p));
 const clicks = new Map();
 function woodblock(accent) {
   if (clicks.has(accent)) return clicks.get(accent);
@@ -344,6 +394,9 @@ function woodblock(accent) {
   clicks.set(accent, b);
   return b;
 }
+const singers = song.parts.length,
+  // Larger scores share the same headroom as four voices.
+  balance = Math.min(1, 4 / singers);
 let flashTimer,
   pulseTimer,
   channelGains = [];
@@ -357,11 +410,11 @@ function setMix() {
         : mix === 1
           ? part === j
             ? 0.18
-            : j < 4
-              ? 0.038
+            : j < singers
+              ? 0.038 * balance
               : 0.022
-          : j < 4
-            ? 0.086
+          : j < singers
+            ? 0.086 * balance
             : 0.048;
     out.gain.setTargetAtTime(amp, context.currentTime, 0.01);
   });
@@ -404,8 +457,10 @@ function silence() {
 function strike(j, d, p, time, tick) {
   const src = context.createBufferSource(),
     g = context.createGain();
-  src.buffer = pianoKey(p);
-  const hold = Math.min(6, d * tick);
+  src.buffer = sample(j, p);
+  const hold = song.drums?.includes(j)
+    ? src.buffer.duration
+    : Math.min(6, d * tick);
   g.gain.setValueAtTime(1, time);
   g.gain.setTargetAtTime(0.00001, time + hold * 0.96, 0.048);
   src.connect(g);
@@ -439,22 +494,23 @@ function run(nextStart) {
     if (first && pos) {
       song.events.forEach((events, j) =>
         events.forEach(([s, d, p]) => {
-          if (s < pos && s + d > pos) due.push([j, s + d - pos, p]);
+          if (s < pos && s + d > pos) due.push([j, s + d - pos, p, 0]);
         }),
       );
     }
     first = false;
-    due.forEach(([j, d, p]) => pianoKey(p));
+    due.forEach(([j, , p]) => sample(j, p));
     const at = Math.max(context.currentTime + 0.006, target);
-    if (pos % 4 === 0) clickAt(at, pos % 16 === 0);
-    due.forEach(([j, d, p]) => strike(j, d, p, at, tick));
+    const inBar = pos - starts[barAt(pos)];
+    if (inBar % beatOf(barAt(pos)) === 0) clickAt(at, inBar === 0);
+    due.forEach(([j, d, p, late]) => strike(j, d, p, at + late * tick, tick));
     target = at + tick;
     draw();
     timer = setTimeout(
       () => {
         if (serial !== token) return;
-        if (loop && pos + 1 === right * 16) {
-          pos = left * 16;
+        if (loop && pos + 1 === starts[right]) {
+          pos = starts[left];
           if (browsing === currentPage()) browsing = null;
           run(target);
           return;
@@ -482,8 +538,8 @@ function change() {
   save();
 }
 function go(t) {
-  if (loop && (t < left * 16 || t >= right * 16)) loop = false;
-  pos = t;
+  if (loop && (t < starts[left] || t >= starts[right])) loop = false;
+  pos = Math.floor(t + 0.01);
   browsing = null;
   change();
 }
@@ -563,7 +619,7 @@ q(".commitLoop").onclick = () => {
   [left, right] = selection.bounds;
   selection = null;
   browsing = null;
-  pos = left * 16;
+  pos = starts[left];
   loop = true;
   issue = "";
   draw();
@@ -1014,8 +1070,26 @@ function menu(from, title, options, selected, action) {
     preventScroll: true,
   });
 }
-q(".part").onclick = (e) =>
-  menu(e.currentTarget, uiText("我的声部"), voices, part, (i) => (part = i));
+function chooseVoice() {
+  menu(q(".part"), uiText("我的声部"), voices, part, (i) => (part = i));
+  action(uiText("修改声部名字"), editVoices).classList.add("quiet");
+}
+function editVoices() {
+  q(".sheet strong").textContent = uiText("修改声部名字");
+  choices.replaceChildren();
+  voices.forEach((name, j) => {
+    const input = field(standardNames[j]);
+    input.value = name;
+    input.maxLength = 20;
+    input.oninput = () => renameVoice(j, input.value);
+    input.onkeydown = (e) => {
+      if (e.key === "Enter" && !e.isComposing) input.blur();
+    };
+  });
+  info(uiText("只改这台设备上的显示。清空就会恢复原来的名字。"));
+  action(uiText("完成"), close, true);
+}
+q(".part").onclick = chooseVoice;
 function drawTempo() {
   const now = rate(pos),
     [, speed, word] = mark(pos);

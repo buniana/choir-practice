@@ -8,7 +8,7 @@ let local;
 try {
   local = JSON.parse(localStorage.getItem(localKey));
 } catch {}
-const fallback = local?.parts?.length === 4 ? local : demo();
+const fallback = local?.parts?.length ? local : demo();
 function songId(song) {
   if (song.demo) return "demo";
   // Only a version label for matching local files, never an access credential.
@@ -20,10 +20,23 @@ function songId(song) {
 function openPlayer(song, shared = null) {
   desk.hidden = true;
   root.hidden = false;
-  q(".share").hidden = location.protocol === "file:";
+  q(".share").hidden = standalone;
   const id = songId(song),
     barCount = song.parts[0].length,
-    totalTicks = barCount * 16,
+    starts =
+      song.starts || Array.from({ length: barCount + 1 }, (_, m) => m * 16),
+    totalTicks = starts[barCount],
+    barAt = (t) => {
+      let m = 0;
+      while (m < barCount - 1 && t >= starts[m + 1]) m++;
+      return m;
+    },
+    meterOf = (m) => song.meters?.[m] || [4, 4],
+    // Sixteenths per beat: compound time counts in dotted beats.
+    beatOf = (m) => {
+      const [n, d] = meterOf(m);
+      return d >= 8 && n > 3 && n % 3 === 0 ? 48 / d : 16 / d;
+    },
     storageKey = "choir:state:" + id;
   q(".name").textContent =
     song.demo && isEnglish ? "Evening Breeze" : song.title;

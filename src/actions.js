@@ -15,7 +15,7 @@ if (
   begin >= 1 &&
   begin <= barCount
 ) {
-  pos = (begin - 1) * 16;
+  pos = starts[begin - 1];
   browsing = null;
   loop = Number.isInteger(end) && end >= begin && end <= barCount;
   left = begin - 1;
@@ -23,7 +23,7 @@ if (
   manual = Number.isInteger(speed) && speed >= 30 && speed <= 240;
   if (manual) bpm = speed;
   save();
-  if (!shared && location.protocol !== "file:")
+  if (!shared && !standalone)
     history.replaceState(
       null,
       "",
@@ -79,7 +79,7 @@ function field(label, type = "text") {
   return f;
 }
 function home() {
-  if (location.protocol === "file:") {
+  if (standalone) {
     if (location.hash) location.hash = "";
     else location.reload();
     return;
@@ -109,7 +109,7 @@ function selectFile() {
         throw Error(uiText("浏览器无法保存乐谱，请检查可用空间和存储设置。"));
       }
       if (project || !params.has("bar") || params.get("id") === "demo") {
-        if (location.protocol === "file:") {
+        if (standalone) {
           location.hash = "id=" + songId(imported);
           return;
         }
@@ -125,7 +125,7 @@ function selectFile() {
 function library() {
   panelTitle(uiText("我的乐谱"), q(".library"));
   info(
-    uiText("选择「文件」里的 .mscz 或 .mscx。当前支持 4/4 拍的四声部合唱谱。"),
+    uiText("选择「文件」里的 MuseScore 或 MusicXML 乐谱。"),
   );
   action(uiText("打开本机乐谱"), selectFile, true);
   info(uiText("只在本机保存最近导入的一首，新谱会替换旧谱。"));
@@ -145,7 +145,7 @@ q(".library").onclick = library;
 const settings = new URLSearchParams();
 function practiceURL(projectId) {
   settings.set("id", id);
-  settings.set("bar", loop ? left + 1 : Math.floor(pos / 16) + 1);
+  settings.set("bar", loop ? left + 1 : barAt(pos) + 1);
   if (loop) settings.set("end", right);
   else settings.delete("end");
   if (manual) settings.set("bpm", bpm);
@@ -189,7 +189,7 @@ function share() {
   info(
     (loop
       ? uiText("循环第 ") + describe(left, right) + uiText(" 小节")
-      : uiText("从第 ") + (Math.floor(pos / 16) + 1) + uiText(" 小节开始")) +
+      : uiText("从第 ") + (barAt(pos) + 1) + uiText(" 小节开始")) +
       " · " +
       (manual ? bpm + " BPM" : uiText("跟随原谱速度")),
   );
