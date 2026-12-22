@@ -20,11 +20,18 @@
 #songfoliopreview .pick[aria-pressed=true] .folioicon{visibility:visible}
 /* Same as the two buttons under the rename field in the player. */
 #songfoliopreview .pair{display:grid;grid-template-columns:1fr 1fr;gap:10px}
-/* One real field lies over the four existing passcode cells. */
-#songfoliopreview .pin{position:relative}
-#songfoliopreview .pin span{min-height:58px}
-#songfoliopreview .pin input{position:absolute;inset:0;width:100%;opacity:0;font-size:16px;border:0}
-#songfoliopreview .pin:focus-within .next{outline:2px solid var(--ink);outline-offset:-2px}
+/* Four cells drawn like our text field, with one real field on top. */
+#songfoliopreview .pin{position:relative;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;padding:0}
+#songfoliopreview .pin span{display:grid;place-items:center;width:auto;height:80px;line-height:1;font-size:32px;background:var(--paper);border:1px solid var(--line);border-radius:12px;font-variant-numeric:tabular-nums}
+#songfoliopreview .pin .full{border:2px solid var(--ink)}
+#songfoliopreview .pin:focus-within .next:empty::after{content:"";width:2px;height:32px;background:var(--ink);animation:caret 1.1s steps(1) infinite}
+#songfoliopreview .pin.wrong span{border-color:light-dark(#8d342a,#ffa69a)}
+#songfoliopreview .pin input{position:absolute;inset:0;width:100%;height:100%;opacity:0;font-size:16px;border:0}
+@keyframes caret{50%{opacity:0}}
+#songfoliopreview .unlock .book{width:48px;height:62px;margin:16px 0 20px}
+#songfoliopreview .unlock form{margin:24px 0 0}
+#songfoliopreview .unlock .pill{margin-top:20px}
+#songfoliopreview .unlock .ask{text-align:center;margin-top:16px}
 #songfoliopreview .main .plain{font-size:14px;color:var(--sub);line-height:1.65}
 #songfoliopreview .sheet .foliohead{margin-top:8px}
 </style>
@@ -155,17 +162,17 @@ function practice(i,viewer){
 function member(h){
  role('团员（没有登录）');
  const songs=h.all?s.songs:h.songs;
- page(`<div class="row"><h2>打开共享谱夹</h2></div><div class="foliohead">${cover}<div class="grow"><b>${h.all?s.name:label(h)}</b><small>${songs.length} 首 · 只读</small></div></div>
- <p class="plain">同一台设备只需解锁一次，之后可以直接切歌。</p>
- <form class="binder-form"><div class="pin"><span></span><span></span><span></span><span></span><input id="pass" inputmode="numeric" maxlength="4" autocomplete="off" aria-label="4 位谱夹密码" aria-describedby="err"></div><small id="err" role="alert"></small><button class="pill solid">打开</button></form><small>原型密码：${s.code}</small>`);
+ page(`<div class="unlock">${cover}<h1>打开共享谱夹</h1><p class="plain">${h.all?s.name:label(h)} · ${songs.length} 首</p>
+ <form class="binder-form"><div class="pin"><span></span><span></span><span></span><span></span><input id="pass" inputmode="numeric" maxlength="4" autocomplete="off" aria-label="4 位谱夹密码" aria-describedby="err"></div><small id="err" role="alert"></small><button class="pill solid">打开</button></form>
+ <p class="plain ask">没有密码？问问分享给你的人。</p><small class="ask">原型密码：${s.code}</small></div>`);
  const pass=$('#pass'),cells=[...stage.querySelectorAll('.pin span')];
- const paint=()=>cells.forEach((c,i)=>{c.textContent=pass.value[i]||'';c.classList.toggle('next',i===Math.min(pass.value.length,3))});
+ const paint=()=>cells.forEach((c,i)=>{c.textContent=pass.value[i]||'';c.classList.toggle('next',i===pass.value.length);c.classList.toggle('full',i<pass.value.length)});
  const open=()=>{
   if(pass.value.length<4){$('#err').textContent='请输入 4 位密码。';pass.focus();return}
-  if(pass.value!==s.code){$('#err').textContent='密码不对，请再试一次。';pass.value='';paint();pass.focus();return}
+  if(pass.value!==s.code){$('#err').textContent='密码不对，请再试一次。';$('.pin').classList.add('wrong');pass.value='';paint();pass.focus();return}
   const v={...h,songs};songs.length===1&&!h.all?practice(0,v):inside(v);
  };
- pass.oninput=()=>{pass.value=pass.value.replace(/\D/g,'');paint();if(pass.value)$('#err').textContent='';if(pass.value.length===4)open()};
+ pass.oninput=()=>{pass.value=pass.value.replace(/\D/g,'');paint();if(pass.value){$('#err').textContent='';$('.pin').classList.remove('wrong')}if(pass.value.length===4)open()};
  stage.querySelector('form').onsubmit=e=>{e.preventDefault();open()};
  paint();pass.focus();
 }
