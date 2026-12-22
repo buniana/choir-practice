@@ -36,12 +36,14 @@ function closeFolderSheet() {
 }
 function showFailed(failed) {
   if (!failed.length) return;
-  folderSheet(
+  const sheet = folderSheet(
     uiText("有乐谱没导入"),
     failed
       .map(([name, why]) => `<p><b>${plain(name)}</b><br>${plain(why)}</p>`)
-      .join(""),
+      .join("") +
+      `<button type="button" class="pill solid confirm">${uiText("知道了")}</button>`,
   );
+  sheet.querySelector(".confirm").onclick = closeFolderSheet;
 }
 const countText = (n) => (isEnglish ? `${n} ${n === 1 ? "score" : "scores"}` : `${n} 首`);
 function scoreFacts({ song }) {

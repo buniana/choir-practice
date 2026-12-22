@@ -58,6 +58,8 @@ test("导入多首后首页就是谱夹，坏文件单独说明，重新打开�
   assert.deepEqual(titles(first.w), ["甲", "乙"]);
   assert.equal(first.q("#desk").hidden, true);
   assert.match(first.q("#songfoliopreview .sheet").textContent, /坏的\.musicxml/);
+  first.q("#songfoliopreview .confirm").click();
+  assert.equal(first.q("#songfoliopreview .veil").hidden, true);
   first.w.close();
   const again = await page(db);
   assert.equal(again.q("#desk").hidden, true);
