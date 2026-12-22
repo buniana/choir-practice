@@ -45,6 +45,7 @@ Run `node tools/build.js --portfolio` to create `dist/Choir-Practice-EN.html`. O
 | 反复记号 | 暂时从头到尾只放一遍，打开时提示 |
 | 装饰音 | 暂时略过，打开时提示 |
 | 强弱、渐强渐弱、渐慢 | 暂不显示，也不影响播放 |
+| 上传到团内曲库 | 数据库目前只收 .mscz 和 .mscx。MusicXML 可以在本机练，还不能上传 |
 | PDF、图片、MuseScore 2 或更早的文件 | 不支持 |
 
 判断规则都写在代码里，新谱子不需要人工处理。少见的写法仍可能显示不全，分享前请先试听核对一遍。
