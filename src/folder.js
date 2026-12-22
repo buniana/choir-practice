@@ -39,7 +39,7 @@ function showFailed(failed) {
   const sheet = folderSheet(
     uiText("有乐谱没导入"),
     failed
-      .map(([name, why]) => `<p><b>${plain(name)}</b><br>${plain(why)}</p>`)
+      .map(([name, why]) => `<p class="failed"><b>${plain(name)}</b><br>${plain(why)}</p>`)
       .join("") +
       `<button type="button" class="pill solid confirm">${uiText("知道了")}</button>`,
   );
