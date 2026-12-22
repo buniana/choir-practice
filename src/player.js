@@ -444,8 +444,8 @@ function run(nextStart) {
     const due = byTick[pos].slice();
     if (first && pos) {
       song.events.forEach((events, j) =>
-        events.forEach(([s, d, p, copy]) => {
-          if (s < pos && s + d > pos) due.push([j, s + d - pos, p, copy, 0]);
+        events.forEach(([s, d, p]) => {
+          if (s < pos && s + d > pos) due.push([j, s + d - pos, p, 0]);
         }),
       );
     }
@@ -454,11 +454,7 @@ function run(nextStart) {
     const at = Math.max(context.currentTime + 0.006, target);
     const inBar = pos - starts[barAt(pos)];
     if (inBar % beatOf(barAt(pos)) === 0) clickAt(at, inBar === 0);
-    due.forEach(([j, d, p, copy, late]) => {
-      // A note two singers share is written twice but should sound once.
-      if (copy && (mix === 0 || j !== part)) return;
-      strike(j, d, p, at + late * tick, tick);
-    });
+    due.forEach(([j, d, p, late]) => strike(j, d, p, at + late * tick, tick));
     target = at + tick;
     draw();
     timer = setTimeout(

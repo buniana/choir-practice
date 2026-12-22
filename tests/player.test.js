@@ -142,25 +142,23 @@ const mscx = (...staves) =>
 const voice = (...items) => "<voice>" + items.join("") + "</voice>";
 test("转调、变拍、三连音和任意声部数量保持正确时值", async () => {
   const song = await read(
-    mscx(
-      [
-        "Solo",
-        voice(
-          "<TimeSig><sigN>2</sigN><sigD>4</sigD></TimeSig>",
-          "<Tuplet><normalNotes>2</normalNotes><actualNotes>3</actualNotes></Tuplet>",
-          note("eighth", 60, word("a")),
-          note("eighth", 62, word("b")),
-          note("eighth", 64, word("c")),
-          "<endTuplet/>",
-          note("quarter", 65, word("d")),
-        ),
-        voice(
-          "<KeySig><concertKey>3</concertKey></KeySig>",
-          "<TimeSig><sigN>6</sigN><sigD>8</sigD></TimeSig>",
-          note("half", 69, "<dots>1</dots>" + word("e")),
-        ),
-      ],
-    ),
+    mscx([
+      "Solo",
+      voice(
+        "<TimeSig><sigN>2</sigN><sigD>4</sigD></TimeSig>",
+        "<Tuplet><normalNotes>2</normalNotes><actualNotes>3</actualNotes></Tuplet>",
+        note("eighth", 60, word("a")),
+        note("eighth", 62, word("b")),
+        note("eighth", 64, word("c")),
+        "<endTuplet/>",
+        note("quarter", 65, word("d")),
+      ),
+      voice(
+        "<KeySig><concertKey>3</concertKey></KeySig>",
+        "<TimeSig><sigN>6</sigN><sigD>8</sigD></TimeSig>",
+        note("half", 69, "<dots>1</dots>" + word("e")),
+      ),
+    ]),
   );
   assert.deepEqual(song.starts, [0, 8, 20]);
   assert.deepEqual(song.keys, [0, 3]);
@@ -188,44 +186,45 @@ test("转调、变拍、三连音和任意声部数量保持正确时值", async
   assert.equal(w.document.querySelector(".part span").textContent, "Solo");
   w.close();
 });
-test("一行谱里的两个声部拆开，合并处只发一次声，歌词不丢", async () => {
+test("一行谱里的两个声部保持一个声部，两条线都画出，同音只发一次声", async () => {
   const song = await read(
     mscx(
       [
         "Soprano",
         voice(note("whole", 72, word("oh"))) +
-          voice(note("half", 67, word("你", 1)), note("half", 65, word("好", 1))),
-        voice(note("whole", 71, word("la"))),
+          voice(
+            note("half", 67, word("你", 1)),
+            note("half", 65, word("好", 1)),
+          ),
+        voice(note("whole", 71, word("la"))) + voice(note("half", 71)),
       ],
       ["Piano", voice(note("whole", 48)), voice(note("whole", 50))],
     ),
   );
-  assert.deepEqual(song.names, [
-    ["女高声部", " 1"],
-    ["女高声部", " 2"],
+  assert.deepEqual(song.names, [["女高声部", ""]]);
+  assert.deepEqual(song.events[0], [
+    [0, 16, 72],
+    [0, 8, 67],
+    [8, 8, 65],
+    [16, 16, 71],
   ]);
-  assert.deepEqual(song.events, [
-    [
-      [0, 16, 72],
-      [16, 16, 71],
-    ],
-    [
-      [0, 8, 67],
-      [8, 8, 65],
-      [16, 16, 71, 1],
-    ],
-    [
-      [0, 16, 48],
-      [16, 16, 50],
-    ],
-  ]);
-  assert.deepEqual(
-    song.parts[1].flat().map((e) => e[4]),
-    ["你", "好", "la"],
-  );
+  const { window: w } = new JSDOM(html, {
+    url: "https://example.org/#id=x",
+    runScripts: "dangerously",
+    beforeParse(v) {
+      v.TextDecoder = TextDecoder;
+      v.localStorage.setItem("choir:score", JSON.stringify(song));
+    },
+  });
+  const live = w.document.querySelector(".live");
+  assert.equal(live.querySelectorAll(".notehead").length, 5);
+  for (const text of ["oh", "你", "好", "la"])
+    assert.ok(live.textContent.includes(text));
+  w.close();
 });
-test("临时分部不拆成新声部，独唱算人声，八度记号改变实际音高", async () => {
-  const quarters = (n, p) => Array.from({ length: n }, () => note("quarter", p));
+test("和弦不拆成新声部，独唱算人声，八度记号改变实际音高", async () => {
+  const quarters = (n, p) =>
+    Array.from({ length: n }, () => note("quarter", p));
   const chord =
     "<Chord><durationType>whole</durationType><Note><pitch>48</pitch><tpc>14</tpc></Note><Note><pitch>43</pitch><tpc>15</tpc></Note></Chord>";
   const bars = Array.from({ length: 5 }, () => voice(...quarters(4, 48)));
@@ -251,8 +250,12 @@ test("临时分部不拆成新声部，独唱算人声，八度记号改变实�
     [0, 16, 36],
     [16, 16, 48],
   ]);
-  assert.deepEqual(song.events[3], [[80, 16, 43]]);
-  assert.deepEqual(song.notice, ["个别分部音只在合唱里能听到"]);
+  assert.deepEqual(song.events[1].slice(-2), [
+    [80, 16, 48],
+    [80, 16, 43],
+  ]);
+  assert.deepEqual(song.parts[1][5][0].slice(8), [16, 0, 0, [[0, ""]]]);
+  assert.equal(song.notice, undefined);
 });
 test("读取带公开 DTD 的 MusicXML，反复和装饰音只提示不拒绝", async () => {
   const xml = `<?xml version="1.0"?><!DOCTYPE score-partwise PUBLIC "-//Recordare//DTD MusicXML 4.0 Partwise//EN" "http://www.musicxml.org/dtds/partwise.dtd">

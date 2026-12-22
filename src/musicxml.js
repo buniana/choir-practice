@@ -42,7 +42,8 @@ function fromMusicXML(root) {
           d = ((Number(val(el, "duration")) || 0) / divisions) * 4;
         if (tag === "attributes") {
           divisions = Number(val(el, "divisions")) || divisions;
-          if (el.querySelector("key")) key = Number(val(el, "key > fifths")) || 0;
+          if (el.querySelector("key"))
+            key = Number(val(el, "key > fifths")) || 0;
           const beats = val(el, "time > beats");
           if (beats)
             meter = [
@@ -69,7 +70,10 @@ function fromMusicXML(root) {
         } else if (tag === "direction" || tag === "sound") {
           const sound = tag === "sound" ? el : el.querySelector("sound");
           const bpm = Math.round(Number(sound?.getAttribute("tempo")));
-          if (bpm > 0 && !tempo.some((t) => t[0] === m && t[3] === Math.floor(at)))
+          if (
+            bpm > 0 &&
+            !tempo.some((t) => t[0] === m && t[3] === Math.floor(at))
+          )
             tempo.push([m, bpm, val(el, "words").slice(0, 24), Math.floor(at)]);
         } else if (tag === "note") {
           if (many(el, "grace").length) {
@@ -82,9 +86,8 @@ function fromMusicXML(root) {
           if (!voices.has(voice))
             voices.set(
               voice,
-              Array.from(voices.keys()).filter((k) =>
-                k.startsWith(staff + "/"),
-              ).length,
+              Array.from(voices.keys()).filter((k) => k.startsWith(staff + "/"))
+                .length,
             );
           const pitch = many(el, "pitch")[0];
           let note = null;
@@ -170,7 +173,9 @@ function fromMusicXML(root) {
         const nominal = (meter[0] * 16) / meter[1],
           short = measure.getAttribute("implicit") === "yes" || m === 0;
         bars.push({
-          len: Math.ceil((end && (short || end > nominal) ? end : nominal) - 0.01),
+          len: Math.ceil(
+            (end && (short || end > nominal) ? end : nominal) - 0.01,
+          ),
           key,
           meter,
           double,
@@ -191,6 +196,8 @@ function fromMusicXML(root) {
     staves,
     tempo,
     skipped,
-    repeats: !!root.querySelector("barline > repeat, sound[dacapo], sound[dalsegno]"),
+    repeats: !!root.querySelector(
+      "barline > repeat, sound[dacapo], sound[dalsegno]",
+    ),
   };
 }

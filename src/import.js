@@ -152,20 +152,19 @@ function fromMuseScore(score) {
       keySig = first.querySelector("KeySig"),
       given = fraction(first.getAttribute("len"));
     if (keySig)
-      key =
-        Number(val(keySig, "concertKey") || val(keySig, "accidental")) || 0;
+      key = Number(val(keySig, "concertKey") || val(keySig, "accidental")) || 0;
     let declared = meter;
     if (sig)
-      declared = [
-        Number(val(sig, "sigN")) || 4,
-        Number(val(sig, "sigD")) || 4,
-      ];
+      declared = [Number(val(sig, "sigN")) || 4, Number(val(sig, "sigD")) || 4];
     const nominal = (declared[0] * 16) / declared[1];
     let len = given || nominal;
     if (!given)
       for (const g of grid)
         for (const v of many(g[m], "voice"))
-          len = Math.max(len, walk(v, 0, () => {}));
+          len = Math.max(
+            len,
+            walk(v, 0, () => {}),
+          );
     // A signature that contradicts the real bar length is a leftover: ignore it.
     if (sig && (m === 0 || near(nominal, len))) meter = declared;
     bars.push({
@@ -335,99 +334,56 @@ const instrument =
 const singing =
   /\bsolo|\bvo(x|ice|cal)|\blead\b|descant|choir|chorus|sing|\bbariton|\bmezzo|人声|独唱|领唱|合唱|声部|女声|男声|童声/i;
 const sings = (name) =>
-  !!name && !instrument.test(name) && (!!knownVoice(name) || singing.test(name));
+  !!name &&
+  !instrument.test(name) &&
+  (!!knownVoice(name) || singing.test(name));
 function knownVoice(name) {
   if (!name || instrument.test(name)) return "";
   return choirNames.find(([test]) => test.test(name))?.[1] || "";
 }
 const standardClefs = ["treble", "treble", "treble8", "bass"];
 
-// One written staff can hold several singers: a second voice, or stacked notes.
-// Return one line of music per singer. Where the lower line is not written out
-// it follows the upper one, and is marked so the shared note sounds only once.
-// A staff that divides for just a note or two stays one part; the odd extra
-// notes are returned separately so they are still heard with the choir.
-function singers(bars, staffBars) {
+// The written parts are never changed: one staff is one part. When two voices
+// share it, the first runs through the bar and the others are drawn with it.
+function voiceLines(events, len) {
   const rests = [16, 12, 8, 6, 4, 3, 2, 1.5, 1, 0.5, 0.25];
-  const all = staffBars.map((events, m) => {
-    const len = bars[m].len,
-      lines = [];
-    const used = Array.from(new Set(events.map((e) => e.v))).sort();
-    const sung = used.filter((v) => events.some((e) => e.v === v && e.notes));
-    for (const v of sung.length ? sung : used.slice(0, 1)) {
-      const own = events.filter((e) => e.v === v),
-        depth = Math.max(1, ...own.map((e) => e.notes?.length || 1));
-      for (let r = 0; r < depth; r++) {
-        const upper = lines[0],
-          line = [];
-        const fill = (from, to) => {
-          let at = from;
-          while (to - at > 0.1) {
-            const shared = upper?.find((e) => near(e.at, at) && e.at + e.d <= to + 0.01);
-            if (shared) {
-              line.push({ ...shared, copy: !shared.rest });
-              at += shared.d;
-              continue;
-            }
-            const next = upper?.find((e) => e.at > at + 0.01)?.at ?? to;
-            const d = rests.find((n) => n <= Math.min(to, next) - at + 0.01);
-            if (!d) break;
-            line.push({ at, d, n: d, rest: true });
-            at += d;
-          }
-        };
-        let end = 0;
-        for (const e of own) {
-          if (e.rest && e.hidden && upper) continue;
-          if (e.at < end - 0.01) continue;
-          fill(end, e.at);
-          if (e.rest) line.push(e);
-          else {
-            const order = e.notes.toSorted((a, b) => b.p - a.p);
-            line.push({
-              ...e,
-              note: order[Math.min(r, order.length - 1)],
-              copy: r >= order.length,
-            });
-          }
-          end = e.at + e.d;
-        }
-        fill(end, len);
-        if (upper)
-          for (const e of line)
-            if (e.note && !e.word)
-              e.word = upper.find((u) => u.note && near(u.at, e.at))?.word || "";
-        lines.push(line);
+  const used = Array.from(new Set(events.map((e) => e.v))).sort();
+  const sung = used.filter((v) => events.some((e) => e.v === v && e.notes));
+  const lines = (sung.length ? sung : used.slice(0, 1)).map((v, i) => {
+    const line = [];
+    let end = 0;
+    const fill = (to) => {
+      while (i === 0 && to - end > 0.1) {
+        const d = rests.find((n) => n <= to - end + 0.01);
+        if (!d) break;
+        line.push({ at: end, d, n: d, rest: true });
+        end += d;
       }
+    };
+    for (const e of events) {
+      if (e.v !== v || e.at < end - 0.01) continue;
+      if (e.rest && e.hidden && i > 0) continue;
+      fill(e.at);
+      line.push(e);
+      end = e.at + e.d;
     }
-    if (!lines.length) lines.push([{ at: 0, d: len, n: 16, rest: true }]);
-    return lines;
+    if (line.length) fill(len);
+    return line;
   });
-  const layers = Math.min(4, Math.max(...all.map((lines) => lines.length)));
-  const own = (i) =>
-    all.flatMap((lines, m) =>
-      (lines[i] || [])
-        .filter((e) => e.note && !e.copy)
-        .map((e) => ({ m, e })),
-    );
-  const sung = own(0).length;
-  let count = 1;
-  while (
-    count < layers &&
-    own(count).length >= Math.min(6, Math.max(1, sung * 0.1))
-  )
-    count++;
-  const extra = Array.from({ length: layers - count }, (_, i) =>
-    own(count + i),
-  ).flat();
-  const lines = Array.from({ length: count }, (_, i) =>
-    all.map((lines) =>
-      i < lines.length
-        ? lines[i]
-        : lines.at(-1).map((e) => (e.note ? { ...e, copy: true } : e)),
-    ),
-  );
-  return { lines, extra };
+  return lines[0]?.length
+    ? lines.filter((line) => line.length)
+    : [[{ at: 0, d: len, n: 16, rest: true }]];
+}
+// Columns of a bar: one per note, or one per attack when voices share a staff.
+function columns(lines) {
+  if (lines.length === 1) return lines[0].map((e) => ({ t: e[0], w: e[7] }));
+  const found = [];
+  for (const e of lines.flat().sort((a, b) => a[0] - b[0])) {
+    const last = found.at(-1);
+    if (last && near(last.t, e[0])) last.w = Math.max(last.w, e[7]);
+    else found.push({ t: e[0], w: e[7] });
+  }
+  return found;
 }
 function wordWidth(word) {
   return Array.from(word).reduce(
@@ -456,8 +412,7 @@ function assemble(raw, title) {
     return sung.length ? sung.filter((e) => e.word).length / sung.length : 0;
   };
   let choir = pitched.filter(
-    (s) =>
-      share(s) >= 0.2 || (s.size === 1 && (s.hint || sings(s.name))),
+    (s) => share(s) >= 0.2 || (s.size === 1 && (s.hint || sings(s.name))),
   );
   if (!choir.length) choir = pitched.filter((s) => s.size === 1);
   if (!choir.length) choir = pitched;
@@ -475,19 +430,17 @@ function assemble(raw, title) {
     key: bars[0].key,
   };
   const names = [],
-    clefs = [],
-    extras = [];
+    clefs = [];
   // Join tied notes into the sounds that are actually struck.
   const join = (list) => {
     const events = [],
       ties = new Map();
-    for (const { start, d, note, id, copy } of list) {
+    for (const { start, d, note, id } of list) {
       let event = ties.get(id);
       if (note.into && event && near(event[0] + event[1], start))
         event[1] = tidy(event[1] + d);
       else {
         event = [tidy(start), tidy(d), note.p];
-        if (copy) event.push(1);
         events.push(event);
       }
       if (note.out) ties.set(id, event);
@@ -496,66 +449,75 @@ function assemble(raw, title) {
     return events.sort((a, b) => a[0] - b[0]);
   };
   for (const staff of choir) {
-    const { lines, extra } = singers(bars, staff.bars);
-    for (const { m, e } of extra)
-      extras.push({
-        start: starts[m] + e.at,
-        d: e.d,
-        note: e.note,
-        id: choir.indexOf(staff) + "-" + e.note.p,
-      });
-    lines.forEach((line, i) => {
-      const pitches = line
-        .flat()
-        .flatMap((e) => (e.note ? [e.note.p] : []))
-        .sort((a, b) => a - b);
-      const middle = pitches[pitches.length >> 1] ?? 60;
-      const clef = /^F/.test(staff.clef)
-        ? "bass"
-        : /8vb/.test(staff.clef)
-          ? "treble8"
-          : middle < 50
-            ? "bass"
-            : middle < 57
-              ? "treble8"
-              : "treble";
-      clefs.push(clef);
-      names.push([
-        knownVoice(staff.name) || staff.name,
-        lines.length > 1 ? i + 1 : 0,
-      ]);
-      const sounds = [];
-      song.parts.push(
-        line.map((events, m) =>
-          events.map((e) => {
-            const start = starts[m] + e.at,
-              { note } = e;
-            const extra =
-              near(e.n, e.d) && !e.tup
-                ? []
-                : e.tup
-                  ? [e.n, ...e.tup]
-                  : [e.n];
-            if (!note)
-              return [tidy(start), tidy(e.d), 0, 0, "", 0, "", 23, ...extra];
-            sounds.push({ start, d: e.d, note, id: note.p, copy: e.copy });
-            const word = e.word || "";
-            return [
-              tidy(start),
-              tidy(e.d),
-              note.p,
-              note.line + (clef === "treble8" ? 7 : 0) - (clef === "bass" ? 25 : 37),
-              word,
-              Number(note.out) + 2 * note.into + (e.slur || 0),
-              note.acc,
-              Math.max(18, Math.round(wordWidth(word))) + (note.acc ? 6 : 0),
-              ...extra,
+    const staffBars = staff.bars.map((events, m) =>
+      voiceLines(events, bars[m].len),
+    );
+    const pitches = staffBars
+      .flat(2)
+      .flatMap((e) => (e.notes || []).map((n) => n.p))
+      .sort((a, b) => a - b);
+    const middle = pitches[pitches.length >> 1] ?? 60;
+    const clef = /^F/.test(staff.clef)
+      ? "bass"
+      : /8vb/.test(staff.clef)
+        ? "treble8"
+        : middle < 50
+          ? "bass"
+          : middle < 57
+            ? "treble8"
+            : "treble";
+    const drop = (clef === "bass" ? 25 : 37) - (clef === "treble8" ? 7 : 0);
+    clefs.push(clef);
+    names.push([
+      knownVoice(staff.name) || staff.name,
+      staff.name.match(/\d+/)?.[0] || "",
+    ]);
+    const sounds = new Map();
+    const written = staffBars.map((lines, m) =>
+      lines.map((line) =>
+        line.map((e) => {
+          const start = starts[m] + e.at;
+          let extra = near(e.n, e.d) && !e.tup ? [] : [e.n, ...(e.tup || [])];
+          if (!e.notes)
+            return [tidy(start), tidy(e.d), 0, 0, "", 0, "", 23, ...extra];
+          const [note, ...chord] = e.notes.toSorted((a, b) => b.p - a.p);
+          if (chord.length)
+            extra = [
+              e.n,
+              ...(e.tup || [0, 0]),
+              chord.map((n) => [n.line - drop, n.acc]),
             ];
-          }),
-        ),
+          for (const n of e.notes) {
+            // Two voices meeting on one note sound it once, for the longer value.
+            const key = tidy(start) + "/" + n.p,
+              twin = sounds.get(key);
+            if (!twin || twin.d < e.d)
+              sounds.set(key, { start, d: e.d, note: n, id: e.v + "-" + n.p });
+          }
+          const word = e.word || "";
+          return [
+            tidy(start),
+            tidy(e.d),
+            note.p,
+            note.line - drop,
+            word,
+            Number(note.out) + 2 * note.into + (e.slur || 0),
+            note.acc,
+            Math.max(18, Math.round(wordWidth(word))) +
+              (e.notes.some((n) => n.acc) ? 6 : 0),
+            ...extra,
+          ];
+        }),
+      ),
+    );
+    song.parts.push(written.map((lines) => lines[0]));
+    if (written.some((lines) => lines.length > 1))
+      (song.more ??= {})[song.parts.length - 1] = written.map((lines) =>
+        lines.slice(1),
       );
-      song.events.push(join(sounds));
-    });
+    song.events.push(
+      join(Array.from(sounds.values()).sort((a, b) => a.start - b.start)),
+    );
   }
   const sung = song.parts.length;
   for (const staff of pitched.filter((s) => !choir.includes(s)))
@@ -573,7 +535,6 @@ function assemble(raw, title) {
         ),
       ),
     );
-  if (extras.length) song.events.push(join(extras));
   // Only describe what differs from a plain four-part score in 4/4, so songs
   // that worked before keep the same data, saved progress and shared links.
   const plain =
@@ -583,12 +544,16 @@ function assemble(raw, title) {
   if (!plain) {
     const total = {},
       seen = {};
-    names.forEach(([n]) => (total[n] = (total[n] || 0) + 1));
-    song.names = names.map(([n], j) => {
-      seen[n] = (seen[n] || 0) + 1;
-      return n
-        ? [n, total[n] > 1 ? " " + seen[n] : ""]
-        : ["声部", " " + (j + 1)];
+    // Keep the numbers from the score; add some only to tell equal names apart.
+    const full = ([n, i]) => (choirNames.some((c) => c[1] === n) ? n + i : n);
+    names.forEach((x) => (total[full(x)] = (total[full(x)] || 0) + 1));
+    song.names = names.map((x, j) => {
+      const [n, i] = x,
+        known = full(x) !== n && i;
+      seen[full(x)] = (seen[full(x)] || 0) + 1;
+      if (!n) return ["声部", " " + (j + 1)];
+      if (total[full(x)] > 1) return [n, " " + seen[full(x)]];
+      return [n, known ? " " + i : ""];
     });
   }
   if (sung !== 4 || clefs.some((c, j) => c !== standardClefs[j]))
@@ -601,7 +566,6 @@ function assemble(raw, title) {
   if (raw.repeats) notice.push("反复记号暂时只放一遍");
   if (raw.skipped.size)
     notice.push("已略过" + Array.from(raw.skipped).join("、"));
-  if (extras.length) notice.push("个别分部音只在合唱里能听到");
   if (notice.length) song.notice = notice;
   if (song.tempo[0]?.[0] !== 0 || song.tempo[0][3])
     song.tempo.unshift([0, 80, "试播"]);
@@ -617,7 +581,7 @@ function layout(song) {
   const length = song.parts[0].length,
     keyAt = (m) => song.keys?.[m] ?? song.key,
     meterAt = (m) => String(song.meters?.[m] ?? "4,4");
-  for (let m = 0; m < length; ) {
+  for (let m = 0; m < length;) {
     let end = m + 1;
     const room = 291 - Math.max(0, keyRoom(keyAt(m)) - 25);
     if (
@@ -626,7 +590,10 @@ function layout(song) {
       keyAt(m) === keyAt(end) &&
       meterAt(m) === meterAt(end) &&
       song.parts.every(
-        (p) => p[m].concat(p[end]).reduce((s, n) => s + n[7], 16) < room,
+        (p, j) =>
+          [m, end]
+            .flatMap((b) => columns([p[b], ...(song.more?.[j]?.[b] || [])]))
+            .reduce((s, c) => s + c.w, 16) < room,
       )
     )
       end++;
@@ -643,7 +610,11 @@ async function readScore(file) {
     zipped || /\.(mscz|mxl)$/i.test(file.name)
       ? await unzipScore(bytes)
       : new TextDecoder(
-          bytes[0] === 0xff ? "utf-16le" : bytes[0] === 0xfe ? "utf-16be" : "utf-8",
+          bytes[0] === 0xff
+            ? "utf-16le"
+            : bytes[0] === 0xfe
+              ? "utf-16be"
+              : "utf-8",
         ).decode(bytes);
   return parseXML(
     xml,
