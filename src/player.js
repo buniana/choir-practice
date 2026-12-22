@@ -1,0 +1,1045 @@
+let noteGroups = [],
+  lastPlaying = null,
+  lastSelecting = null;
+const live = q(".live"),
+  ghost = q(".pageGhost"),
+  glide = "cubic-bezier(.2,.78,.18,1)",
+  settle = "cubic-bezier(.24,1.18,.4,1)";
+const reduced = () =>
+  !!window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+function motion(node, frames, duration = 240, easing = glide) {
+  if (!node?.animate || reduced()) return null;
+  return node.animate(frames, { duration, easing });
+}
+let leafAnim,
+  ghostAnim,
+  slideCommit = false;
+function resetSlide() {
+  leafAnim?.cancel();
+  ghostAnim?.cancel();
+  leafAnim = ghostAnim = null;
+  live.style.transform = "";
+  ghost.style.transform = "";
+  ghost.hidden = true;
+  ghost.innerHTML = "";
+}
+const shift = (y) => "translate3d(0," + y + "%,0)";
+function pullPage(g, dy) {
+  if (reduced() || !live.animate || !dy) return;
+  const dir = -Math.sign(dy),
+    to = g.from + dir;
+  const valid = to >= 0 && to < pages;
+  if (g.dir !== dir) {
+    resetSlide();
+    g.dir = dir;
+    if (valid) {
+      ghost.innerHTML = rows
+        .map(
+          (_, i) =>
+            '<div class="notes">' + score(to * linesPerPage + i).svg + "</div>",
+        )
+        .join("");
+      ghost.hidden = false;
+    }
+  }
+  const distance = Math.abs(dy) / panel.getBoundingClientRect().height;
+  g.shift =
+    -dir *
+    (valid
+      ? Math.min(0.98, distance) * 100
+      : 9 * (1 - Math.exp(-distance * 4)));
+  live.style.transform = shift(g.shift);
+  if (valid) ghost.style.transform = shift(g.shift + dir * 100);
+}
+function releasePage(g, to) {
+  if (g.shift === undefined || reduced() || g.from !== shownPage()) {
+    resetSlide();
+    if (to !== null) turn(to);
+    return;
+  }
+  const commit = to !== null && to >= 0 && to < pages && to === g.from + g.dir;
+  const offset = g.shift + (commit ? g.dir * 100 : 0),
+    other = offset + (commit ? -1 : 1) * g.dir * 100;
+  if (commit) {
+    ghost.innerHTML = live.innerHTML;
+    slideCommit = true;
+    turn(to);
+    slideCommit = false;
+  }
+  live.style.transform = "";
+  ghost.style.transform = "";
+  const ms = commit ? Math.round(180 + Math.abs(offset) * 1.4) : 265;
+  const curve = commit ? "cubic-bezier(.17,.82,.22,1)" : settle;
+  leafAnim = motion(
+    live,
+    [{ transform: shift(offset) }, { transform: shift(0) }],
+    ms,
+    curve,
+  );
+  if (!ghost.hidden)
+    ghostAnim = motion(
+      ghost,
+      [{ transform: shift(other) }, { transform: shift(other - offset) }],
+      ms,
+      curve,
+    );
+  if (leafAnim) leafAnim.onfinish = resetSlide;
+  else resetSlide();
+}
+function draw() {
+  const line = lineAt(pos),
+    measure = Math.floor(pos / 16) + 1,
+    pg = shownPage(),
+    page = pg * linesPerPage,
+    key = part + "-" + page;
+  const prevView = view;
+  if (view !== key) {
+    rows.forEach((r, i) => {
+      r.disabled = !song.lines[page + i];
+      const result = score(page + i);
+      r.innerHTML = result.svg;
+      r.loc = result.positions;
+      r.zones = result.zones;
+    });
+    view = key;
+    noteGroups = all(".live [data-at]");
+  }
+  if (prevView && prevView !== key && !gesture?.picking && !slideCommit) {
+    resetSlide();
+    const distance =
+      pg === lastPage ? 0 : (pg > lastPage ? 1 : -1) * (playing ? 5 : 24);
+    leafAnim = motion(
+      live,
+      [
+        {
+          transform: "translateY(" + distance + "px)",
+          opacity: playing ? 0.86 : 0.4,
+        },
+        { transform: "translateY(0)", opacity: 1 },
+      ],
+      playing ? 105 : 245,
+    );
+  }
+  lastPage = pg;
+  if (!gesture?.rail) moveThumb(pg);
+  rows.forEach((r, i) => {
+    if (r.disabled) {
+      r.setAttribute("aria-label", "空行");
+      return;
+    }
+    r.setAttribute("aria-current", !selection && i + page === line);
+    r.setAttribute(
+      "aria-label",
+      selection
+        ? "选择第 " +
+            describe(...song.lines[page + i]) +
+            " 小节，左右方向键分别选首尾小节"
+        : "跳到第 " + (song.lines[page + i][0] + 1) + " 小节",
+    );
+  });
+  noteGroups.forEach((g) =>
+    g.classList.toggle(
+      "now",
+      !selection && pos >= Number(g.dataset.at) && pos < Number(g.dataset.to),
+    ),
+  );
+  const bounds = selection ? selection.bounds : loop ? [left, right] : null;
+  all(".live [data-from]").forEach((el) =>
+    el.classList.toggle(
+      "visible",
+      !!selection && !!bounds && Number(el.dataset.from) === bounds[0],
+    ),
+  );
+  all(".live [data-until]").forEach((el) =>
+    el.classList.toggle(
+      "visible",
+      !!selection && !!bounds && Number(el.dataset.until) === bounds[1] - 1,
+    ),
+  );
+  all(".live [data-bar]").forEach((el) => {
+    const m = Number(el.dataset.bar),
+      on = !!bounds && m >= bounds[0] && m < bounds[1];
+    el.classList.toggle("inRange", on);
+    el.classList.toggle("picking", on && !!selection);
+  });
+  const ticksToReturn = right * 16 - pos;
+  const approaching =
+    loop && playing && !selection && ticksToReturn > 0 && ticksToReturn <= 8;
+  all(".live [data-return]").forEach((el) => {
+    const active = approaching && Number(el.dataset.return) === right - 1;
+    if (active) {
+      const text =
+        (Number(el.dataset.space) >= 104 ? "↶ 回到 " : "↶ ") + (left + 1);
+      if (el.textContent !== text) el.textContent = text;
+    }
+    el.classList.toggle("showCue", active);
+  });
+  player.classList.toggle("looping", loop && !selection);
+  player.classList.toggle("selecting", !!selection);
+  q(".controls").hidden = !!selection;
+  q(".loopEditor").hidden = !selection;
+  if (lastSelecting !== !!selection) {
+    if (lastSelecting !== null)
+      motion(
+        q(selection ? ".loopEditor" : ".controls"),
+        [
+          { opacity: 0, transform: "translateY(8px)" },
+          { opacity: 1, transform: "translateY(0)" },
+        ],
+        240,
+      );
+    lastSelecting = !!selection;
+  }
+  q(".editLoop").hidden = !loop || !!selection;
+  if (loop)
+    q(".editLoop").textContent = "循环 " + describe(left, right) + "  ·  修改";
+  if (selection) {
+    q(".chosen").textContent = bounds
+      ? "第 " + describe(...bounds) + " 小节"
+      : "选择小节";
+    q(".commitLoop").disabled = !bounds;
+  }
+  q(".part span").textContent = voices[part];
+  q(".menu").style.setProperty("--slide", mix * 100 + "%");
+  mixes.forEach((b, i) => b.setAttribute("aria-pressed", i === mix));
+  const pageLabel = pg + 1 + " / " + pages + " 页";
+  if (q(".jump span").textContent !== pageLabel)
+    q(".jump span").textContent = pageLabel;
+  q(".location").textContent = selection
+    ? "第 " + describe(...range(pg)) + " 小节"
+    : "♪  第 " + measure + " 小节";
+  q(".location").hidden = !selection && pg !== currentPage();
+  q(".back").hidden = !!selection || pg === currentPage();
+  q(".back").textContent = "回到第 " + measure + " 小节";
+  drawTempo();
+  q(".loop").setAttribute("aria-pressed", loop);
+  q(".loop").setAttribute("aria-label", loop ? "关闭循环" : "选择循环小节");
+  q(".play").setAttribute("aria-label", playing ? "暂停" : "播放");
+  if (lastPlaying !== playing) {
+    q(".play").innerHTML =
+      '<svg viewBox="0 0 24 24">' +
+      (playing
+        ? '<path d="M5 5h5v14H5zM14 5h5v14h-5z"/>'
+        : '<path d="M6 4Q6 2 8 3L21 11Q22 12 21 13L8 21Q6 22 6 20Z"/>') +
+      "</svg>";
+    if (lastPlaying !== null)
+      motion(
+        q(".play svg"),
+        [
+          { transform: "scale(.7)", opacity: 0.45 },
+          { transform: "scale(1)", opacity: 1 },
+        ],
+        210,
+        settle,
+      );
+    lastPlaying = playing;
+  }
+  const notice =
+    pg !== currentPage()
+      ? "点音符跳转，或回到当前播放位置"
+      : song.intro && pos < 32
+        ? mix === 2
+          ? "前两小节休止 · 第 3 小节进入"
+          : "钢琴前奏 · 第 3 小节进入"
+        : prefs.tips
+          ? "上下滑动翻页 · 拖动右侧短线快速找谱"
+          : "";
+  const hint = selection
+    ? gesture?.dragging
+      ? "拖到谱面上沿或下沿，停一下翻页"
+      : !bounds
+        ? "在谱上拖选一段，或轻点单个小节"
+        : selection.anchor !== null
+          ? "可再点结束小节，或拖动两端微调"
+          : "拖动两端微调，或在谱上重新拖选"
+    : issue ||
+      (metro && playing
+        ? "节拍器已开启 · 第 " + (1 + Math.floor((pos % 16) / 4)) + " 拍 / 4"
+        : loop
+          ? "点循环图标可退出循环"
+          : notice);
+  if (q(".foot").textContent !== hint) q(".foot").textContent = hint;
+}
+const keys = new Map();
+function pianoKey(note) {
+  if (keys.has(note)) return keys.get(note);
+  const sr = context.sampleRate,
+    buf = context.createBuffer(1, Math.ceil(sr * 6.25), sr),
+    data = buf.getChannelData(0);
+  const fundamental = 440 * 2 ** ((note - 69) / 12),
+    bright = (note - 48) / 32;
+  const stiffness = 0.00018 + 0.00026 * bright ** 2;
+  const weights = [
+    0.63, 0.42, 0.25, 0.122, 0.091, 0.041, 0.017, 0.015, 0.027, 0.02, 0.011,
+    0.006,
+  ];
+  for (let k = 1; k <= weights.length; k++) {
+    const f =
+      fundamental * k * Math.sqrt((1 + stiffness * k * k) / (1 + stiffness));
+    if (f > sr * 0.45) break;
+    const freq = (2 * Math.PI * f) / sr;
+    const decay = Math.exp(
+      -(0.83 + bright * 0.76 + 0.16 * k + 0.047 * k * k) / sr,
+    );
+    const level = weights[k - 1] * (k === 1 ? 0.73 + 0.33 * bright : 1);
+    const phase = k * 0.59;
+    for (const detune of [0, 0.00093]) {
+      const w = freq * (1 + detune),
+        c = 2 * Math.cos(w) * decay,
+        d = decay * decay;
+      let b = Math.sin(phase) * level * (detune ? 0.39 : 0.61),
+        a = (Math.sin(phase - w) * level * (detune ? 0.39 : 0.61)) / decay;
+      for (
+        let i = 0,
+          stop = Math.min(data.length, Math.ceil(-9 / Math.log(decay)));
+        i < stop;
+        i++
+      ) {
+        data[i] += b;
+        const next = c * b - d * a;
+        a = b;
+        b = next;
+      }
+    }
+  }
+  let hammer = 0;
+  for (let i = 0; i < sr * 0.09; i++) {
+    const t = i / sr;
+    hammer = 0.76 * hammer + 0.24 * (Math.random() * 2 - 1);
+    data[i] =
+      (data[i] +
+        0.16 * hammer * Math.exp(-105 * t) +
+        0.14 * Math.sin(2 * Math.PI * 116 * t) * Math.exp(-74 * t)) *
+      Math.min(1, t / 0.004);
+  }
+  keys.set(note, buf);
+  return buf;
+}
+const clicks = new Map();
+function woodblock(accent) {
+  if (clicks.has(accent)) return clicks.get(accent);
+  const sr = context.sampleRate,
+    b = context.createBuffer(1, Math.ceil(sr * 0.125), sr),
+    v = b.getChannelData(0);
+  for (let i = 0; i < v.length; i++) {
+    const t = i / sr,
+      x = 2 * Math.PI * (accent ? 1510 : 1000) * t;
+    const hit = (Math.random() * 2 - 1) * 0.23 * Math.exp(-180 * t);
+    v[i] =
+      Math.min(1, i / (sr * 0.0009)) *
+      (hit +
+        (0.71 * Math.sin(x) + 0.25 * Math.sin(1.53 * x)) * Math.exp(-41 * t) +
+        0.2 * Math.sin(2.29 * x) * Math.exp(-76 * t));
+  }
+  clicks.set(accent, b);
+  return b;
+}
+let flashTimer,
+  pulseTimer,
+  channelGains = [];
+function setMix() {
+  channelGains.forEach((out, j) => {
+    const amp =
+      mix === 2
+        ? j === part
+          ? 0.235
+          : 0
+        : mix === 1
+          ? part === j
+            ? 0.18
+            : j < 4
+              ? 0.038
+              : 0.022
+          : j < 4
+            ? 0.086
+            : 0.048;
+    out.gain.setTargetAtTime(amp, context.currentTime, 0.01);
+  });
+}
+function clickAt(time, accent) {
+  const hit = context.createBufferSource();
+  hit.buffer = woodblock(accent);
+  const vol = context.createGain();
+  vol.gain.value = accent ? 0.54 : 0.39;
+  hit.connect(vol);
+  vol.connect(clickBus);
+  hit.start(time);
+  clearTimeout(flashTimer);
+  flashTimer = setTimeout(
+    () => {
+      if (!playing || !metro) return;
+      q(".metro").classList.add("hit");
+      clearTimeout(pulseTimer);
+      pulseTimer = setTimeout(() => q(".metro").classList.remove("hit"), 105);
+    },
+    Math.max(0, (time - context.currentTime) * 1000),
+  );
+}
+function silence() {
+  serial++;
+  clearTimeout(timer);
+  clearTimeout(flashTimer);
+  clearTimeout(pulseTimer);
+  q(".metro").classList.remove("hit");
+  for (const node of [bus, clickBus]) {
+    if (!node) continue;
+    node.gain.cancelScheduledValues(context.currentTime);
+    node.gain.setTargetAtTime(0, context.currentTime, 0.004);
+    setTimeout(() => node.disconnect(), 80);
+  }
+  bus = null;
+  clickBus = null;
+  channelGains = [];
+}
+function strike(j, d, p, time, tick) {
+  const src = context.createBufferSource(),
+    g = context.createGain();
+  src.buffer = pianoKey(p);
+  const hold = Math.min(6, d * tick);
+  g.gain.setValueAtTime(1, time);
+  g.gain.setTargetAtTime(0.00001, time + hold * 0.96, 0.048);
+  src.connect(g);
+  g.connect(channelGains[j]);
+  src.start(time);
+  src.stop(time + hold + 0.29);
+}
+function run(nextStart) {
+  silence();
+  draw();
+  if (!playing) return;
+  const token = serial;
+  bus = context.createGain();
+  bus.connect(context.destination);
+  clickBus = context.createGain();
+  clickBus.gain.value = metro ? 1 : 0;
+  clickBus.connect(context.destination);
+  channelGains = song.events.map(() => {
+    const node = context.createGain();
+    node.gain.value = 0;
+    node.connect(bus);
+    return node;
+  });
+  setMix();
+  let target = nextStart ?? context.currentTime + 0.045,
+    first = true;
+  function step() {
+    if (serial !== token || !playing) return;
+    const tick = 15 / rate(pos);
+    const due = byTick[pos].slice();
+    if (first && pos) {
+      song.events.forEach((events, j) =>
+        events.forEach(([s, d, p]) => {
+          if (s < pos && s + d > pos) due.push([j, s + d - pos, p]);
+        }),
+      );
+    }
+    first = false;
+    due.forEach(([j, d, p]) => pianoKey(p));
+    const at = Math.max(context.currentTime + 0.006, target);
+    if (pos % 4 === 0) clickAt(at, pos % 16 === 0);
+    due.forEach(([j, d, p]) => strike(j, d, p, at, tick));
+    target = at + tick;
+    draw();
+    timer = setTimeout(
+      () => {
+        if (serial !== token) return;
+        if (loop && pos + 1 === right * 16) {
+          pos = left * 16;
+          if (browsing === currentPage()) browsing = null;
+          run(target);
+          return;
+        }
+        if (pos === totalTicks - 1) {
+          pos = 0;
+          playing = false;
+          browsing = null;
+          silence();
+          draw();
+          save();
+          return;
+        }
+        pos++;
+        if (browsing === currentPage()) browsing = null;
+        step();
+      },
+      Math.max(1, (target - context.currentTime - 0.024) * 1000),
+    );
+  }
+  step();
+}
+function change() {
+  run();
+  save();
+}
+function go(t) {
+  if (loop && (t < left * 16 || t >= right * 16)) loop = false;
+  pos = t;
+  browsing = null;
+  change();
+}
+q(".play").onclick = async () => {
+  if (playing) {
+    playing = false;
+    change();
+    return;
+  }
+  try {
+    context ??= new (window.AudioContext || window.webkitAudioContext)();
+    await context.resume();
+    if (context.state !== "running") throw Error();
+    issue = "";
+    playing = true;
+    change();
+  } catch (err) {
+    playing = false;
+    silence();
+    issue = "请检查浏览器声音设置，再点播放";
+    draw();
+  }
+};
+mixes.forEach(
+  (b, i) =>
+    (b.onclick = () => {
+      mix = i;
+      setMix();
+      draw();
+      save();
+    }),
+);
+function pickRange() {
+  selection = {
+    anchor: null,
+    bounds: loop ? [left, right] : null,
+    resume: playing,
+    page: browsing,
+  };
+  playing = false;
+  silence();
+  draw();
+}
+function pickBar(m) {
+  if (selection.anchor === null) {
+    selection.anchor = m;
+    selection.bounds = [m, m + 1];
+  } else {
+    selection.bounds = [
+      Math.min(m, selection.anchor),
+      Math.max(m, selection.anchor) + 1,
+    ];
+    selection.anchor = null;
+  }
+  draw();
+}
+q(".loop").onclick = () => {
+  if (loop) {
+    loop = false;
+    draw();
+    save();
+  } else pickRange();
+};
+q(".editLoop").onclick = pickRange;
+q(".cancelLoop").onclick = () => {
+  if (!selection) return;
+  if (gesture?.picking) abortDrag();
+  const { page, resume } = selection;
+  browsing = page;
+  selection = null;
+  draw();
+  q(".loop").focus({ preventScroll: true });
+  if (resume) q(".play").onclick();
+};
+q(".commitLoop").onclick = () => {
+  if (!selection?.bounds || gesture?.picking) return;
+  [left, right] = selection.bounds;
+  selection = null;
+  browsing = null;
+  pos = left * 16;
+  loop = true;
+  issue = "";
+  draw();
+  save();
+  q(".loop").focus({ preventScroll: true });
+  return q(".play").onclick();
+};
+rows.forEach(
+  (r) =>
+    (r.onkeydown = (e) => {
+      if (selection && ["ArrowLeft", "ArrowRight"].includes(e.key)) {
+        e.preventDefault();
+        pickBar((e.key === "ArrowLeft" ? r.zones[0] : r.zones.at(-1)).measure);
+      }
+    }),
+);
+rows.forEach(
+  (r) =>
+    (r.onclick = (e) => {
+      if (preventTap && e.detail) return;
+      const box = notationBounds(r),
+        x = ((e.clientX - box.left) * 350) / box.width;
+      if (selection) {
+        const zone = e.detail
+          ? r.zones.find((z) => x < z.end) || r.zones.at(-1)
+          : r.zones[0];
+        pickBar(zone.measure);
+        return;
+      }
+      const note = e.detail
+        ? r.loc.reduce((a, b) =>
+            Math.abs(a.x - x) < Math.abs(b.x - x) ? a : b,
+          )
+        : r.loc[0];
+      go(note.t);
+    }),
+);
+function turn(pg) {
+  const dest = Math.min(pages - 1, Math.max(0, pg));
+  browsing = dest === currentPage() ? null : dest;
+  draw();
+  save();
+}
+q(".back").onclick = () => turn(currentPage());
+const panel = q(".score"),
+  edge = q(".rail"),
+  bubble = q(".bubble");
+function moveThumb(pg) {
+  edge.setAttribute("data-drag", String(!!gesture?.rail));
+  rail.forEach((b, i) => {
+    b.setAttribute("aria-current", i === pg);
+    b.setAttribute("data-close", Math.abs(i - pg) === 1);
+  });
+}
+rail.forEach(
+  (b, i) =>
+    (b.onclick = (e) => {
+      if (!e.detail) turn(i);
+    }),
+);
+function preview(y) {
+  const bounds = edge.getBoundingClientRect();
+  const pg = Math.max(
+    0,
+    Math.min(pages - 1, Math.floor((pages * (y - bounds.top)) / bounds.height)),
+  );
+  const frame = panel.getBoundingClientRect();
+  const entering = bubble.hidden;
+  gesture.preview = pg;
+  bubble.hidden = false;
+  bubble.style.top =
+    (100 * (bounds.top - frame.top + ((pg + 0.5) * bounds.height) / pages)) /
+      frame.height +
+    "%";
+  q(".bubble div").textContent =
+    "第 " + (pg + 1) + " 页 · " + describe(...range(pg)) + " 小节";
+  q(".bubble small").textContent = lyrics(...range(pg)).slice(0, 30);
+  if (entering)
+    motion(
+      bubble,
+      [
+        { opacity: 0, transform: "translate(7px,-50%) scale(.93)" },
+        { opacity: 1, transform: "translate(0,-50%) scale(1)" },
+      ],
+      210,
+      settle,
+    );
+  moveThumb(pg);
+}
+function hitBar(x, y) {
+  const r = rows
+    .filter((r) => !r.disabled)
+    .reduce((best, candidate) => {
+      const dist = (row) => {
+        const box = notationBounds(row);
+        return Math.abs(y - box.top - box.height / 2);
+      };
+      return dist(candidate) < dist(best) ? candidate : best;
+    });
+  const box = notationBounds(r),
+    px = ((x - box.left) * 350) / box.width;
+  const zone = r.zones.find((z) => px <= z.end) || r.zones.at(-1);
+  let grip = null;
+  if (selection?.bounds) {
+    const [a, b] = selection.bounds;
+    for (const z of r.zones) {
+      if (a === z.measure && Math.abs(px - z.begin - 3) < 22) grip = "start";
+      if (b - 1 === z.measure && Math.abs(px - z.end + 3) < 22) grip = "end";
+    }
+  }
+  return { m: zone.measure, grip };
+}
+function startDrag(g, e) {
+  const { m, grip } = hitBar(e.clientX, e.clientY);
+  const old = selection.bounds;
+  Object.assign(g, {
+    picking: true,
+    grip,
+    anchor: grip === "start" ? old[1] - 1 : grip === "end" ? old[0] : m,
+    orig: old,
+    origAnchor: selection.anchor,
+    origPage: browsing,
+    dir: 0,
+  });
+  preventTap = true;
+  panel.setPointerCapture?.(e.pointerId);
+  if (!grip) pickBar(m);
+}
+function stretchTo(g, m) {
+  const a = Math.min(g.anchor, m),
+    b = Math.max(g.anchor, m) + 1;
+  const same = selection.bounds?.[0] === a && selection.bounds?.[1] === b;
+  selection.bounds = [a, b];
+  selection.anchor = null;
+  if (!same || !g.painted) draw();
+  g.painted = true;
+}
+function edgeTurn(g, dir) {
+  if (g.dir === dir) return;
+  clearTimeout(g.wait);
+  g.dir = dir;
+  if (!dir) return;
+  function flip() {
+    if (gesture !== g || !selection || g.dir !== dir) return;
+    const next = shownPage() + dir;
+    if (next < 0 || next >= pages) return;
+    browsing = next === currentPage() ? null : next;
+    const [a, b] = range(next);
+    g.painted = false;
+    g.landed = true;
+    stretchTo(g, dir > 0 ? a : b - 1);
+    g.wait = setTimeout(flip, 950);
+  }
+  g.wait = setTimeout(flip, 570);
+}
+function dragMove(g, e) {
+  if (!g.dragging && Math.hypot(e.clientX - g.x, e.clientY - g.y) < 6) return;
+  g.dragging = true;
+  const box = panel.getBoundingClientRect(),
+    pad = Math.min(24, box.height * 0.052);
+  const dir =
+    e.clientY < box.top + pad
+      ? -1
+      : e.clientY > box.top + box.height - pad
+        ? 1
+        : 0;
+  if (g.landed && dir === g.dir) return;
+  g.landed = false;
+  const dest = hitBar(e.clientX, e.clientY).m;
+  stretchTo(g, dest);
+  edgeTurn(g, dir);
+}
+function abortDrag() {
+  const g = gesture;
+  clearTimeout(g?.hold);
+  resetSlide();
+  if (g?.picking && selection) {
+    clearTimeout(g.wait);
+    selection.bounds = g.orig;
+    selection.anchor = g.origAnchor;
+    browsing = g.origPage;
+  }
+  gesture = null;
+  bubble.hidden = true;
+  draw();
+}
+panel.onpointerdown = (e) => {
+  if (e.button !== 0 || !e.isPrimary || gesture) return;
+  resetSlide();
+  preventTap = false;
+  const g = (gesture = {
+    id: e.pointerId,
+    x: e.clientX,
+    y: e.clientY,
+    rail: edge.contains(e.target),
+    from: shownPage(),
+  });
+  if (g.rail) {
+    preventTap = true;
+    panel.setPointerCapture?.(e.pointerId);
+    preview(e.clientY);
+    return;
+  }
+  if (selection) {
+    startDrag(g, e);
+    return;
+  }
+  const bounds = edge.getBoundingClientRect();
+  if (
+    e.clientX >= bounds.left &&
+    e.clientX <= bounds.left + bounds.width &&
+    e.clientY >= bounds.top &&
+    e.clientY <= bounds.top + bounds.height
+  ) {
+    g.hold = setTimeout(() => {
+      if (gesture !== g) return;
+      g.rail = true;
+      preventTap = true;
+      preview(g.y);
+    }, 230);
+  }
+  const target = e.target.closest("button") || panel;
+  target.setPointerCapture?.(e.pointerId);
+};
+panel.onpointermove = (e) => {
+  if (!gesture || e.pointerId !== gesture.id) return;
+  if (gesture.picking) {
+    dragMove(gesture, e);
+    return;
+  }
+  if (gesture.rail) {
+    preview(e.clientY);
+    return;
+  }
+  const deltaY = Math.abs(e.clientY - gesture.y);
+  if (Math.hypot(e.clientX - gesture.x, deltaY) > 7) {
+    clearTimeout(gesture.hold);
+    preventTap = true;
+  }
+  if (deltaY > 7 || gesture.shift !== undefined)
+    pullPage(gesture, e.clientY - gesture.y);
+};
+panel.onpointerup = (e) => {
+  if (!gesture || e.pointerId !== gesture.id) return;
+  const g = gesture,
+    dy = e.clientY - g.y;
+  clearTimeout(g.hold);
+  if (g.rail) preview(e.clientY);
+  if (g.picking) {
+    dragMove(g, e);
+    clearTimeout(g.wait);
+    gesture = null;
+    draw();
+    return;
+  }
+  gesture = null;
+  bubble.hidden = true;
+  if (g.rail) turn(g.preview);
+  else if (Math.abs(dy) > 26) {
+    preventTap = true;
+    releasePage(g, g.from - Math.sign(dy));
+  } else if (g.shift !== undefined) releasePage(g, null);
+};
+panel.onpointercancel = (e) => {
+  if (gesture?.id === e.pointerId) abortDrag();
+};
+panel.onlostpointercapture = (e) => {
+  if (gesture?.id === e.pointerId) abortDrag();
+};
+panel.oncontextmenu = (e) => {
+  if (selection || gesture?.rail) e.preventDefault();
+};
+let lastWheel = -1000,
+  delta = 0;
+panel.addEventListener(
+  "wheel",
+  (e) => {
+    if (e.ctrlKey || !e.deltaY) return;
+    if (gesture) {
+      e.preventDefault();
+      return;
+    }
+    const time = performance.now(),
+      interval = time - lastWheel;
+    if (interval > 180) delta = 0;
+    const dest = shownPage() + Math.sign(e.deltaY);
+    if ((dest < 0 || dest >= pages) && interval > 180) return;
+    lastWheel = time;
+    e.preventDefault();
+    if (delta === Infinity) return;
+    delta += e.deltaY * (e.deltaMode ? 24 : 1);
+    if (Math.abs(delta) > 15) {
+      turn(dest);
+      delta = Infinity;
+    }
+  },
+  { passive: false },
+);
+panel.onkeydown = (e) => {
+  if (["ArrowDown", "PageDown", "ArrowUp", "PageUp"].includes(e.key)) {
+    e.preventDefault();
+    turn(shownPage() + (e.key.endsWith("Up") ? -1 : 1));
+  }
+};
+const cover = q(".cover"),
+  player = q(".player");
+const sheet = q(".sheet");
+let modalEnter,
+  modalFade,
+  closing = false;
+function showSheet() {
+  if (gesture) abortDrag();
+  resetSlide();
+  modalEnter?.cancel();
+  modalFade?.cancel();
+  closing = false;
+  gesture = null;
+  bubble.hidden = true;
+  preventTap = false;
+  player.inert = true;
+  cover.hidden = false;
+  modalFade = motion(
+    cover,
+    [
+      { backgroundColor: "rgba(0,0,0,0)" },
+      { backgroundColor: "rgba(0,0,0,.2)" },
+    ],
+    230,
+  );
+  modalEnter = motion(
+    sheet,
+    [{ transform: "translateY(100%)" }, { transform: "translateY(0)" }],
+    355,
+    "cubic-bezier(.18,.9,.25,1.035)",
+  );
+}
+function close() {
+  if (closing || cover.hidden) return;
+  closing = true;
+  const finish = () => {
+    closing = false;
+    cover.hidden = true;
+    q(".tempo-panel").hidden = true;
+    player.inert = false;
+    opener?.focus({ preventScroll: true });
+  };
+  if (!sheet.animate || reduced()) {
+    finish();
+    return;
+  }
+  const start = getComputedStyle(sheet).transform;
+  modalEnter?.cancel();
+  modalFade?.cancel();
+  modalFade = motion(cover, [{ opacity: 1 }, { opacity: 0 }], 190, "ease-in");
+  modalEnter = motion(
+    sheet,
+    [{ transform: start }, { transform: "translateY(100%)" }],
+    190,
+    "cubic-bezier(.36,0,.78,.36)",
+  );
+  if (modalEnter) modalEnter.onfinish = finish;
+  else finish();
+}
+q(".sheet button").onclick = close;
+cover.onclick = (e) => {
+  if (e.target === cover) close();
+};
+root.onkeydown = (e) => {
+  if (e.key === "Escape") {
+    if (!cover.hidden) close();
+    else if (selection) q(".cancelLoop").onclick();
+  }
+};
+function menu(from, title, options, selected, action) {
+  opener = from;
+  q(".sheet strong").textContent = title;
+  q(".choices").replaceChildren();
+  options.forEach((o, i) => {
+    const b = document.createElement("button");
+    const label = document.createElement("span");
+    label.textContent = o;
+    b.append(label);
+    b.setAttribute("aria-pressed", selected === i);
+    if (i === selected) {
+      let m = document.createElement("span");
+      m.textContent = "✓";
+      b.append(m);
+    }
+    b.onclick = () => {
+      action(i);
+      close();
+      setMix();
+      draw();
+      save();
+    };
+    q(".choices").append(b);
+  });
+  showSheet();
+  (q(".choices button[aria-pressed=true]") || q(".choices button")).focus({
+    preventScroll: true,
+  });
+}
+q(".part").onclick = (e) =>
+  menu(e.currentTarget, "我的声部", voices, part, (i) => (part = i));
+function drawTempo() {
+  const now = rate(pos),
+    [, speed, word] = mark(pos);
+  q(".speed").textContent = "♩ = " + now;
+  q(".speed").setAttribute("aria-label", "练习速度 " + now + " BPM，点击调整");
+  const matches = now === speed;
+  q(".restore").setAttribute("data-match", String(matches));
+  q(".restore").setAttribute(
+    "aria-label",
+    "跟随原谱变速，当前原速 " +
+      speed +
+      " BPM" +
+      (matches ? "，与练习速度一致" : ""),
+  );
+  q(".metro").setAttribute("aria-pressed", String(metro));
+  q(".source").textContent =
+    "原谱 " +
+    word +
+    "  ♩ = " +
+    speed +
+    "  ·  " +
+    (manual ? (matches ? "固定速度，与原速一致" : "固定速度") : "跟随原谱变速");
+  q(".restore").textContent = "跟随原谱  " + speed;
+  q(".minus").disabled = now <= 30;
+  q(".plus").disabled = now >= 240;
+  if (document.activeElement !== q(".bpm")) q(".bpm").value = now;
+  q(".bpm-slider").value = now;
+}
+function setTempo(n, commit = true) {
+  if (!Number.isFinite(n)) return;
+  bpm = Math.max(30, Math.min(240, Math.round(n)));
+  manual = true;
+  drawTempo();
+  if (commit) save();
+}
+q(".metro").onclick = () => {
+  metro = !metro;
+  if (clickBus) {
+    clickBus.gain.cancelScheduledValues(context.currentTime);
+    clickBus.gain.setValueAtTime(metro ? 1 : 0, context.currentTime);
+  }
+  if (!metro) q(".metro").classList.remove("hit");
+  draw();
+  save();
+};
+q(".speed").onclick = (e) => {
+  opener = e.currentTarget;
+  q(".sheet strong").textContent = "练习速度";
+  q(".choices").replaceChildren();
+  q(".tempo-panel").hidden = false;
+  drawTempo();
+  showSheet();
+  q(".bpm-slider").focus({ preventScroll: true });
+};
+q(".minus").onclick = () => setTempo(rate(pos) - 1);
+q(".plus").onclick = () => setTempo(rate(pos) + 1);
+q(".restore").onclick = () => {
+  manual = false;
+  drawTempo();
+  save();
+};
+q(".bpm-slider").oninput = (e) => setTempo(Number(e.target.value), false);
+q(".bpm-slider").onchange = save;
+q(".bpm").onchange = (e) => {
+  const field = e.target;
+  if (field.value !== "") setTempo(Number(field.value));
+  field.value = rate(pos);
+};
+q(".bpm").onkeydown = (e) => {
+  if (e.key === "Enter") {
+    e.target.blur();
+    close();
+  }
+};
+q(".done").onclick = close;
+document.addEventListener("visibilitychange", () => {
+  if (document.hidden) {
+    if (playing) {
+      playing = false;
+      silence();
+      draw();
+    }
+    save();
+  }
+});

@@ -1,0 +1,44 @@
+import { readFileSync, mkdirSync, writeFileSync } from "node:fs";
+import { build } from "esbuild";
+const read = (name) => readFileSync("src/" + name, "utf8");
+const { SUPABASE_URL: url, SUPABASE_PUBLISHABLE_KEY: key } = process.env;
+if (
+  (url || key) &&
+  (!/^https:\/\/[a-z0-9-]+\.supabase\.co$/.test(url) ||
+    !/^sb_publishable_[\w-]+$/.test(key))
+)
+  throw Error("需要 Supabase 项目 URL 和 sb_publishable_ 开头的公开密钥");
+const cloud = url
+  ? 'import {createClient} from "@supabase/supabase-js";const db=createClient(' +
+    JSON.stringify(url) +
+    "," +
+    JSON.stringify(key) +
+    ",{auth:{detectSessionInUrl:false}});" +
+    read("cloud.js")
+  : "const db=null;";
+const source = [
+  read("import.js"),
+  cloud,
+  read("home.js"),
+  read("start.js").replace(
+    "// INSERT_PLAYER",
+    [read("notation.js"), read("player.js"), read("actions.js")].join("\n"),
+  ),
+].join("\n");
+const { outputFiles } = await build({
+  stdin: { contents: source, resolveDir: process.cwd() },
+  bundle: true,
+  write: false,
+  format: "iife",
+  target: "es2022",
+  minify: !!url,
+});
+const html = `<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="color-scheme" content="light dark"><meta name="referrer" content="no-referrer">
+<title>合唱练习</title><style>${read("player.css") + read("home.css")}</style></head>
+<body>${read("home.html") + read("player.html")}<script>${outputFiles[0].text.replace(/<\/script/gi, "<\\/script")}</script></body></html>`;
+mkdirSync("dist", { recursive: true });
+writeFileSync("dist/index.html", html);
+console.log(url ? "已启用 Supabase" : "本机练习模式");

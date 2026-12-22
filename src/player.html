@@ -1,0 +1,127 @@
+<main id="ch-phone" hidden>
+  <div class="app" aria-label="分声部学唱">
+    <div class="player">
+      <div class="line">
+        <button class="library" aria-label="打开本机乐谱或切换曲目">
+          <span class="name">合唱练习</span
+          ><span class="sub">打开本机乐谱 ﹀</span>
+        </button>
+        <input type="file" class="file" hidden />
+        <button class="share" aria-label="分享练习" aria-haspopup="dialog">
+          <svg class="icon" viewBox="0 0 24 24">
+            <path
+              d="M12 15V3m-4 4 4-4 4 4M6 10H5a2 2 0 0 0-2 2v7a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7a2 2 0 0 0-2-2h-1"
+            />
+          </svg>
+        </button>
+        <button class="part" aria-label="选择声部" aria-haspopup="dialog">
+          <span>女高声部</span
+          ><svg class="icon" style="width: 16px" viewBox="0 0 24 24">
+            <path d="m6 9 6 6 6-6" />
+          </svg>
+        </button>
+      </div>
+      <div class="menu" role="group" aria-label="试听方式">
+        <button aria-pressed="true">听合唱</button
+        ><button aria-pressed="false">突出我的</button
+        ><button aria-pressed="false">只听我的</button>
+      </div>
+      <div class="score">
+        <div class="rail" role="group" aria-label="右侧快速翻页"></div>
+        <div class="bubble" hidden>
+          <div></div>
+          <small></small>
+        </div>
+        <div class="lines pageGhost" aria-hidden="true" inert hidden></div>
+        <div class="lines live">
+          <button class="notes"></button><button class="notes"></button
+          ><button class="notes"></button><button class="notes"></button>
+        </div>
+      </div>
+      <div class="line jump">
+        <span aria-live="polite"></span
+        ><button class="editLoop" hidden aria-label="修改循环范围"></button
+        ><span class="location"></span
+        ><button class="back" hidden>回到播放处</button>
+      </div>
+      <div class="line controls">
+        <button class="speed" aria-label="调整练习速度" aria-haspopup="dialog">
+          ♩ = 80
+        </button>
+        <button class="play" aria-label="播放"></button>
+        <div class="tools">
+          <button class="metro" aria-label="节拍器" aria-pressed="false">
+            <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+              <path
+                d="M4 21 9 3h5l4 18ZM6 16h10M11.5 16 21 4M16.8 6.5l3.1 2.4"
+              />
+            </svg>
+          </button>
+          <button class="loop" aria-label="选择循环小节" aria-pressed="false">
+            <svg viewBox="0 0 24 24" class="icon">
+              <path
+                d="m16 3 3.5 3.5L16 10M19 6.5H7a4 4 0 0 0-4 4v2M8 21l-3.5-3.5L8 14M5 17.5h12a4 4 0 0 0 4-4v-2"
+              />
+            </svg>
+          </button>
+        </div>
+      </div>
+      <div class="loopEditor" hidden>
+        <button class="cancelLoop">取消</button>
+        <div class="chosen" aria-live="polite">选择小节</div>
+        <button class="commitLoop" disabled>开始循环</button>
+      </div>
+      <div class="foot" aria-live="polite"></div>
+    </div>
+    <div class="cover" hidden>
+      <div
+        class="sheet"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="ch-settings-title"
+      >
+        <div class="line">
+          <strong id="ch-settings-title"></strong
+          ><button aria-label="关闭">
+            <svg viewBox="0 0 24 24" class="icon">
+              <path d="m6 6 12 12M18 6 6 18" />
+            </svg>
+          </button>
+        </div>
+        <div class="choices"></div>
+        <div class="tempo-panel" hidden>
+          <div class="source"></div>
+          <div class="adjust">
+            <button class="minus" aria-label="减慢 1 BPM">−</button
+            ><label
+              ><input
+                class="bpm"
+                type="number"
+                inputmode="numeric"
+                aria-label="每分钟拍数"
+                min="30"
+                max="240"
+                step="1"
+                value="80"
+              />
+              BPM</label
+            ><button class="plus" aria-label="加快 1 BPM">+</button>
+          </div>
+          <input
+            type="range"
+            class="bpm-slider"
+            aria-label="调整每分钟拍数"
+            min="30"
+            max="240"
+            step="1"
+            value="80"
+          />
+          <div class="tempo-actions">
+            <button class="restore">跟随原谱</button
+            ><button class="done">完成</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</main>

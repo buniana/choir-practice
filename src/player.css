@@ -1,0 +1,814 @@
+#ch-phone .app {
+  --paper: light-dark(#fff, #1c1c1d);
+  --ink: light-dark(#191919, #f5f5f5);
+  --soft: light-dark(#f3f3f3, #313132);
+  --hint: light-dark(#696969, #b7b7b8);
+  --edge: light-dark(#e5e5e5, #424243);
+  --tone: light-dark(#e3ede9, #314a43);
+  --mark: light-dark(#216852, #98ddc2);
+  box-sizing: border-box;
+  position: relative;
+  width: 100%;
+  height: 100vh;
+  height: 100dvh;
+  min-height: 485px;
+  display: flex;
+  flex-direction: column;
+  transform-origin: top left;
+  background: var(--paper);
+  color: var(--ink);
+  font:
+    14px/1.4 -apple-system,
+    BlinkMacSystemFont,
+    "PingFang SC",
+    sans-serif;
+  padding: max(14px, env(safe-area-inset-top)) 18px
+    max(12px, env(safe-area-inset-bottom));
+  overflow: hidden;
+}
+#ch-phone .app * {
+  box-sizing: border-box;
+}
+#ch-phone button {
+  font: inherit;
+  border: 0;
+  background: none;
+  color: inherit;
+  min-width: 42px;
+  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  padding: 0 6px;
+  white-space: nowrap;
+  border-radius: 24px;
+  touch-action: manipulation;
+}
+#ch-phone button:active {
+  opacity: 0.82;
+}
+#ch-phone .line {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px;
+}
+#ch-phone .name {
+  font-size: 18px;
+  font-weight: 600;
+  letter-spacing: 0.2px;
+}
+#ch-phone .sub {
+  font-size: 12px;
+  color: var(--hint);
+  margin-top: 3px;
+}
+#ch-phone .part {
+  background: var(--soft);
+  font-weight: 500;
+  padding: 0 14px;
+}
+#ch-phone .icon {
+  width: 21px;
+  height: 21px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.7;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+#ch-phone .app {
+  --ease: cubic-bezier(0.22, 1, 0.32, 1);
+  --spring: cubic-bezier(0.23, 1.25, 0.36, 1);
+  --glide: cubic-bezier(0.22, 0.75, 0.18, 1);
+}
+#ch-phone .menu {
+  position: relative;
+  padding: 4px;
+  background: var(--soft);
+  border-radius: 25px;
+  display: flex;
+  margin: 11px 0 12px;
+}
+#ch-phone .menu::before {
+  content: "";
+  position: absolute;
+  left: 4px;
+  top: 4px;
+  bottom: 4px;
+  width: calc((100% - 8px) / 3);
+  border-radius: 24px;
+  background: var(--paper);
+  box-shadow:
+    0 1px 5px #00000012,
+    0 1px 2px #00000008;
+  transform: translate3d(var(--slide, 0%), 0, 0);
+  transition: transform 320ms var(--spring);
+}
+#ch-phone .controls .speed {
+  font-variant-numeric: tabular-nums;
+  background: var(--soft);
+  padding: 0 9px;
+}
+#ch-phone .tempo-panel {
+  text-align: center;
+  padding-top: 2px;
+}
+#ch-phone .source {
+  font-size: 13px;
+  color: var(--hint);
+  margin-bottom: 15px;
+}
+#ch-phone .adjust {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+}
+#ch-phone .adjust button {
+  font-size: 24px;
+  background: var(--soft);
+  width: 44px;
+}
+#ch-phone .adjust input {
+  background: transparent;
+  border: none;
+  font:
+    500 34px/1.1 -apple-system,
+    BlinkMacSystemFont,
+    sans-serif;
+  text-align: center;
+  width: 79px;
+  appearance: textfield;
+  color: var(--ink);
+  padding: 0;
+}
+#ch-phone .adjust input::-webkit-inner-spin-button,
+#ch-phone .adjust input::-webkit-outer-spin-button {
+  -webkit-appearance: none;
+  margin: 0;
+}
+#ch-phone .adjust label {
+  font-size: 12px;
+  color: var(--hint);
+}
+#ch-phone .bpm-slider {
+  width: 100%;
+  display: block;
+  margin: 5px 0;
+  height: 44px;
+  accent-color: var(--mark);
+  touch-action: pan-y;
+}
+#ch-phone .tempo-actions {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-top: 8px;
+}
+#ch-phone .tempo-actions button {
+  position: relative;
+  flex: 0 0 auto;
+  width: max-content;
+  min-width: 80px;
+  min-height: 44px;
+  padding: 0 17px;
+  color: light-dark(#4a4a4a, #ddd);
+  font-size: 14px;
+  font-weight: 550;
+  line-height: 20px;
+  font-variant-numeric: tabular-nums;
+}
+#ch-phone .tempo-actions button::before {
+  content: "";
+  position: absolute;
+  inset: 5px 0;
+  border-radius: 999px;
+  pointer-events: none;
+}
+#ch-phone .tempo-actions .restore {
+  isolation: isolate;
+  color: var(--ink);
+  min-width: 122px;
+  font-weight: 500;
+}
+#ch-phone .tempo-actions .restore::before {
+  background: var(--soft);
+  z-index: -1;
+  transition: background-color 0.15s ease;
+}
+#ch-phone .tempo-actions .restore[data-match="true"] {
+  color: var(--mark);
+  font-weight: 600;
+}
+#ch-phone .tempo-actions .restore[data-match="true"]::before {
+  background: var(--tone);
+}
+#ch-phone .tempo-actions .done::before {
+  background: var(--ink);
+  z-index: -1;
+}
+#ch-phone .tempo-actions .done {
+  color: var(--paper);
+  isolation: isolate;
+  padding-inline: 24px;
+}
+#ch-phone .tempo-panel button:disabled {
+  opacity: 0.38;
+}
+#ch-phone .menu button {
+  position: relative;
+  flex: 1;
+  min-height: 36px;
+  color: var(--hint);
+  font-size: 13px;
+  transition: color 160ms ease;
+}
+#ch-phone .menu button[aria-pressed="true"] {
+  color: var(--ink);
+  font-weight: 550;
+}
+#ch-phone .notes {
+  display: block;
+  width: 100%;
+  padding: 0;
+  position: relative;
+  border-radius: 14px;
+  overflow: hidden;
+}
+#ch-phone .notes svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+#ch-phone .notes .notehead {
+  fill: currentColor;
+  stroke: currentColor;
+}
+#ch-phone .notes .now {
+  color: var(--mark);
+  font-weight: 600;
+}
+#ch-phone .notes .now rect[rx] {
+  fill: var(--tone);
+}
+#ch-phone .score {
+  position: relative;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+  touch-action: none;
+  margin-right: -18px;
+}
+#ch-phone .lines {
+  margin-right: 20px;
+  touch-action: none;
+}
+#ch-phone .lines button {
+  touch-action: none;
+}
+#ch-phone .rail {
+  position: absolute;
+  right: 0;
+  width: 44px;
+  top: 60%;
+  transform: translateY(-50%);
+  height: 132px;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  z-index: 2;
+  pointer-events: none;
+  touch-action: none;
+}
+#ch-phone .rail::before {
+  content: "";
+  position: absolute;
+  inset: -8px 13px -8px 1px;
+  background: var(--paper);
+  border-radius: 20px;
+  box-shadow: 0 2px 12px #0002;
+  opacity: 0;
+  transform: translateX(16px);
+  transition:
+    opacity 0.15s,
+    transform 0.15s;
+}
+#ch-phone .rail button {
+  flex: 1 1 0;
+  min-height: 0;
+  min-width: 0;
+  width: 20px;
+  padding: 0;
+  touch-action: none;
+  pointer-events: auto;
+  border-radius: 3px;
+}
+#ch-phone .rail button::after {
+  content: "";
+  width: 6px;
+  height: 2px;
+  flex-shrink: 0;
+  border-radius: 1px;
+  background: var(--hint);
+  opacity: 0.29;
+  transform: translateX(0);
+  transition:
+    width 0.13s ease,
+    opacity 0.13s ease,
+    transform 0.15s;
+}
+#ch-phone .rail button[aria-current="true"]::after {
+  width: 10px;
+  opacity: 0.85;
+  background: var(--ink);
+}
+#ch-phone .rail[data-drag="true"]::before {
+  transform: translateX(0);
+  opacity: 1;
+}
+#ch-phone .rail[data-drag="true"] button::after {
+  opacity: 0.5;
+  transform: translateX(-18px);
+}
+#ch-phone .rail[data-drag="true"] button[aria-current="true"]::after {
+  width: 16px;
+  height: 3px;
+  background: var(--mark);
+  opacity: 1;
+}
+#ch-phone .rail[data-drag="true"] button[data-close="true"]::after {
+  width: 10px;
+  opacity: 0.68;
+}
+#ch-phone .bubble {
+  position: absolute;
+  right: 52px;
+  transform: translateY(-50%);
+  background: var(--ink);
+  color: var(--paper);
+  z-index: 3;
+  padding: 11px 15px;
+  border-radius: 14px;
+  box-shadow: 0 3px 12px #0002;
+  pointer-events: none;
+  font-size: 13px;
+  font-weight: 500;
+}
+#ch-phone .bubble small {
+  display: block;
+  font-size: 12px;
+  margin-top: 3px;
+  opacity: 0.85;
+}
+#ch-phone .jump .back {
+  background: var(--soft);
+  padding: 0 9px;
+  font-size: 12px;
+  color: var(--mark);
+}
+#ch-phone .notes {
+  aspect-ratio: 350/121;
+  min-height: 0;
+}
+#ch-phone .notes[aria-current="true"] {
+  background: light-dark(#f6f9f8, #222b29);
+}
+#ch-phone .notes:focus-visible {
+  outline-offset: -3px;
+}
+#ch-phone .notes .now .notehead {
+  stroke-width: 1.8;
+}
+#ch-phone .notes .now rect[rx] {
+  fill: var(--tone);
+}
+#ch-phone .notes .now text {
+  font-weight: 700;
+}
+@media (prefers-reduced-motion: reduce) {
+  #ch-phone .rail button::after,
+  #ch-phone .rail::before {
+    transition: none;
+  }
+}
+#ch-phone .jump {
+  margin: 4px 0 6px;
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+#ch-phone .jump button {
+  padding: 0;
+  gap: 6px;
+}
+#ch-phone .jump span {
+  color: var(--hint);
+  font-size: 12px;
+}
+#ch-phone .jump .location {
+  color: var(--mark);
+  font-size: 12px;
+  white-space: nowrap;
+}
+#ch-phone .play {
+  border-radius: 50%;
+  height: 58px;
+  width: 58px;
+  background: var(--ink);
+  color: var(--paper);
+}
+#ch-phone .play svg {
+  fill: currentColor;
+  stroke: none;
+  width: 26px;
+  height: 26px;
+}
+#ch-phone .controls button {
+  font-size: 14px;
+  font-weight: 500;
+}
+#ch-phone .loop[aria-pressed="true"] {
+  color: var(--mark);
+  background: var(--tone);
+}
+#ch-phone .foot {
+  text-align: center;
+  font-size: 12px;
+  color: var(--hint);
+  margin-top: 8px;
+  min-height: 18px;
+}
+#ch-phone .cover {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: end;
+  background: #0003;
+  z-index: 10;
+  overscroll-behavior: contain;
+}
+#ch-phone .player {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 0;
+  isolation: isolate;
+}
+#ch-phone .player[inert] {
+  pointer-events: none;
+}
+#ch-phone .player[inert] .rail,
+#ch-phone .player[inert] .bubble {
+  visibility: hidden;
+}
+#ch-phone .sheet > .line > button {
+  width: 44px;
+  height: 44px;
+}
+#ch-phone .sheet > .line > button svg {
+  pointer-events: none;
+}
+#ch-phone [hidden] {
+  display: none !important;
+}
+#ch-phone .sheet {
+  background: var(--paper);
+  padding: 14px 20px max(20px, env(safe-area-inset-bottom));
+  border-radius: 24px 24px 0 0;
+  width: 100%;
+}
+#ch-phone .sheet strong {
+  font-size: 16px;
+  font-weight: 550;
+}
+#ch-phone .choices button {
+  display: flex;
+  width: 100%;
+  justify-content: space-between;
+  min-height: 49px;
+  padding: 0 13px;
+}
+#ch-phone .choices button[aria-pressed="true"] {
+  background: var(--soft);
+  font-weight: 550;
+}
+#ch-phone .score {
+  flex: 1;
+  min-height: 0;
+}
+#ch-phone .lines {
+  height: 100%;
+  display: grid;
+  grid-template-rows: repeat(var(--rows, 4), minmax(0, 1fr));
+  align-items: center;
+}
+#ch-phone .notes {
+  height: 100%;
+  aspect-ratio: auto;
+}
+#ch-phone .controls {
+  display: grid;
+  grid-template-columns: 1fr 58px 1fr;
+  gap: 0;
+}
+#ch-phone .tools {
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 12px;
+}
+#ch-phone .speed {
+  width: 73px;
+}
+#ch-phone .metro {
+  width: 44px;
+  position: relative;
+  height: 44px;
+}
+#ch-phone .metro[aria-pressed="true"] {
+  background: var(--tone);
+  color: var(--mark);
+}
+#ch-phone .metro[aria-pressed="true"]:after {
+  content: "";
+  width: 4px;
+  height: 4px;
+  position: absolute;
+  bottom: 5px;
+  border-radius: 50%;
+  background: currentColor;
+}
+#ch-phone .metro.hit {
+  background: var(--mark);
+  color: var(--paper);
+}
+#ch-phone .foot {
+  font-size: 12px;
+}
+#ch-phone .choices button {
+  gap: 8px;
+}
+#ch-phone .choices button span:first-child {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+#ch-phone .loopEditor {
+  height: 58px;
+  display: grid;
+  grid-template-columns: 90px 1fr 90px;
+  align-items: center;
+  text-align: center;
+}
+#ch-phone .loopEditor .cancelLoop {
+  background: var(--soft);
+  justify-self: start;
+  padding: 0 17px;
+}
+#ch-phone .loopEditor .commitLoop {
+  background: var(--ink);
+  color: var(--paper);
+  font-weight: 500;
+}
+#ch-phone .commitLoop:disabled {
+  opacity: 0.35;
+}
+#ch-phone .chosen {
+  font-size: 16px;
+  font-weight: 550;
+  font-variant-numeric: tabular-nums;
+}
+#ch-phone .jump .editLoop {
+  color: var(--mark);
+  font-size: 12px;
+  gap: 4px;
+}
+#ch-phone .notes .zone {
+  fill: transparent;
+  pointer-events: none;
+}
+#ch-phone .notes .zone.inRange {
+  fill: var(--tone);
+  fill-opacity: 0.38;
+}
+#ch-phone .looping .notes[aria-current="true"] {
+  background: transparent;
+}
+#ch-phone .notes .zone.picking {
+  fill-opacity: 0.98;
+}
+#ch-phone .notes .grip {
+  display: none;
+  pointer-events: none;
+  color: var(--mark);
+}
+#ch-phone .notes .grip.visible {
+  display: block;
+}
+#ch-phone .selecting .notes {
+  overflow: visible;
+  touch-action: none;
+  -webkit-touch-callout: none;
+}
+#ch-phone .selecting .notes svg {
+  overflow: visible;
+}
+#ch-phone .selecting .notes:active {
+  opacity: 1;
+}
+#ch-phone .returnCue {
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 120ms ease-out;
+  fill: var(--mark);
+  font:
+    500 12px -apple-system,
+    BlinkMacSystemFont,
+    "PingFang SC",
+    sans-serif;
+}
+#ch-phone .returnCue.showCue {
+  opacity: 0.9;
+  transition-duration: 210ms;
+}
+@media (prefers-reduced-motion: reduce) {
+  #ch-phone .returnCue {
+    transition: none !important;
+  }
+}
+#ch-phone .selecting .chosen {
+  color: var(--mark);
+}
+#ch-phone .selecting .lines {
+  touch-action: none;
+  -webkit-touch-callout: none;
+}
+#ch-phone .selecting .notes svg * {
+  pointer-events: none;
+}
+#ch-phone .notes .now rect[rx] {
+  fill: color-mix(in srgb, var(--mark) 19%, var(--paper));
+}
+#ch-phone .player.selecting .foot {
+  color: var(--mark);
+}
+#ch-phone .score {
+  overflow: clip;
+}
+#ch-phone .selecting .score {
+  overflow: visible;
+}
+#ch-phone .pageGhost {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+#ch-phone .pageGhost[hidden] {
+  display: none !important;
+}
+#ch-phone .notes:active {
+  opacity: 1;
+}
+#ch-phone .notes {
+  transition: background-color 155ms var(--glide);
+}
+#ch-phone .zone {
+  transition:
+    fill 120ms ease,
+    fill-opacity 120ms ease;
+}
+#ch-phone .notes [data-at] rect[rx] {
+  transition: fill 75ms ease-out;
+}
+#ch-phone .notes [data-at].now rect[rx] {
+  transition: none;
+}
+#ch-phone .bubble {
+  transition: top 100ms var(--ease);
+  transform-origin: right center;
+}
+#ch-phone .controls button,
+#ch-phone .tempo-actions button,
+#ch-phone .loopEditor button,
+#ch-phone .sheet button,
+#ch-phone .part {
+  transition:
+    transform 260ms var(--spring),
+    opacity 160ms,
+    background-color 160ms,
+    color 160ms;
+}
+#ch-phone .controls .metro {
+  transition:
+    transform 250ms var(--spring),
+    background-color 65ms,
+    color 65ms;
+}
+#ch-phone .app button:not(.notes):not(.rail button):active {
+  transform: scale(0.94);
+  transition-duration: 75ms;
+}
+#ch-phone .app .play:active {
+  transform: scale(0.89);
+}
+#ch-phone .rail button::after,
+#ch-phone .rail::before {
+  transition-timing-function: var(--spring);
+  transition-duration: 220ms;
+}
+#ch-phone .tempo-panel .restore::before {
+  transition: background-color 190ms var(--glide);
+}
+@media (prefers-reduced-motion: reduce) {
+  #ch-phone .app *,
+  #ch-phone .app *::before,
+  #ch-phone .app *::after {
+    transition: none !important;
+    animation: none !important;
+  }
+  #ch-phone .app button:active {
+    transform: none !important;
+  }
+}
+body {
+  margin: 0;
+  background: light-dark(#f5f5f5, #121212);
+}
+#ch-phone {
+  max-width: 520px;
+  margin: auto;
+}
+#ch-phone button {
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+#ch-phone .library {
+  flex: 1;
+  min-width: 0;
+  align-items: flex-start;
+  flex-direction: column;
+  gap: 0;
+  padding: 0;
+  text-align: left;
+}
+#ch-phone .name {
+  max-width: 100%;
+  display: block;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  overflow: hidden;
+}
+#ch-phone .sub {
+  color: var(--mark);
+  font-weight: 500;
+}
+#ch-phone .sheet {
+  max-height: 92%;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+#ch-phone .choices p {
+  color: var(--hint);
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+}
+#ch-phone .choices button {
+  background: var(--soft);
+  margin: 6px 0;
+  min-height: 44px;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  text-align: left;
+}
+#ch-phone .choices button.primary {
+  background: var(--mark);
+  color: var(--paper);
+  justify-content: center;
+  font-weight: 600;
+}
+#ch-phone .choices input {
+  width: 100%;
+  min-height: 44px;
+  font-size: 16px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  border: 1px solid var(--edge);
+  background: var(--paper);
+  color: var(--ink);
+}
+#ch-phone .rail {
+  height: clamp(24px, var(--rail-height), min(224px, 70%));
+}
+@media (max-height: 700px) {
+  #ch-phone .menu {
+    margin: 6px 0;
+  }
+  #ch-phone .app {
+    padding-top: max(6px, env(safe-area-inset-top));
+  }
+  #ch-phone .foot {
+    margin-top: 3px;
+  }
+}

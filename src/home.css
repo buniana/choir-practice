@@ -1,0 +1,204 @@
+[hidden] {
+  display: none !important;
+}
+body:has(#desk:not([hidden])) {
+  background: light-dark(white, #1c1c1d);
+}
+#desk {
+  --bg: light-dark(white, #1c1c1d);
+  --ink: light-dark(#1b1c1c, #fafafa);
+  --muted: light-dark(#686d6b, #babfbd);
+  --green: light-dark(#216852, #99dfc1);
+  --pale: light-dark(#e5efea, #28493e);
+  --line: light-dark(#cdd5d1, #49554f);
+  font:
+    15px/1.55 -apple-system,
+    BlinkMacSystemFont,
+    "PingFang SC",
+    sans-serif;
+  color: var(--ink);
+  max-width: 1050px;
+  padding: max(24px, env(safe-area-inset-top)) clamp(20px, 5vw, 68px) 40px;
+  margin: auto;
+}
+#desk button,
+#desk summary {
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+  border: 0;
+  background: none;
+  touch-action: manipulation;
+}
+#desk header,
+#desk .brand,
+#desk button,
+#desk .private {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+}
+#desk header {
+  justify-content: space-between;
+}
+#desk .brand {
+  font-size: 18px;
+  font-weight: 650;
+}
+#desk .brand svg {
+  color: var(--green);
+}
+#desk .example {
+  border-radius: 30px;
+  font-size: 14px;
+  background: light-dark(#f4f5f4, #303030);
+  padding: 10px 16px;
+  gap: 6px;
+}
+#desk section {
+  max-width: 610px;
+  margin: clamp(44px, 10vh, 118px) auto 0;
+  text-align: center;
+}
+#desk h1 {
+  font-size: clamp(27px, 4vw, 37px);
+  letter-spacing: -0.04em;
+  line-height: 1.25;
+  margin: 0;
+  font-weight: 650;
+}
+#desk p {
+  margin: 0;
+  color: var(--muted);
+}
+#desk .intro {
+  margin: 12px 0 28px;
+  text-wrap: pretty;
+}
+#desk .drop {
+  background: light-dark(#fafbfa, #222524);
+  border: 1.5px dashed var(--line);
+  border-radius: 24px;
+  padding: clamp(25px, 5vh, 50px) 15px;
+  transition:
+    background 0.25s,
+    border-color 0.25s;
+}
+#desk .drop:hover,
+#desk .drop.over {
+  border-color: var(--green);
+}
+#desk .drop.over {
+  background: var(--pale);
+}
+#desk .paper {
+  display: block;
+  width: 144px;
+  margin: 0 auto 14px;
+  transition: transform 0.3s cubic-bezier(0.2, 0.75, 0.28, 1.35);
+}
+#desk .over .paper {
+  transform: translateY(-7px) rotate(-7deg);
+}
+#desk strong {
+  font-size: 17px;
+  font-weight: 600;
+}
+#desk .spec {
+  margin: 6px 0 23px;
+  font-size: 13px;
+}
+#desk .choose {
+  background: var(--ink);
+  color: var(--bg);
+  margin: auto;
+  font-weight: 550;
+  border-radius: 40px;
+  padding: 12px 24px;
+  transition: transform 0.16s;
+}
+#desk button:active {
+  transform: scale(0.97);
+}
+#desk .feedback:not(:empty) {
+  margin: 16px auto 0;
+  max-width: 370px;
+  color: var(--green);
+  font-size: 14px;
+}
+#desk .private {
+  gap: 5px;
+  margin: 16px 0 32px;
+  font-size: 13px;
+}
+#desk details {
+  border-top: 1px solid light-dark(#ededed, #353535);
+  text-align: left;
+}
+#desk summary {
+  list-style: none;
+  padding: 16px 0;
+  font-size: 14px;
+  font-weight: 500;
+}
+#desk summary::-webkit-details-marker {
+  display: none;
+}
+#desk summary::after {
+  content: "+";
+  float: right;
+  color: var(--muted);
+  font-size: 18px;
+  line-height: 1.2;
+}
+#desk details[open] summary::after {
+  content: "−";
+}
+#desk details p {
+  font-size: 14px;
+  line-height: 1.7;
+  padding: 0 20px 18px 0;
+}
+#desk .recent button {
+  width: 100%;
+  border-radius: 18px;
+  justify-content: space-between;
+  background: var(--pale);
+  color: var(--green);
+  padding: 14px 20px;
+  text-align: left;
+  margin-bottom: 36px;
+}
+#desk .recent span {
+  min-width: 0;
+}
+#desk .recent b {
+  display: block;
+  font-size: 16px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+#desk .recent svg {
+  flex-shrink: 0;
+}
+@media (max-width: 540px) {
+  #desk .intro {
+    font-size: 14px;
+  }
+  #desk section {
+    margin-top: 48px;
+  }
+  #desk .paper {
+    width: 128px;
+  }
+  #desk .drop {
+    padding: 30px 10px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  #desk * {
+    transition: none !important;
+  }
+}
