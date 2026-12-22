@@ -826,6 +826,11 @@ body {
   justify-content: center;
   font-weight: 600;
 }
+#ch-phone .choices button.quiet {
+  background: none;
+  color: var(--hint);
+  justify-content: center;
+}
 #ch-phone .choices input {
   width: 100%;
   min-height: 44px;

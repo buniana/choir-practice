@@ -1,12 +1,38 @@
-const voices = (
-    song.names || [
-      ["女高声部", ""],
-      ["女低声部", ""],
-      ["男高声部", ""],
-      ["男低声部", ""],
-    ]
-  ).map(([name, suffix]) => uiText(name) + suffix),
-  clefOf = (j) =>
+// Chinese labels lead with the letter singers know: "S1 女高声部".
+const letters = {
+    女高声部: "S",
+    女低声部: "A",
+    男高声部: "T",
+    男低声部: "B",
+  },
+  standardNames = (
+    song.names || Object.keys(letters).map((name) => [name, ""])
+  ).map(([name, suffix]) =>
+    !isEnglish && letters[name]
+      ? letters[name] + suffix.trim() + " " + name
+      : uiText(name) + suffix,
+  ),
+  namesKey = "choir:names:" + id;
+let customNames = {};
+try {
+  customNames = JSON.parse(localStorage.getItem(namesKey)) || {};
+} catch {}
+const voices = standardNames.map((name, j) =>
+  typeof customNames[j] === "string" && customNames[j] ? customNames[j] : name,
+);
+function renameVoice(j, text) {
+  const name = text.trim().slice(0, 20);
+  if (name && name !== standardNames[j]) customNames[j] = name;
+  else delete customNames[j];
+  voices[j] = customNames[j] || standardNames[j];
+  try {
+    if (Object.keys(customNames).length)
+      localStorage.setItem(namesKey, JSON.stringify(customNames));
+    else localStorage.removeItem(namesKey);
+  } catch {}
+  draw();
+}
+const clefOf = (j) =>
     song.clefs?.[j] || ["treble", "treble", "treble8", "bass"][j],
   rows = all(".notes").slice(0, linesPerPage),
   mixes = all(".menu button"),

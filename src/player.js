@@ -1025,8 +1025,26 @@ function menu(from, title, options, selected, action) {
     preventScroll: true,
   });
 }
-q(".part").onclick = (e) =>
-  menu(e.currentTarget, uiText("我的声部"), voices, part, (i) => (part = i));
+function chooseVoice() {
+  menu(q(".part"), uiText("我的声部"), voices, part, (i) => (part = i));
+  action(uiText("修改声部名字"), editVoices).classList.add("quiet");
+}
+function editVoices() {
+  q(".sheet strong").textContent = uiText("修改声部名字");
+  choices.replaceChildren();
+  voices.forEach((name, j) => {
+    const input = field(standardNames[j]);
+    input.value = name;
+    input.maxLength = 20;
+    input.oninput = () => renameVoice(j, input.value);
+    input.onkeydown = (e) => {
+      if (e.key === "Enter" && !e.isComposing) input.blur();
+    };
+  });
+  info(uiText("只改这台设备上的显示。清空就会恢复原来的名字。"));
+  action(uiText("完成"), close, true);
+}
+q(".part").onclick = chooseVoice;
 function drawTempo() {
   const now = rate(pos),
     [, speed, word] = mark(pos);

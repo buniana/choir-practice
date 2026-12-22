@@ -19,7 +19,7 @@ test("四声部、速度、节拍器和本机读谱入口", () => {
   assert.ok(q("svg [data-at]"));
   q(".part").click();
   q(".choices button:nth-child(3)").click();
-  assert.equal(q(".part span").textContent, "男高声部");
+  assert.equal(q(".part span").textContent, "T 男高声部");
   q(".speed").click();
   q(".plus").click();
   assert.equal(q(".bpm").value, "89");
@@ -31,6 +31,46 @@ test("四声部、速度、节拍器和本机读谱入口", () => {
   assert.equal(q(".play").getAttribute("aria-label"), "播放");
   q(".library").click();
   assert.match(q(".choices").textContent, /打开本机乐谱/);
+  w.close();
+});
+test("声部可以改名，刷新后保留，清空恢复原名", () => {
+  const { w, q } = page();
+  assert.equal(q(".part span").textContent, "S 女高声部");
+  const edit = () => {
+    q(".part").click();
+    q(".choices .quiet").click();
+    return w.document.querySelectorAll(".choices input");
+  };
+  const type = (input, text) => {
+    input.value = text;
+    input.dispatchEvent(new w.Event("input"));
+  };
+  let inputs = edit();
+  assert.equal(inputs.length, 4);
+  type(inputs[0], "<b>小鸟组</b>");
+  assert.equal(q(".part span").textContent, "<b>小鸟组</b>");
+  assert.equal(q(".part b"), null);
+  const saved = w.localStorage.getItem("choir:names:demo");
+  assert.deepEqual(JSON.parse(saved), { 0: "<b>小鸟组</b>" });
+  q(".choices .primary").click();
+  assert.equal(q(".cover").hidden, true);
+  const { window: again } = new JSDOM(html, {
+    url: "https://example.org/#id=demo",
+    runScripts: "dangerously",
+    beforeParse(v) {
+      v.TextDecoder = TextDecoder;
+      v.localStorage.setItem("choir:names:demo", saved);
+    },
+  });
+  assert.equal(
+    again.document.querySelector(".part span").textContent,
+    "<b>小鸟组</b>",
+  );
+  again.close();
+  inputs = edit();
+  type(inputs[0], "  ");
+  assert.equal(q(".part span").textContent, "S 女高声部");
+  assert.equal(w.localStorage.getItem("choir:names:demo"), null);
   w.close();
 });
 test("链接还原循环、速度和页码，不覆盖个人声部", () => {
@@ -183,6 +223,36 @@ test("一行谱里的两个声部拆开，合并处只发一次声，歌词不�
     song.parts[1].flat().map((e) => e[4]),
     ["你", "好", "la"],
   );
+});
+test("临时分部不拆成新声部，独唱算人声，八度记号改变实际音高", async () => {
+  const quarters = (n, p) => Array.from({ length: n }, () => note("quarter", p));
+  const chord =
+    "<Chord><durationType>whole</durationType><Note><pitch>48</pitch><tpc>14</tpc></Note><Note><pitch>43</pitch><tpc>15</tpc></Note></Chord>";
+  const bars = Array.from({ length: 5 }, () => voice(...quarters(4, 48)));
+  const song = await read(
+    mscx(
+      ["Solo", ...Array(6).fill(voice(note("whole", 67)))],
+      ["Bass", ...bars, voice(chord)],
+      [
+        "Piano",
+        voice(
+          '<Spanner type="Ottava"><Ottava><subtype>8vb</subtype></Ottava><next><location><measures>1</measures></location></next></Spanner>',
+          note("whole", 48),
+        ),
+        ...Array(5).fill(voice(note("whole", 48))),
+      ],
+    ),
+  );
+  assert.deepEqual(song.names, [
+    ["Solo", ""],
+    ["男低声部", ""],
+  ]);
+  assert.deepEqual(song.events[2].slice(0, 2), [
+    [0, 16, 36],
+    [16, 16, 48],
+  ]);
+  assert.deepEqual(song.events[3], [[80, 16, 43]]);
+  assert.deepEqual(song.notice, ["个别分部音只在合唱里能听到"]);
 });
 test("读取带公开 DTD 的 MusicXML，反复和装饰音只提示不拒绝", async () => {
   const xml = `<?xml version="1.0"?><!DOCTYPE score-partwise PUBLIC "-//Recordare//DTD MusicXML 4.0 Partwise//EN" "http://www.musicxml.org/dtds/partwise.dtd">

@@ -193,7 +193,31 @@ function fromMuseScore(score) {
       });
   }
   const tempos = staves.map(() => []);
+  const starts = [0];
+  for (const b of bars) starts.push(starts.at(-1) + b.len);
   const result = staves.map((staff, j) => {
+    // Octave lines move the sound but not the pitch written in the file.
+    const octaves = [];
+    grid[j].slice(0, bars.length).forEach((measure, m) =>
+      many(measure, "voice").forEach((v) =>
+        walk(v, bars[m].len, (el, tag, at) => {
+          if (tag !== "Spanner" || el.getAttribute("type") !== "Ottava") return;
+          const shift = { "8va": 1, "8vb": -1, "15ma": 2, "15mb": -2 }[
+            val(el, "Ottava > subtype")
+          ];
+          if (!shift) return;
+          const to = m + (Number(val(el, "next > location > measures")) || 0);
+          octaves.push({
+            shift,
+            from: starts[m] + at,
+            to:
+              (starts[to] ?? starts.at(-1)) +
+              at +
+              fraction(val(el, "next > location > fractions")),
+          });
+        }),
+      ),
+    );
     const info = groups[j] || { size: 1, name: "" };
     return {
       ...info,
@@ -273,6 +297,18 @@ function fromMuseScore(score) {
             });
           }),
         );
+        for (const e of events) {
+          const at = starts[m] + e.at + 0.01,
+            line = octaves.find((o) => at >= o.from && at < o.to);
+          if (line && e.notes)
+            e.notes = e.notes.map((n) => {
+              const p = n.p + 12 * line.shift;
+              // Stay on the piano keyboard.
+              return p < 21 || p > 108
+                ? n
+                : { ...n, p, line: n.line + 7 * line.shift };
+            });
+        }
         return events;
       }),
     };
@@ -294,7 +330,12 @@ const choirNames = [
   [/tenor|男高/i, "男高声部"],
   [/\bbass\b|男低/i, "男低声部"],
 ];
-const instrument = /sax|guitar|clarinet|flute|recorder|trombone|drum|tuba|horn/i;
+const instrument =
+  /sax|guitar|clarinet|flute|recorder|trombone|drum|tuba|horn|trumpet|piano|organ|violin|viola|cello|string|synth|bells|钢琴|吉他|提琴|鼓/i;
+const singing =
+  /\bsolo|\bvo(x|ice|cal)|\blead\b|descant|choir|chorus|sing|\bbariton|\bmezzo|人声|独唱|领唱|合唱|声部|女声|男声|童声/i;
+const sings = (name) =>
+  !!name && !instrument.test(name) && (!!knownVoice(name) || singing.test(name));
 function knownVoice(name) {
   if (!name || instrument.test(name)) return "";
   return choirNames.find(([test]) => test.test(name))?.[1] || "";
@@ -304,6 +345,8 @@ const standardClefs = ["treble", "treble", "treble8", "bass"];
 // One written staff can hold several singers: a second voice, or stacked notes.
 // Return one line of music per singer. Where the lower line is not written out
 // it follows the upper one, and is marked so the shared note sounds only once.
+// A staff that divides for just a note or two stays one part; the odd extra
+// notes are returned separately so they are still heard with the choir.
 function singers(bars, staffBars) {
   const rests = [16, 12, 8, 6, 4, 3, 2, 1.5, 1, 0.5, 0.25];
   const all = staffBars.map((events, m) => {
@@ -360,14 +403,31 @@ function singers(bars, staffBars) {
     if (!lines.length) lines.push([{ at: 0, d: len, n: 16, rest: true }]);
     return lines;
   });
-  const count = Math.min(4, Math.max(...all.map((lines) => lines.length)));
-  return Array.from({ length: count }, (_, i) =>
+  const layers = Math.min(4, Math.max(...all.map((lines) => lines.length)));
+  const own = (i) =>
+    all.flatMap((lines, m) =>
+      (lines[i] || [])
+        .filter((e) => e.note && !e.copy)
+        .map((e) => ({ m, e })),
+    );
+  const sung = own(0).length;
+  let count = 1;
+  while (
+    count < layers &&
+    own(count).length >= Math.min(6, Math.max(1, sung * 0.1))
+  )
+    count++;
+  const extra = Array.from({ length: layers - count }, (_, i) =>
+    own(count + i),
+  ).flat();
+  const lines = Array.from({ length: count }, (_, i) =>
     all.map((lines) =>
       i < lines.length
         ? lines[i]
         : lines.at(-1).map((e) => (e.note ? { ...e, copy: true } : e)),
     ),
   );
+  return { lines, extra };
 }
 function wordWidth(word) {
   return Array.from(word).reduce(
@@ -397,7 +457,7 @@ function assemble(raw, title) {
   };
   let choir = pitched.filter(
     (s) =>
-      share(s) >= 0.2 || (s.size === 1 && (s.hint || knownVoice(s.name))),
+      share(s) >= 0.2 || (s.size === 1 && (s.hint || sings(s.name))),
   );
   if (!choir.length) choir = pitched.filter((s) => s.size === 1);
   if (!choir.length) choir = pitched;
@@ -415,7 +475,8 @@ function assemble(raw, title) {
     key: bars[0].key,
   };
   const names = [],
-    clefs = [];
+    clefs = [],
+    extras = [];
   // Join tied notes into the sounds that are actually struck.
   const join = (list) => {
     const events = [],
@@ -435,7 +496,14 @@ function assemble(raw, title) {
     return events.sort((a, b) => a[0] - b[0]);
   };
   for (const staff of choir) {
-    const lines = singers(bars, staff.bars);
+    const { lines, extra } = singers(bars, staff.bars);
+    for (const { m, e } of extra)
+      extras.push({
+        start: starts[m] + e.at,
+        d: e.d,
+        note: e.note,
+        id: choir.indexOf(staff) + "-" + e.note.p,
+      });
     lines.forEach((line, i) => {
       const pitches = line
         .flat()
@@ -505,6 +573,7 @@ function assemble(raw, title) {
         ),
       ),
     );
+  if (extras.length) song.events.push(join(extras));
   // Only describe what differs from a plain four-part score in 4/4, so songs
   // that worked before keep the same data, saved progress and shared links.
   const plain =
@@ -532,13 +601,14 @@ function assemble(raw, title) {
   if (raw.repeats) notice.push("反复记号暂时只放一遍");
   if (raw.skipped.size)
     notice.push("已略过" + Array.from(raw.skipped).join("、"));
+  if (extras.length) notice.push("个别分部音只在合唱里能听到");
   if (notice.length) song.notice = notice;
   if (song.tempo[0]?.[0] !== 0 || song.tempo[0][3])
     song.tempo.unshift([0, 80, "试播"]);
   song.intro =
     starts[2] === 32 &&
     song.events.slice(0, sung).every((e) => e[0]?.[0] === 32) &&
-    song.events.length > sung;
+    pitched.length > choir.length;
   return layout(song);
 }
 const keyRoom = (key) =>
