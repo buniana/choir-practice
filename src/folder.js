@@ -85,7 +85,7 @@ ${last ? `<button type="button" class="resume">${cover}<div class="grow"><small>
 ${list
   .map(
     (entry, i) =>
-      `<div class="swipeline"><div class="swipe"><div class="listrow"><button type="button" class="listitem" data-score="${i}"><span class="note">${folderIcon("note", 20)}</span><div class="grow"><b>${plain(entry.song.title)}</b><small>${scoreFacts(entry)}</small></div></button><button type="button" class="more" data-more="${i}" aria-haspopup="menu" aria-label="${uiText("更多操作：")}${plain(entry.song.title)}">${folderIcon("more", 22)}</button></div><button type="button" class="swipe-remove" data-remove="${i}" tabindex="-1" aria-hidden="true">${uiText("删除")}</button></div></div>`,
+      `<div class="swipeline"><div class="swipe"><div class="listrow"><button type="button" class="listitem" data-score="${i}"><span class="note">${folderIcon("note", 20)}</span><div class="grow"><b>${plain(entry.song.title)}</b><small>${scoreFacts(entry)}</small></div></button><button type="button" class="more" data-more="${i}" aria-haspopup="dialog" aria-label="${uiText("更多操作：")}${plain(entry.song.title)}">${folderIcon("more", 22)}</button></div><button type="button" class="swipe-remove" data-remove="${i}" tabindex="-1" aria-hidden="true">${uiText("删除")}</button></div></div>`,
   )
   .join("")}</section>
 <small class="folder-status" role="status"></small>`;
@@ -124,7 +124,7 @@ ${list
     };
   watchSwipes();
   for (const button of folder.querySelectorAll("[data-more]"))
-    button.onclick = () => scoreMenu(list[button.dataset.more], button);
+    button.onclick = () => scoreMenu(list[button.dataset.more]);
   showFailed(failed);
 }
 // Rows are native side scrollers, so touch and trackpads feel right by
@@ -166,52 +166,19 @@ function watchSwipes() {
     };
   }
 }
-// A small menu beside the dots. Opens upwards when there is no room below.
-function scoreMenu(entry, dots) {
-  const layer = document.createElement("div");
-  layer.className = "menulayer";
+// Each choice replaces the sheet's content, so the sheet stays where it is.
+function scoreMenu(entry) {
   const items = [
     ["rename", uiText("修改名字"), () => renameScore(entry)],
     ["trash", uiText("删除"), () => deleteScore(entry)],
   ];
-  layer.innerHTML = `<div class="menupop" role="menu" aria-label="${plain(entry.song.title)}">${items.map(([icon, label]) => `<button type="button" role="menuitem" tabindex="-1" class="${icon}"><span>${label}</span>${folderIcon(icon, 18)}</button>`).join("")}</div>`;
-  part$(".device").append(layer);
-  const menu = layer.firstChild,
-    buttons = [...menu.children],
-    at = dots.getBoundingClientRect(),
-    up = at.bottom + menu.offsetHeight + 12 > innerHeight;
-  menu.style.top = (up ? at.top - menu.offsetHeight : at.bottom) + "px";
-  menu.style.left = at.right - 10 - menu.offsetWidth + "px";
-  menu.style.transformOrigin = up ? "bottom right" : "top right";
-  menu.classList.add("open");
-  const close = (back = true) => {
-    layer.remove();
-    window.removeEventListener("scroll", close);
-    if (back) dots.focus({ preventScroll: true });
-  };
-  layer.onclick = (e) => {
-    if (e.target === layer) close();
-  };
-  window.addEventListener("scroll", close, { once: true });
-  layer.onkeydown = (e) => {
-    const now = buttons.indexOf(document.activeElement);
-    if (e.key === "Escape" || e.key === "Tab") {
-      e.preventDefault();
-      close();
-    }
-    if (e.key === "ArrowDown" || e.key === "ArrowUp") {
-      e.preventDefault();
-      const step = e.key === "ArrowDown" ? 1 : -1;
-      buttons.at((now + step) % buttons.length).focus();
-    }
-  };
-  buttons.forEach((button, i) => {
-    button.onclick = () => {
-      close(false);
-      items[i][2]();
-    };
+  const sheet = folderSheet(
+    plain(entry.song.title),
+    `<div class="sheetmenu">${items.map(([icon, label]) => `<button type="button" class="listitem ${icon}">${folderIcon(icon, 22)}<b>${label}</b></button>`).join("")}</div>`,
+  );
+  sheet.querySelectorAll(".sheetmenu button").forEach((button, i) => {
+    button.onclick = items[i][2];
   });
-  buttons[0].focus({ preventScroll: true });
 }
 function renameScore(entry) {
   const sheet = folderSheet(
