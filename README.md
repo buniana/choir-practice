@@ -4,6 +4,12 @@
 
 [打开私人练习页](https://choir-practice-bw7m.aurora-elm-9056.chatgpt.site) · [原始 PRD](docs/PRD.md) · [交互与产品决策](docs/decisions.md) · [Supabase 分享设计和配置](docs/supabase.md)
 
+[English preview](https://choir-practice-bw7m.aurora-elm-9056.chatgpt.site/?lang=en) · [中文界面](https://choir-practice-bw7m.aurora-elm-9056.chatgpt.site/?lang=zh)
+
+Use the language switch on the home page or tap the song title in the player. The interface changes while imported titles, lyrics and score markings stay in the original language. Access to this hosted preview is restricted to the owner.
+
+Run `node tools/build.js --portfolio` to create `dist/Choir-Practice-EN.html`. Open that file in a desktop browser for a self-contained demo with local score import. No cloud account is needed. Link sharing is hidden when opened as a local file.
+
 ## 第一次使用
 
 1. 用 Safari 打开上面的链接，使用站点所有者的账号登录。电脑和手机可以在不同网络，电脑也可以关机。

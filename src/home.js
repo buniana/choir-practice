@@ -17,13 +17,17 @@ function showDesk() {
     choose = find(".choose"),
     notice = find(".feedback"),
     picker = q(".file");
+  if (location.protocol === "file:")
+    find(".sharing").closest(".faq").hidden = true;
   if (db)
-    find(".sharing").textContent =
-      "目前仅项目所有者可测试。点分享可以复制练习设置，登录曲库后也能主动上传原谱。团员使用前还需开放站点访问并配置团外邮件投递。";
+    find(".sharing").textContent = uiText(
+      "目前仅项目所有者可测试。点分享可以复制练习设置，登录曲库后也能主动上传原谱。团员使用前还需开放站点访问并配置团外邮件投递。",
+    );
   if (window.matchMedia?.("(pointer:coarse)").matches)
-    find("strong").textContent = "导入 MuseScore 乐谱";
+    find("strong").textContent = uiText("导入 MuseScore 乐谱");
   function enter(song) {
-    history.pushState(null, "", "#id=" + songId(song));
+    if (location.protocol !== "file:")
+      history.pushState(null, "", "#id=" + songId(song));
     openPlayer(song);
   }
   find(".example").onclick = () => enter(demo());
@@ -35,20 +39,21 @@ function showDesk() {
   async function preview(file) {
     if (!file || choose.disabled) return;
     choose.disabled = true;
-    notice.textContent = "正在读谱…";
+    notice.textContent = uiText("正在读谱…");
     try {
       if (!/\.msc[zx]$/i.test(file.name))
-        throw Error("请选择 .mscz 或 .mscx 格式的乐谱。");
+        throw Error(uiText("请选择 .mscz 或 .mscx 格式的乐谱。"));
       const song = await readScore(file);
       try {
         localStorage.setItem(localKey, JSON.stringify(song));
       } catch {
-        throw Error("无法保存乐谱，请检查浏览器的存储空间。");
+        if (location.protocol !== "file:")
+          throw Error(uiText("无法保存乐谱，请检查浏览器的存储空间。"));
       }
       activeFile = file;
       enter(song);
     } catch (e) {
-      notice.textContent = e.message;
+      notice.textContent = importMessage(e);
     } finally {
       choose.disabled = false;
     }

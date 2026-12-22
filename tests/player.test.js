@@ -203,6 +203,7 @@ test("两个邮箱入口的空值和错误格式使用同一条顶部提示", as
     const make = w.Function(
       "db",
       "q",
+      "uiText",
       notices +
         fs
           .readFileSync("src/cloud.js", "utf8")
@@ -213,7 +214,7 @@ test("两个邮箱入口的空值和错误格式使用同一条顶部提示", as
           ) +
         ";return {cloudPanel,validateEmail}",
     );
-    const { cloudPanel, validateEmail } = make(db, q);
+    const { cloudPanel, validateEmail } = make(db, q, (s) => s);
     const input = w.document.createElement("input");
     q(".choices").append(input);
     input.reportValidity = () => assert.fail("不能触发浏览器默认气泡");
@@ -241,4 +242,50 @@ test("两个邮箱入口的空值和错误格式使用同一条顶部提示", as
     assert.equal(q(".sheet-toast.visible"), null);
     w.close();
   }
+});
+test("English link opens the portfolio view, translates controls and keeps lyrics intact", async () => {
+  const { w, q } = page("?lang=en");
+  assert.equal(w.document.documentElement.lang, "en");
+  assert.equal(q("h1").textContent, "Practice your part");
+  assert.equal(q(".language").textContent, "中文");
+  assert.ok(!/[一-龥]/u.test(q("#desk section").textContent));
+  q(".example").click();
+  assert.equal(q(".name").textContent, "Evening Breeze");
+  assert.match(q(".live").textContent, /晚/);
+  assert.equal(q(".part span").textContent, "Soprano");
+  assert.equal(q(".play").getAttribute("aria-label"), "Play");
+  q(".part").click();
+  q(".choices button:nth-child(2)").click();
+  assert.equal(q(".part span").textContent, "Alto");
+  q(".speed").click();
+  q(".plus").click();
+  assert.equal(q(".done").textContent, "Done");
+  assert.match(q(".source").textContent, /Fixed tempo/);
+  q(".done").click();
+  q(".share").click();
+  assert.equal(q(".choices .primary").textContent, "Copy practice link");
+  await q(".choices .primary").onclick();
+  assert.match(q(".copy-fallback").value, /lang=en#id=demo/);
+  q(".sheet button").click();
+  q(".library").click();
+  assert.match(q(".choices").textContent, /切换到中文/);
+  assert.equal(w.localStorage.getItem("choir:language"), "en");
+  w.close();
+});
+test("Standalone portfolio opens without history or storage access", () => {
+  const { window: w } = new JSDOM(html.replace('lang="zh-CN"', 'lang="en"'), {
+    url: "file:///Choir-Practice-EN.html",
+    runScripts: "dangerously",
+    beforeParse(v) {
+      v.TextDecoder = TextDecoder;
+    },
+  });
+  const q = (s) => w.document.querySelector(s);
+  q(".example").click();
+  assert.equal(q(".name").textContent, "Evening Breeze");
+  assert.equal(q(".share").hidden, true);
+  q(".speed").click();
+  assert.equal(q(".done").textContent, "Done");
+  assert.equal(q(".cover").hidden, false);
+  w.close();
 });

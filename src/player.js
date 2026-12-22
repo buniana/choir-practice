@@ -124,17 +124,17 @@ function draw() {
   if (!gesture?.rail) moveThumb(pg);
   rows.forEach((r, i) => {
     if (r.disabled) {
-      r.setAttribute("aria-label", "空行");
+      r.setAttribute("aria-label", uiText("空行"));
       return;
     }
     r.setAttribute("aria-current", !selection && i + page === line);
     r.setAttribute(
       "aria-label",
       selection
-        ? "选择第 " +
+        ? uiText("选择第 ") +
             describe(...song.lines[page + i]) +
-            " 小节，左右方向键分别选首尾小节"
-        : "跳到第 " + (song.lines[page + i][0] + 1) + " 小节",
+            uiText(" 小节，左右方向键分别选首尾小节")
+        : uiText("跳到第 ") + (song.lines[page + i][0] + 1) + uiText(" 小节"),
     );
   });
   noteGroups.forEach((g) =>
@@ -169,7 +169,8 @@ function draw() {
     const active = approaching && Number(el.dataset.return) === right - 1;
     if (active) {
       const text =
-        (Number(el.dataset.space) >= 104 ? "↶ 回到 " : "↶ ") + (left + 1);
+        (Number(el.dataset.space) >= 104 ? uiText("↶ 回到 ") : "↶ ") +
+        (left + 1);
       if (el.textContent !== text) el.textContent = text;
     }
     el.classList.toggle("showCue", active);
@@ -192,29 +193,36 @@ function draw() {
   }
   q(".editLoop").hidden = !loop || !!selection;
   if (loop)
-    q(".editLoop").textContent = "循环 " + describe(left, right) + "  ·  修改";
+    q(".editLoop").textContent =
+      uiText("循环 ") + describe(left, right) + uiText("  ·  修改");
   if (selection) {
     q(".chosen").textContent = bounds
-      ? "第 " + describe(...bounds) + " 小节"
-      : "选择小节";
+      ? (isEnglish ? "Bars " : "第 ") + describe(...bounds) + uiText(" 小节")
+      : uiText("选择小节");
     q(".commitLoop").disabled = !bounds;
   }
   q(".part span").textContent = voices[part];
   q(".menu").style.setProperty("--slide", mix * 100 + "%");
   mixes.forEach((b, i) => b.setAttribute("aria-pressed", i === mix));
-  const pageLabel = pg + 1 + " / " + pages + " 页";
+  const pageLabel = pg + 1 + " / " + pages + uiText(" 页");
   if (q(".jump span").textContent !== pageLabel)
     q(".jump span").textContent = pageLabel;
   q(".location").textContent = selection
-    ? "第 " + describe(...range(pg)) + " 小节"
-    : "♪  第 " + measure + " 小节";
+    ? (isEnglish ? "Bars " : "第 ") + describe(...range(pg)) + uiText(" 小节")
+    : uiText("♪  第 ") + measure + uiText(" 小节");
   q(".location").hidden = !selection && pg !== currentPage();
   q(".back").hidden = !!selection || pg === currentPage();
-  q(".back").textContent = "回到第 " + measure + " 小节";
+  q(".back").textContent = uiText("回到第 ") + measure + uiText(" 小节");
   drawTempo();
   q(".loop").setAttribute("aria-pressed", loop);
-  q(".loop").setAttribute("aria-label", loop ? "关闭循环" : "选择循环小节");
-  q(".play").setAttribute("aria-label", playing ? "暂停" : "播放");
+  q(".loop").setAttribute(
+    "aria-label",
+    loop ? uiText("关闭循环") : uiText("选择循环小节"),
+  );
+  q(".play").setAttribute(
+    "aria-label",
+    playing ? uiText("暂停") : uiText("播放"),
+  );
   if (lastPlaying !== playing) {
     q(".play").innerHTML =
       '<svg viewBox="0 0 24 24">' +
@@ -236,27 +244,29 @@ function draw() {
   }
   const notice =
     pg !== currentPage()
-      ? "点音符跳转，或回到当前播放位置"
+      ? uiText("点音符跳转，或回到当前播放位置")
       : song.intro && pos < 32
         ? mix === 2
-          ? "前两小节休止 · 第 3 小节进入"
-          : "钢琴前奏 · 第 3 小节进入"
+          ? uiText("前两小节休止 · 第 3 小节进入")
+          : uiText("钢琴前奏 · 第 3 小节进入")
         : prefs.tips
-          ? "上下滑动翻页 · 拖动右侧短线快速找谱"
+          ? uiText("上下滑动翻页 · 拖动右侧短线快速找谱")
           : "";
   const hint = selection
     ? gesture?.dragging
-      ? "拖到谱面上沿或下沿，停一下翻页"
+      ? uiText("拖到谱面上沿或下沿，停一下翻页")
       : !bounds
-        ? "在谱上拖选一段，或轻点单个小节"
+        ? uiText("在谱上拖选一段，或轻点单个小节")
         : selection.anchor !== null
-          ? "可再点结束小节，或拖动两端微调"
-          : "拖动两端微调，或在谱上重新拖选"
+          ? uiText("可再点结束小节，或拖动两端微调")
+          : uiText("拖动两端微调，或在谱上重新拖选")
     : issue ||
       (metro && playing
-        ? "节拍器已开启 · 第 " + (1 + Math.floor((pos % 16) / 4)) + " 拍 / 4"
+        ? uiText("节拍器已开启 · 第 ") +
+          (1 + Math.floor((pos % 16) / 4)) +
+          uiText(" 拍 / 4")
         : loop
-          ? "点循环图标可退出循环"
+          ? uiText("点循环图标可退出循环")
           : notice);
   if (q(".foot").textContent !== hint) q(".foot").textContent = hint;
 }
@@ -493,7 +503,7 @@ q(".play").onclick = async () => {
   } catch (err) {
     playing = false;
     silence();
-    issue = "请检查浏览器声音设置，再点播放";
+    issue = uiText("请检查浏览器声音设置，再点播放");
     draw();
   }
 };
@@ -629,7 +639,11 @@ function preview(y) {
       frame.height +
     "%";
   q(".bubble div").textContent =
-    "第 " + (pg + 1) + " 页 · " + describe(...range(pg)) + " 小节";
+    (isEnglish ? "Page " : "第 ") +
+    (pg + 1) +
+    uiText(" 页 · ") +
+    describe(...range(pg)) +
+    uiText(" 小节");
   q(".bubble small").textContent = lyrics(...range(pg)).slice(0, 30);
   if (entering)
     motion(
@@ -897,7 +911,7 @@ function validateEmail(input) {
   }
   input.setAttribute("aria-invalid", "true");
   input.focus({ preventScroll: true });
-  showNotice(empty ? "请输入邮箱地址" : "请检查邮箱格式", true);
+  showNotice(empty ? uiText("请输入邮箱地址") : uiText("请检查邮箱格式"), true);
   input.oninput = () => {
     input.removeAttribute("aria-invalid");
     hideNotice();
@@ -1001,30 +1015,37 @@ function menu(from, title, options, selected, action) {
   });
 }
 q(".part").onclick = (e) =>
-  menu(e.currentTarget, "我的声部", voices, part, (i) => (part = i));
+  menu(e.currentTarget, uiText("我的声部"), voices, part, (i) => (part = i));
 function drawTempo() {
   const now = rate(pos),
     [, speed, word] = mark(pos);
   q(".speed").textContent = "♩ = " + now;
-  q(".speed").setAttribute("aria-label", "练习速度 " + now + " BPM，点击调整");
+  q(".speed").setAttribute(
+    "aria-label",
+    uiText("练习速度 ") + now + uiText(" BPM，点击调整"),
+  );
   const matches = now === speed;
   q(".restore").setAttribute("data-match", String(matches));
   q(".restore").setAttribute(
     "aria-label",
-    "跟随原谱变速，当前原速 " +
+    uiText("跟随原谱变速，当前原速 ") +
       speed +
       " BPM" +
-      (matches ? "，与练习速度一致" : ""),
+      (matches ? uiText("，与练习速度一致") : ""),
   );
   q(".metro").setAttribute("aria-pressed", String(metro));
   q(".source").textContent =
-    "原谱 " +
-    word +
+    uiText("原谱 ") +
+    (word === "试播" ? uiText(word) : word) +
     "  ♩ = " +
     speed +
     "  ·  " +
-    (manual ? (matches ? "固定速度，与原速一致" : "固定速度") : "跟随原谱变速");
-  q(".restore").textContent = "跟随原谱  " + speed;
+    (manual
+      ? matches
+        ? uiText("固定速度，与原速一致")
+        : uiText("固定速度")
+      : uiText("跟随原谱变速"));
+  q(".restore").textContent = uiText("跟随原谱  ") + speed;
   q(".minus").disabled = now <= 30;
   q(".plus").disabled = now >= 240;
   if (document.activeElement !== q(".bpm")) q(".bpm").value = now;
@@ -1049,7 +1070,7 @@ q(".metro").onclick = () => {
 };
 q(".speed").onclick = (e) => {
   opener = e.currentTarget;
-  q(".sheet strong").textContent = "练习速度";
+  q(".sheet strong").textContent = uiText("练习速度");
   q(".choices").replaceChildren();
   q(".tempo-panel").hidden = false;
   drawTempo();

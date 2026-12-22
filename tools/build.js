@@ -1,7 +1,10 @@
 import { readFileSync, mkdirSync, writeFileSync, copyFileSync } from "node:fs";
 import { build } from "esbuild";
 const read = (name) => readFileSync("src/" + name, "utf8");
-const { SUPABASE_URL: url, SUPABASE_PUBLISHABLE_KEY: key } = process.env;
+const portfolio = process.argv.includes("--portfolio");
+const { SUPABASE_URL: url, SUPABASE_PUBLISHABLE_KEY: key } = portfolio
+  ? {}
+  : process.env;
 if (
   (url || key) &&
   (!/^https:\/\/[a-z0-9-]+\.supabase\.co$/.test(url) ||
@@ -17,6 +20,7 @@ const cloud = url
     read("cloud.js")
   : "const db=null;";
 const source = [
+  read("language.js"),
   read("import.js"),
   cloud,
   read("home.js"),
@@ -44,6 +48,17 @@ const html = `<!doctype html>
 <title>合唱练习</title><style>${read("player.css") + read("home.css")}</style></head>
 <body>${read("home.html") + read("player.html")}<script>${outputFiles[0].text.replace(/<\/script/gi, "<\\/script")}</script></body></html>`;
 mkdirSync("dist", { recursive: true });
+if (portfolio) {
+  const standalone = html
+    .replace('lang="zh-CN"', 'lang="en"')
+    .replace(
+      '<link rel="apple-touch-icon" href="./choir.png"><link rel="manifest" href="./app.webmanifest">',
+      "",
+    );
+  writeFileSync("dist/Choir-Practice-EN.html", standalone);
+  console.log("English standalone demo");
+  process.exit(0);
+}
 writeFileSync("dist/index.html", html);
 console.log(url ? "已启用 Supabase" : "本机练习模式");
 for (const file of ["app.webmanifest", "choir.png"])

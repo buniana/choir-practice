@@ -1,0 +1,57 @@
+import english from "./src/en.json";
+
+const requestedLanguage = new URLSearchParams(location.search).get("lang");
+let language = document.documentElement.lang === "en" ? "en" : "zh";
+try {
+  const stored = localStorage.getItem("choir:language");
+  if (stored === "zh" || stored === "en") language = stored;
+} catch {}
+if (["en", "zh"].includes(requestedLanguage)) {
+  language = requestedLanguage;
+  try {
+    localStorage.setItem("choir:language", language);
+  } catch {}
+}
+const isEnglish = language === "en";
+function uiText(text) {
+  return isEnglish && Object.hasOwn(english, text) ? english[text] : text;
+}
+function importMessage(error) {
+  const text = error.message;
+  if (!isEnglish) return text;
+  const badBar = text.match(/^第 (\d+) 小节不符合/);
+  return badBar
+    ? "Bar " + badBar[1] + " needs a single melody in 4/4."
+    : uiText(text);
+}
+function switchLanguage() {
+  const url = new URL(location.href);
+  url.searchParams.set("lang", isEnglish ? "zh" : "en");
+  location.assign(url);
+}
+document.documentElement.lang = isEnglish ? "en" : "zh-CN";
+if (isEnglish) {
+  document.documentElement.lang = "en";
+  document.title = "Choir Practice";
+  document.querySelector('meta[name="apple-mobile-web-app-title"]').content =
+    document.title;
+  const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+  while (walker.nextNode()) {
+    const node = walker.currentNode;
+    if (node.parentElement.closest("script,style,svg")) continue;
+    const key = node.data.trim().replace(/\s+/g, " ");
+    if (Object.hasOwn(english, key)) node.data = uiText(key);
+  }
+  document
+    .querySelectorAll("[aria-label]")
+    .forEach((node) =>
+      node.setAttribute("aria-label", uiText(node.getAttribute("aria-label"))),
+    );
+}
+const langSwitch = document.querySelector("#desk .language");
+langSwitch.textContent = isEnglish ? "中文" : "EN";
+langSwitch.setAttribute(
+  "aria-label",
+  isEnglish ? "切换到中文" : "Switch to English",
+);
+langSwitch.onclick = switchLanguage;

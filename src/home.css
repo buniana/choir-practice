@@ -366,3 +366,48 @@ body:has(#desk:not([hidden])) {
     transform: none;
   }
 }
+#desk .language {
+  margin-left: auto;
+  color: var(--muted);
+  min-height: 44px;
+  min-width: 44px;
+  font-size: 14px;
+  border-radius: 24px;
+  font-weight: 550;
+}
+#desk .language:hover {
+  color: var(--green);
+  background: var(--pale);
+}
+html:lang(en) #desk .private {
+  line-height: 1.5;
+  text-align: left;
+  justify-content: center;
+}
+html:lang(en) #desk .private svg {
+  flex-shrink: 0;
+}
+html:lang(en) #desk section .intro {
+  text-wrap: balance;
+}
+@media (max-width: 420px) {
+  #desk header {
+    gap: 3px;
+  }
+  html:lang(en) #desk .brand {
+    font-size: 16px;
+    gap: 5px;
+  }
+  html:lang(en) #desk .example {
+    padding: 9px 12px;
+    font-size: 14px;
+  }
+  html:lang(en) #desk .brand svg {
+    width: 21px;
+  }
+}
+@media (max-width: 350px) {
+  html:lang(en) #desk .brand svg {
+    display: none;
+  }
+}

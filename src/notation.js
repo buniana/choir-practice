@@ -1,4 +1,9 @@
-const voices = ["女高声部", "女低声部", "男高声部", "男低声部"],
+const voices = [
+    uiText("女高声部"),
+    uiText("女低声部"),
+    uiText("男高声部"),
+    uiText("男低声部"),
+  ],
   rows = all(".notes").slice(0, linesPerPage),
   mixes = all(".menu button"),
   pages = Math.ceil(song.lines.length / linesPerPage);
@@ -11,7 +16,10 @@ const measureRow = song.parts[0].map((_, m) =>
 );
 const rail = Array.from({ length: pages }, (_, i) => {
   const b = document.createElement("button");
-  b.setAttribute("aria-label", "第 " + (i + 1) + " 页");
+  b.setAttribute(
+    "aria-label",
+    (isEnglish ? "Page " : "第 ") + (i + 1) + uiText(" 页"),
+  );
   q(".rail").append(b);
   return b;
 });
@@ -62,7 +70,7 @@ function lyrics(a, b) {
       .filter(Boolean)
       .join(" ")
       .replaceAll("- ", "") ||
-    (a === 0 && song.intro ? "钢琴前奏" : "休止或延音")
+    (a === 0 && song.intro ? uiText("钢琴前奏") : uiText("休止或延音"))
   );
 }
 function restore(state) {

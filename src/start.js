@@ -20,14 +20,16 @@ function songId(song) {
 function openPlayer(song, shared = null) {
   desk.hidden = true;
   root.hidden = false;
+  q(".share").hidden = location.protocol === "file:";
   const id = songId(song),
     barCount = song.parts[0].length,
     totalTicks = barCount * 16,
     storageKey = "choir:state:" + id;
-  q(".name").textContent = song.title;
+  q(".name").textContent =
+    song.demo && isEnglish ? "Evening Breeze" : song.title;
   q(".sub").textContent = song.demo
-    ? "打开本机乐谱 ﹀"
-    : (shared ? "团内乐谱" : "本机乐谱") + " · 切换 ﹀";
+    ? uiText("打开本机乐谱 ﹀")
+    : (shared ? uiText("团内乐谱") : uiText("本机乐谱")) + uiText(" · 切换 ﹀");
   const frame = q(".score").getBoundingClientRect();
   const linesPerPage =
     frame.width > 20
@@ -63,7 +65,8 @@ async function start() {
   if (db && params.has("error")) {
     history.replaceState(null, "", location.pathname);
     showDesk();
-    find(".feedback").textContent = "登录链接无效或已过期，请重新申请。";
+    find(".feedback").textContent =
+      uiText("登录链接无效或已过期，请重新申请。");
     return;
   }
   if (!project && !params.has("id")) return showDesk();
@@ -78,7 +81,7 @@ async function start() {
         return;
       }
     } catch {
-      q(".name").textContent = "无法打开团内乐谱";
+      q(".name").textContent = uiText("无法打开团内乐谱");
     }
   }
   openPlayer(!project && params.get("id") === "demo" ? demo() : fallback);
