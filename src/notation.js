@@ -58,7 +58,7 @@ const rail = Array.from({ length: pages }, (_, i) => {
   return b;
 });
 let part = 0,
-  mix = 0,
+  mix = 1, // Start with my part louder than the choir.
   pos = 0,
   bpm = 80,
   manual = false,

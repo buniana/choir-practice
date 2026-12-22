@@ -17,6 +17,7 @@ test("四声部、速度、节拍器和本机读谱入口", () => {
   const { q, w } = page();
   assert.equal(q(".name").textContent, "晚风里的歌");
   assert.ok(q("svg [data-at]"));
+  assert.equal(q(".menu [aria-pressed=true]").textContent, "突出我的");
   q(".part").click();
   q(".choices button:nth-child(3)").click();
   assert.equal(q(".part span").textContent, "T 男高声部");
