@@ -222,6 +222,40 @@ test("一行谱里的两个声部保持一个声部，两条线都画出，同�
     assert.ok(live.textContent.includes(text));
   w.close();
 });
+test("简谱数字和歌词分开，人声打击保留为声部", async () => {
+  const digits = Array.from({ length: 6 }, () =>
+    voice(
+      ...[5, 6, 7, 1].map((n) =>
+        note("quarter", 60, word(String(n)) + word("词", 1)),
+      ),
+    ),
+  );
+  const file = mscx(
+    ["Soprano", ...digits, voice(note("whole", 60, word("光")))],
+    ["Vp", ...Array(7).fill(voice(note("half", 36), note("half", 42)))],
+    ["Drums", ...Array(7).fill(voice(note("whole", 38)))],
+  );
+  const drums = (await file.text())
+    .replace(
+      "<longName>Vp</longName>",
+      '<longName>Vp</longName><useDrumset>1</useDrumset><Drum pitch="42"><head>cross</head><line>-1</line></Drum>',
+    )
+    .replace(
+      "<longName>Drums</longName>",
+      "<longName>Drums</longName><useDrumset>1</useDrumset>",
+    );
+  const song = await read(new File([drums], "vp.mscx"));
+  assert.deepEqual(song.names, [
+    ["女高声部", ""],
+    ["Vp", ""],
+  ]);
+  assert.deepEqual(song.clefs, ["treble", "drums"]);
+  assert.deepEqual(song.drums, [1, 2]);
+  assert.equal(song.parts[0][0][0][4], "词");
+  assert.deepEqual(song.parts[0][0][0][12], ["5", 1]);
+  assert.equal(song.parts[0][6][0][4], "光");
+  assert.deepEqual(song.parts[1][0][1].slice(2, 7), [42, 9, "", 0, "x"]);
+});
 test("和弦不拆成新声部，独唱算人声，八度记号改变实际音高", async () => {
   const quarters = (n, p) =>
     Array.from({ length: n }, () => note("quarter", p));

@@ -328,6 +328,53 @@ function pianoKey(note) {
   keys.set(note, buf);
   return buf;
 }
+const hits = new Map();
+// Beatbox and drum-kit sounds, synthesised like the piano above.
+function drumHit(note) {
+  if (hits.has(note)) return hits.get(note);
+  const kind = [35, 36].includes(note)
+    ? "kick"
+    : [38, 39, 40].includes(note)
+      ? "snare"
+      : [42, 44, 54, 69, 70].includes(note)
+        ? "hat"
+        : note === 46
+          ? "open"
+          : [49, 51, 52, 53, 55, 57, 59].includes(note)
+            ? "cymbal"
+            : [41, 43, 45, 47, 48, 50].includes(note)
+              ? "tom"
+              : "rim";
+  const [seconds, tone, drop, toneDecay, noise, noiseDecay] = {
+    kick: [0.35, 52, 95, 13, 0.05, 90],
+    snare: [0.25, 185, 40, 26, 0.55, 22],
+    hat: [0.09, 0, 0, 1, 0.4, 75],
+    open: [0.4, 0, 0, 1, 0.36, 11],
+    cymbal: [1.1, 0, 0, 1, 0.34, 4.5],
+    tom: [0.4, 60 + (note - 41) * 9, 45, 11, 0.05, 60],
+    rim: [0.07, 820, 0, 70, 0.3, 95],
+  }[kind];
+  const sr = context.sampleRate,
+    buf = context.createBuffer(1, Math.ceil(sr * seconds), sr),
+    data = buf.getChannelData(0);
+  const thin = !tone || kind === "rim" || kind === "snare";
+  let phase = 0,
+    last = 0;
+  for (let i = 0; i < data.length; i++) {
+    const t = i / sr,
+      white = Math.random() * 2 - 1;
+    phase += (2 * Math.PI * (tone + drop * Math.exp(-32 * t))) / sr;
+    data[i] =
+      Math.min(1, t / 0.001) *
+      Math.min(1, (seconds - t) / 0.01) *
+      ((tone ? 1.5 * Math.sin(phase) * Math.exp(-toneDecay * t) : 0) +
+        2 * noise * (thin ? white - last : white) * Math.exp(-noiseDecay * t));
+    last = white;
+  }
+  hits.set(note, buf);
+  return buf;
+}
+const sample = (j, p) => (song.drums?.includes(j) ? drumHit(p) : pianoKey(p));
 const clicks = new Map();
 function woodblock(accent) {
   if (clicks.has(accent)) return clicks.get(accent);
@@ -410,8 +457,10 @@ function silence() {
 function strike(j, d, p, time, tick) {
   const src = context.createBufferSource(),
     g = context.createGain();
-  src.buffer = pianoKey(p);
-  const hold = Math.min(6, d * tick);
+  src.buffer = sample(j, p);
+  const hold = song.drums?.includes(j)
+    ? src.buffer.duration
+    : Math.min(6, d * tick);
   g.gain.setValueAtTime(1, time);
   g.gain.setTargetAtTime(0.00001, time + hold * 0.96, 0.048);
   src.connect(g);
@@ -450,7 +499,7 @@ function run(nextStart) {
       );
     }
     first = false;
-    due.forEach(([, , p]) => pianoKey(p));
+    due.forEach(([j, , p]) => sample(j, p));
     const at = Math.max(context.currentTime + 0.006, target);
     const inBar = pos - starts[barAt(pos)];
     if (inBar % beatOf(barAt(pos)) === 0) clickAt(at, inBar === 0);

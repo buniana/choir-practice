@@ -9,6 +9,12 @@ function fromMusicXML(root) {
   for (const p of root.querySelectorAll("part-list > score-part"))
     info.set(p.getAttribute("id"), {
       name: val(p, "part-name"),
+      kit: new Map(
+        many(p, "midi-instrument").map((i) => [
+          i.getAttribute("id"),
+          (Number(val(i, "midi-unpitched")) || 39) - 1,
+        ]),
+      ),
       hint: /^voice\./.test(val(p, "instrument-sound")),
       drums: Array.from(p.querySelectorAll("midi-channel")).some(
         (c) => c.textContent.trim() === "10",
@@ -89,8 +95,18 @@ function fromMusicXML(root) {
               Array.from(voices.keys()).filter((k) => k.startsWith(staff + "/"))
                 .length,
             );
-          const pitch = many(el, "pitch")[0];
+          const pitch = many(el, "pitch")[0],
+            hit = many(el, "unpitched")[0];
           let note = null;
+          if (hit) {
+            const { kit } = info.get(part.getAttribute("id")) || {},
+              step = "CDEFGAB".indexOf(val(hit, "display-step") || "C"),
+              octave = Number(val(hit, "display-octave") || 5) + 1;
+            note = drumNote(
+              kit?.get(many(el, "instrument")[0]?.getAttribute("id")) ?? 38,
+              { line: octave * 7 + step - 37, head: val(el, "notehead") },
+            );
+          }
           if (pitch) {
             const step = "CDEFGAB".indexOf(val(pitch, "step")),
               octave = Number(val(pitch, "octave")) + 1,
@@ -125,7 +141,7 @@ function fromMusicXML(root) {
           const event = {
             at,
             d,
-            n: Number.isFinite(n) ? n : pitch ? d : 16,
+            n: Number.isFinite(n) ? n : note ? d : 16,
             v: voices.get(voice),
           };
           const ratio = many(el, "time-modification")[0];
@@ -146,18 +162,18 @@ function fromMusicXML(root) {
             event.tup = [count, group.id];
           }
           if (note) {
-            const lyric = many(el, "lyric")[0],
-              word = many(lyric, "text")
-                .map((t) => t.textContent)
-                .join(" "),
-              slur = (kind) =>
-                !!el.querySelector('notations > slur[type="' + kind + '"]');
+            const slur = (kind) =>
+              !!el.querySelector('notations > slur[type="' + kind + '"]');
             event.notes = [note];
-            event.word =
-              word +
-              (word && ["begin", "middle"].includes(val(lyric, "syllabic"))
-                ? "-"
-                : "");
+            event.words = many(el, "lyric").map((l, i) => [
+              (Number(l.getAttribute("number")) || i + 1) - 1,
+              syllable(
+                many(l, "text")
+                  .map((t) => t.textContent)
+                  .join(" "),
+                val(l, "syllabic"),
+              ),
+            ]);
             event.slur = 4 * slur("start") + 8 * slur("stop");
           } else {
             event.rest = true;

@@ -211,6 +211,14 @@ function score(n) {
     arcs = "",
     threads = [];
   // Reserve key signature space only when it is actually printed.
+  const drums = clefOf(part) === "drums";
+  // Lyrics keep one height across the line when a second line is printed.
+  const under = song.parts[part]
+    .slice(a, b)
+    .flatMap((_, i) => staffLines(a + i).flat())
+    .map((e) => e[12])
+    .filter(Boolean);
+  const lyricY = !under.length ? 116 : under.some((u) => u[1]) ? 122 : 108;
   const meterX = key ? 36 + keyRoom(key) : bass ? 42 : 36,
     start = meterX + (showMeter ? (beats > 9 ? 30 : 20) : 2),
     unit = 346 - start;
@@ -334,11 +342,12 @@ function score(n) {
           count,
           id,
           chord,
+          second,
         ] = e;
         const { base: size, dots, flags } = shape(value);
         const column = cells.find((c) => near(c.t, t)),
           cell = column.width,
-          x = column.left + cell / 2 + (acc ? 3 : 0),
+          x = column.left + cell / 2 + (acc && !drums ? 3 : 0),
           y = 74 - step * 4;
         // Every head on this stem, top first.
         const heads = [[step, acc], ...(chord || [])].map(([line, sign]) => ({
@@ -386,7 +395,7 @@ function score(n) {
           for (let h = 82; h <= low; h += 8) notes += path("M-9 " + h + "h18");
           for (let h = 34; h >= y; h -= 8) notes += path("M-9 " + h + "h18");
           for (const h of heads)
-            if (h.sign)
+            if (h.sign && !drums)
               notes +=
                 '<text x="-8" y="' +
                 (h.y + 5) +
@@ -397,6 +406,20 @@ function score(n) {
           else if (size < 16)
             notes += stem(side ? side < 0 : (y + low) / 2 > 58, y, low);
           for (const h of heads) {
+            if (drums && h.sign) {
+              notes += path(
+                "M" + (h.dx - 4) + " " + (h.y - 4) + "l8 8m0 -8l-8 8",
+                1.7,
+              );
+              if (h.sign === "o")
+                notes +=
+                  '<circle cx="' +
+                  h.dx +
+                  '" cy="' +
+                  h.y +
+                  '" r="6" fill="none" stroke="currentColor"/>';
+              continue;
+            }
             notes +=
               '<ellipse class="notehead"' +
               (h.dx ? ' cx="' + h.dx + '"' : "") +
@@ -443,7 +466,7 @@ function score(n) {
             '<text x="' +
             (acc ? -3 : 0) +
             '" y="' +
-            (both ? (voice ? 121 : 108) : 116) +
+            (both ? (voice ? 121 : 108) : lyricY) +
             '" font-family="Georgia,serif" text-anchor="middle" font-size="14"' +
             (word.length >= 3
               ? ' textLength="' + lim + '" lengthAdjust="spacingAndGlyphs"'
@@ -452,6 +475,19 @@ function score(n) {
             esc(word) +
             "</text>";
         }
+        if (second)
+          notes +=
+            '<text x="' +
+            (acc && !drums ? -3 : 0) +
+            '" y="' +
+            (second[1] ? 105 : 121) +
+            '" font-family="Georgia,serif" text-anchor="middle" font-size="' +
+            (second[1] ? 11 : 14) +
+            '"' +
+            (second[1] ? ' fill="var(--hint)"' : "") +
+            ">" +
+            esc(second[0]) +
+            "</text>";
         notes += "</g>";
       }
       finish();
@@ -528,7 +564,8 @@ function score(n) {
       (42 + k * 8) +
       'H346" stroke="currentColor" stroke-opacity=".62" stroke-width=".8"/>';
   s += base + path("M4 42v32");
-  if (!bass)
+  if (drums) s += path("M14 50v16", 4) + path("M21 50v16", 4);
+  else if (!bass)
     s +=
       '<g transform="translate(3 3) scale(.91)" fill="none" stroke="currentColor" stroke-linecap="round"><path d="M19 70C6 64 17 52 25 59S26 80 14 75C1 70 5 57 15 49Q35 33 21 22Q14 28 18 47L25 83Q26 93 17 92Q10 91 13 85" stroke-width="2.1"/><path d="M9 70Q1 61 19 47Q32 36 22 24M16 67Q14 54 26 61" stroke-width="3.2"/><circle cx="14" cy="86" r="3" fill="currentColor"/></g>';
   else
@@ -537,7 +574,7 @@ function score(n) {
   if (clefOf(part) === "treble8")
     s +=
       '<text x="20" y="99" text-anchor="middle" font-size="10" fill="currentColor">8</text>';
-  if (key) {
+  if (key && !drums) {
     const kind = key > 0 ? "sharp" : "flat",
       gap = Math.abs(key) > 2 ? 8 : 10;
     s += '<g font-family="Georgia,serif" font-size="20" fill="currentColor">';

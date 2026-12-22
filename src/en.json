@@ -10,7 +10,7 @@
   "选择乐谱":"Choose a score",
   "先在本机预览，乐谱不会自动上传":"Your score stays on this device until you choose to upload it.",
   "支持什么样的乐谱？":"Which scores can I use?",
-  "支持 MuseScore 和 MusicXML 文件，任意调号、拍号和声部数量，包括连音组、转调和两个声部写在同一行的谱。反复记号暂时只放一遍，装饰音会略过。不支持 PDF 和图片。":"MuseScore and MusicXML files in any key and time signature, with any number of voices. Tuplets, key changes and two voices on one staff all work. Repeats play once for now, and grace notes are skipped. PDFs and images are not supported.",
+  "支持 MuseScore 和 MusicXML 文件，任意调号、拍号和声部数量，包括连音组、转调和两个声部写在同一行的谱。歌词最多显示两行。反复记号暂时只放一遍，装饰音会略过。不支持 PDF 和图片。":"MuseScore and MusicXML files in any key and time signature, with any number of voices. Tuplets, key changes and two voices on one staff all work. Up to two lines of lyrics are shown. Repeats play once for now, and grace notes are skipped. PDFs and images are not supported.",
   "怎么发给团员？":"How do I share a practice link?",
   "试听时点右上角的分享按钮，复制小节和速度设置。当前站点仅自己可用。开放给团员后，大家还需要在各自的设备上打开同一份乐谱。":"Tap Share in the player to copy a link with the selected bars and tempo. Anyone opening it needs access to this site and the same score.",
   "目前仅项目所有者可测试。点分享可以复制练习设置，登录曲库后也能主动上传原谱。团员使用前还需开放站点访问并配置团外邮件投递。":"Tap Share to copy a link with the selected bars and tempo. You can also sign in to upload the score. This private preview is limited to the owner while choir access and email delivery are being set up.",
@@ -159,7 +159,6 @@
   "只改这台设备上的显示。清空就会恢复原来的名字。":"Names change on this device only. Clear a name to restore the original.",
   "已略过":"Skipped: ",
   "装饰音":"grace notes",
-  "打击乐":"percussion",
   "、":", ",
   "声部":"Part"
 }

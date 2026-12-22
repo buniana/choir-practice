@@ -59,7 +59,7 @@ async function unzipScore(bytes) {
 //   tempo:  [bar, bpm, word, offset?]
 //   staves: { name, hint, size, clef, drums, bars: [[event]] }
 //   event:  { at, d, n, v, rest, hidden, notes: [{ p, line, acc, out, into }],
-//             word, slur, tup: [count, id] }      n = printed value, d = sounding
+//             words: [[verse, text]], slur, tup: [count, id] }      n = printed value, d = sounding
 const sixteenths = {
   longa: 64,
   breve: 32,
@@ -188,6 +188,12 @@ function fromMuseScore(score) {
         name: knownVoice(long) || !knownVoice(track) ? long || track : track,
         hint: /^voice\./.test(val(p, "Instrument > instrumentId")),
         drums: val(p, "Instrument > useDrumset") === "1",
+        kit: new Map(
+          Array.from(p.querySelectorAll("Instrument > Drum")).map((d) => [
+            Number(d.getAttribute("pitch")),
+            { line: 8 - Number(val(d, "line")), head: val(d, "head") },
+          ]),
+        ),
         clef: val(inner[i], "defaultClef"),
       });
   }
@@ -275,28 +281,23 @@ function fromMuseScore(score) {
               })
               .filter((n) => Number.isInteger(n.p) && n.p > 0 && n.p < 128);
             if (!notes.length) return;
-            // First verse, or the only one there is: a second voice is often
-            // typed as verse two just to print lower on the page.
-            const lyrics = many(el, "Lyrics"),
-              lyric = lyrics.find((l) => !Number(val(l, "no"))) || lyrics[0];
             events.push({
               at,
               d,
               v,
               ...extra,
               notes,
-              word:
-                val(lyric, "text") +
-                (lyric &&
-                val(lyric, "text") &&
-                ["begin", "middle"].includes(val(lyric, "syllabic"))
-                  ? "-"
-                  : ""),
+              words: many(el, "Lyrics").map((l) => [
+                Number(val(l, "no")) || 0,
+                syllable(val(l, "text"), val(l, "syllabic")),
+              ]),
               slur: 4 * has(el, "Slur", "next") + 8 * has(el, "Slur", "prev"),
             });
           }),
         );
         for (const e of events) {
+          if (info.drums)
+            e.notes = e.notes?.map((n) => drumNote(n.p, info.kit.get(n.p)));
           const at = starts[m] + e.at + 0.01,
             line = octaves.find((o) => at >= o.from && at < o.to);
           if (line && e.notes)
@@ -322,6 +323,25 @@ function fromMuseScore(score) {
     ),
   };
 }
+
+const syllable = (text, place) =>
+  text && ["begin", "middle"].includes(place) ? text + "-" : text;
+// Percussion is written by position and head shape instead of pitch.
+const drumNote = (p, place) => ({
+  p,
+  out: false,
+  into: false,
+  line: 37 + (place?.line ?? 5),
+  acc: /cross|^x$/.test(place?.head)
+    ? "x"
+    : /circle/.test(place?.head)
+      ? "o"
+      : "",
+});
+const beatbox =
+  /\bv\.?p\b|beat\s?box|vocal perc|mouth perc|口技|人声打击|人聲打擊/i;
+// Scores often carry numbered notation as a first line of lyrics.
+const numbered = /^[#b♯♭♮n]?[0-7][.·•・,'’\-_]*$/;
 
 const choirNames = [
   [/sopran|女高/i, "女高声部"],
@@ -405,16 +425,37 @@ function assemble(raw, title) {
   const { bars, staves } = raw;
   const starts = [0];
   for (const b of bars) starts.push(starts.at(-1) + b.len);
-  const pitched = staves.filter((s) => !s.drums);
-  if (pitched.length < staves.length) raw.skipped.add("打击乐");
+  const syllables = staves
+    .flatMap((s) => s.bars.flat(1))
+    .flatMap((e) => (e.words || []).map((w) => w[1]))
+    .filter(Boolean);
+  const digits = syllables.filter((w) => numbered.test(w)).length;
+  const hasNumbers = digits >= 20 && digits >= syllables.length * 0.15;
+  // Up to two lines under the staff, as written: words lead, numbers sit above.
+  const underlay = (e) => {
+    const words = (e.words || [])
+      .filter((w) => w[1])
+      .sort((a, b) => a[0] - b[0]);
+    const isNumber = (w) => hasNumbers && numbered.test(w[1]);
+    const text = words.filter((w) => !isNumber(w)),
+      number = words.find(isNumber);
+    if (number) return [text[0]?.[1] || "", number[1], 1];
+    return [text[0]?.[1] || "", text[1]?.[1] || "", 0];
+  };
+  const pitched = staves.filter((s) => !s.drums || beatbox.test(s.name)),
+    kits = staves.filter((s) => s.drums && !beatbox.test(s.name));
   const share = (s) => {
     const sung = s.bars.flat().filter((e) => e.notes);
-    return sung.length ? sung.filter((e) => e.word).length / sung.length : 0;
+    return sung.length
+      ? sung.filter((e) => underlay(e)[0]).length / sung.length
+      : 0;
   };
   let choir = pitched.filter(
-    (s) => share(s) >= 0.2 || (s.size === 1 && (s.hint || sings(s.name))),
+    (s) =>
+      share(s) >= 0.2 || s.drums || (s.size === 1 && (s.hint || sings(s.name))),
   );
-  if (!choir.length) choir = pitched.filter((s) => s.size === 1);
+  if (choir.every((s) => s.drums))
+    choir = pitched.filter((s) => s.drums || s.size === 1);
   if (!choir.length) choir = pitched;
   if (!choir.length) throw Error("没有找到可以唱的声部。");
   const song = {
@@ -457,15 +498,17 @@ function assemble(raw, title) {
       .flatMap((e) => (e.notes || []).map((n) => n.p))
       .sort((a, b) => a - b);
     const middle = pitches[pitches.length >> 1] ?? 60;
-    const clef = /^F/.test(staff.clef)
-      ? "bass"
-      : /8vb/.test(staff.clef)
-        ? "treble8"
-        : middle < 50
-          ? "bass"
-          : middle < 57
-            ? "treble8"
-            : "treble";
+    const clef = staff.drums
+      ? "drums"
+      : /^F/.test(staff.clef)
+        ? "bass"
+        : /8vb/.test(staff.clef)
+          ? "treble8"
+          : middle < 50
+            ? "bass"
+            : middle < 57
+              ? "treble8"
+              : "treble";
     const drop = (clef === "bass" ? 25 : 37) - (clef === "treble8" ? 7 : 0);
     clefs.push(clef);
     names.push([
@@ -480,7 +523,9 @@ function assemble(raw, title) {
           let extra = near(e.n, e.d) && !e.tup ? [] : [e.n, ...(e.tup || [])];
           if (!e.notes)
             return [tidy(start), tidy(e.d), 0, 0, "", 0, "", 23, ...extra];
-          const [note, ...chord] = e.notes.toSorted((a, b) => b.p - a.p);
+          const [note, ...chord] = e.notes.toSorted((a, b) =>
+            staff.drums ? b.line - a.line : b.p - a.p,
+          );
           if (chord.length)
             extra = [
               e.n,
@@ -494,7 +539,14 @@ function assemble(raw, title) {
             if (!twin || twin.d < e.d)
               sounds.set(key, { start, d: e.d, note: n, id: e.v + "-" + n.p });
           }
-          const word = e.word || "";
+          const [word, second, above] = underlay(e);
+          if (second)
+            extra = [
+              e.n,
+              ...(e.tup || [0, 0]),
+              chord.map((n) => [n.line - drop, n.acc]),
+              [second, above],
+            ];
           return [
             tidy(start),
             tidy(e.d),
@@ -503,8 +555,10 @@ function assemble(raw, title) {
             word,
             Number(note.out) + 2 * note.into + (e.slur || 0),
             note.acc,
-            Math.max(18, Math.round(wordWidth(word))) +
-              (e.notes.some((n) => n.acc) ? 6 : 0),
+            Math.max(
+              18,
+              Math.round(Math.max(wordWidth(word), wordWidth(second))),
+            ) + (e.notes.some((n) => n.acc) ? 6 : 0),
             ...extra,
           ];
         }),
@@ -520,7 +574,7 @@ function assemble(raw, title) {
     );
   }
   const sung = song.parts.length;
-  for (const staff of pitched.filter((s) => !choir.includes(s)))
+  for (const staff of [...pitched.filter((s) => !choir.includes(s)), ...kits])
     song.events.push(
       join(
         staff.bars.flatMap((events, m) =>
@@ -558,6 +612,14 @@ function assemble(raw, title) {
   }
   if (sung !== 4 || clefs.some((c, j) => c !== standardClefs[j]))
     song.clefs = clefs;
+  // Which sound channels play percussion samples instead of piano.
+  const order = [
+    ...choir,
+    ...pitched.filter((s) => !choir.includes(s)),
+    ...kits,
+  ];
+  const drums = order.flatMap((s, j) => (s.drums ? [j] : []));
+  if (drums.length) song.drums = drums;
   if (bars.some((b) => b.len !== 16)) song.starts = starts;
   if (bars.some((b) => b.meter[0] !== 4 || b.meter[1] !== 4))
     song.meters = bars.map((b) => b.meter);
