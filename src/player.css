@@ -368,10 +368,22 @@
   opacity: 0.85;
 }
 #ch-phone .jump .back {
-  background: var(--soft);
-  padding: 0 9px;
+  position: relative;
+  isolation: isolate;
+  min-height: 44px;
+  background: transparent;
+  padding: 0 15px;
   font-size: 12px;
   color: var(--mark);
+}
+#ch-phone .jump .back::before {
+  content: "";
+  position: absolute;
+  inset: 6px 0;
+  z-index: -1;
+  border-radius: 999px;
+  background: var(--soft);
+  pointer-events: none;
 }
 #ch-phone .notes {
   aspect-ratio: 350/121;
@@ -826,6 +838,13 @@ body {
   justify-content: center;
   font-weight: 600;
 }
+#ch-phone .choices button[aria-pressed="false"] {
+  background: transparent;
+}
+#ch-phone .choices button[aria-pressed="true"] {
+  background: var(--tone);
+  color: var(--mark);
+}
 #ch-phone .choices button.quiet {
   background: none;
   color: var(--hint);
@@ -840,6 +859,45 @@ body {
   border: 1px solid var(--edge);
   background: var(--paper);
   color: var(--ink);
+}
+#ch-phone .voice-names p {
+  margin: 8px 0 0;
+  font-size: 13px;
+}
+#ch-phone .cover:has(.voice-names) {
+  padding-bottom: var(--voice-keyboard-inset, 0px);
+}
+#ch-phone .cover:has(.voice-names) .sheet {
+  max-height: calc(100% - 12px);
+}
+#ch-phone .voice-names label {
+  display: grid;
+  gap: 6px;
+}
+#ch-phone .voice-names label > span {
+  font-size: 14px;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+#ch-phone .voice-rename-row small {
+  display: block;
+  margin-top: 2px;
+  color: var(--hint);
+  font-size: 12px;
+}
+#ch-phone .voice-name-actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  margin-top: 12px;
+}
+#ch-phone .voice-name-actions button {
+  justify-content: center;
+  text-align: center;
+}
+#ch-phone .voice-name-actions button.primary {
+  background: var(--ink);
+  color: var(--paper);
 }
 #ch-phone .rail {
   height: clamp(24px, var(--rail-height), min(224px, 70%));

@@ -1065,7 +1065,8 @@ function menu(from, title, options, selected, action) {
     };
     q(".choices").append(b);
   });
-  showSheet();
+  if (cover.hidden || closing) showSheet();
+  sheet.scrollTop = 0;
   (q(".choices button[aria-pressed=true]") || q(".choices button")).focus({
     preventScroll: true,
   });
@@ -1074,20 +1075,79 @@ function chooseVoice() {
   menu(q(".part"), uiText("我的声部"), voices, part, (i) => (part = i));
   action(uiText("修改声部名字"), editVoices).classList.add("quiet");
 }
-function editVoices() {
+function editVoices(focusIndex = part) {
+  q(".sheet strong").textContent = uiText("选择要改名的声部");
+  choices.replaceChildren();
+  const items = voices.map((name, index) => {
+    const button = action(name, () => editVoiceName(index));
+    button.classList.add("voice-rename-row");
+    const names = document.createElement("span");
+    names.textContent = name;
+    if (name !== standardNames[index]) {
+      const original = document.createElement("small");
+      original.textContent = standardNames[index];
+      names.append(original);
+    }
+    const arrow = document.createElement("span");
+    arrow.setAttribute("aria-hidden", "true");
+    arrow.textContent = "›";
+    button.replaceChildren(names, arrow);
+    return button;
+  });
+  action(uiText("返回声部列表"), chooseVoice).classList.add("quiet");
+  items[focusIndex]?.focus();
+}
+function fitVoiceEditor() {
+  const viewport = window.visualViewport;
+  if (!viewport || cover.hidden || !q(".voice-names")) return;
+  const visibleBottom = viewport.offsetTop + viewport.height;
+  const hiddenBottom = Math.max(0, cover.getBoundingClientRect().bottom - visibleBottom);
+  cover.style.setProperty("--voice-keyboard-inset", hiddenBottom + "px");
+}
+window.visualViewport?.addEventListener("resize", fitVoiceEditor);
+window.visualViewport?.addEventListener("scroll", fitVoiceEditor);
+function editVoiceName(index) {
   q(".sheet strong").textContent = uiText("修改声部名字");
   choices.replaceChildren();
-  voices.forEach((name, j) => {
-    const input = field(standardNames[j]);
-    input.value = name;
-    input.maxLength = 20;
-    input.oninput = () => renameVoice(j, input.value);
-    input.onkeydown = (e) => {
-      if (e.key === "Enter" && !e.isComposing) input.blur();
-    };
-  });
-  info(uiText("只改这台设备上的显示。清空就会恢复原来的名字。"));
-  action(uiText("完成"), close, true);
+  const form = document.createElement("form");
+  form.className = "voice-names";
+  const field = document.createElement("label");
+  const label = document.createElement("span");
+  label.textContent = standardNames[index];
+  const input = document.createElement("input");
+  input.type = "text";
+  input.autocomplete = "off";
+  input.enterKeyHint = "done";
+  input.placeholder = standardNames[index];
+  input.value = customNames[index] || "";
+  input.maxLength = 20;
+  input.setAttribute("aria-describedby", "voice-name-help");
+  field.append(label, input);
+  const help = document.createElement("p");
+  help.id = "voice-name-help";
+  help.textContent = uiText("留空会使用原名。名称保存在这台设备。");
+  const footer = document.createElement("div");
+  footer.className = "voice-name-actions";
+  const cancel = document.createElement("button");
+  cancel.type = "button";
+  cancel.textContent = uiText("取消");
+  cancel.onclick = () => editVoices(index);
+  const saveButton = document.createElement("button");
+  saveButton.type = "submit";
+  saveButton.className = "primary";
+  saveButton.textContent = uiText("保存名称");
+  form.onsubmit = (event) => {
+    event.preventDefault();
+    renameVoice(index, input.value);
+    editVoices(index);
+  };
+  footer.append(cancel, saveButton);
+  form.append(field, help, footer);
+  choices.append(form);
+  sheet.scrollTop = 0;
+  fitVoiceEditor();
+  input.focus({ preventScroll: true });
+  if (input.value) input.select();
 }
 q(".part").onclick = chooseVoice;
 function drawTempo() {

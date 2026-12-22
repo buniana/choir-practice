@@ -20,11 +20,11 @@ try {
 const voices = standardNames.map((name, j) =>
   typeof customNames[j] === "string" && customNames[j] ? customNames[j] : name,
 );
-function renameVoice(j, text) {
+function renameVoice(index, text) {
   const name = text.trim().slice(0, 20);
-  if (name && name !== standardNames[j]) customNames[j] = name;
-  else delete customNames[j];
-  voices[j] = customNames[j] || standardNames[j];
+  if (name && name !== standardNames[index]) customNames[index] = name;
+  else delete customNames[index];
+  voices[index] = customNames[index] || standardNames[index];
   try {
     if (Object.keys(customNames).length)
       localStorage.setItem(namesKey, JSON.stringify(customNames));

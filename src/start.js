@@ -2,6 +2,23 @@ const root = document.getElementById("ch-phone"),
   q = (s) => root.querySelector(s),
   all = (s) => Array.from(root.querySelectorAll(s));
 const params = new URLSearchParams(location.hash.slice(1));
+const pageParams = new URLSearchParams(location.search);
+const trialId = params.get("id");
+const binderTrial =
+  !standalone &&
+  !project &&
+  pageParams.has("fromBinder") &&
+  (trialId === "demo" || trialId === "warmup-demo");
+function returnToBinder() {
+  const url = new URL("./binders.html", location.href);
+  url.searchParams.set("binder", pageParams.get("fromBinder"));
+  url.searchParams.set("lang", isEnglish ? "en" : "zh");
+  for (const name of ["binderView", "paperPage"]) {
+    if (pageParams.has(name))
+      url.searchParams.set(name === "binderView" ? "view" : name, pageParams.get(name));
+  }
+  location.assign(url);
+}
 const project = params.get("project");
 const localKey = "choir:score";
 let local;
@@ -11,6 +28,7 @@ try {
 const fallback = local?.parts?.length ? local : demo();
 function songId(song) {
   if (song.demo) return "demo";
+  if (song.demoId === "warmup-demo") return song.demoId;
   // Only a version label for matching local files, never an access credential.
   let id = 0;
   for (const c of JSON.stringify([song.events, song.tempo]))
@@ -39,7 +57,7 @@ function openPlayer(song, shared = null) {
     },
     storageKey = "choir:state:" + id;
   q(".name").textContent =
-    song.demo && isEnglish ? "Evening Breeze" : song.title;
+    song.demo && isEnglish ? "Evening Breeze" : song.demoId ? uiText(song.title) : song.title;
   q(".sub").textContent = song.demo
     ? uiText("打开本机乐谱 ﹀")
     : (shared ? uiText("团内乐谱") : uiText("本机乐谱")) + uiText(" · 切换 ﹀");
@@ -71,6 +89,11 @@ function openPlayer(song, shared = null) {
     };
   }
   // INSERT_PLAYER
+  if (binderTrial) {
+    q(".sub").textContent = uiText("返回谱夹");
+    q(".library").setAttribute("aria-label", uiText("返回谱夹"));
+    q(".library").onclick = returnToBinder;
+  }
 }
 async function start() {
   const auth = new URLSearchParams(location.search).get("code");
@@ -97,6 +120,7 @@ async function start() {
       q(".name").textContent = uiText("无法打开团内乐谱");
     }
   }
-  openPlayer(!project && params.get("id") === "demo" ? demo() : fallback);
+  if (!project && trialId === "warmup-demo") return openPlayer(warmupDemo());
+  openPlayer(!project && trialId === "demo" ? demo() : fallback);
 }
 start();

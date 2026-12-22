@@ -153,6 +153,9 @@ function practiceURL(projectId) {
   if (projectId) settings.set("project", projectId);
   else settings.delete("project");
   const url = new URL(location.pathname, location.origin);
+  if (binderTrial)
+    for (const name of ["fromBinder", "binderView", "paperPage"])
+      if (pageParams.has(name)) url.searchParams.set(name, pageParams.get(name));
   if (isEnglish) url.searchParams.set("lang", "en");
   url.hash = settings.toString();
   return url.href;
@@ -196,12 +199,12 @@ function share() {
   info(
     shared
       ? uiText("只有获准的成员才能打开团内谱。")
-      : song.demo
+      : song.demo || song.demoId
         ? uiText("链接打开示例曲目，保留对方的声部。")
         : uiText("链接只带练习设置。对方需要在自己的设备上打开同一份谱。"),
   );
   offerLink(shared?.id);
-  if (db)
+  if (db && !binderTrial)
     cloudPanel({
       db,
       shared,

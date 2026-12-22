@@ -62,5 +62,5 @@ if (portfolio) {
 }
 writeFileSync("dist/index.html", html);
 console.log(url ? "已启用 Supabase" : "本机练习模式");
-for (const file of ["app.webmanifest", "choir.png"])
+for (const file of ["app.webmanifest", "choir.png", "binders.html"])
   copyFileSync("src/" + file, "dist/" + file);

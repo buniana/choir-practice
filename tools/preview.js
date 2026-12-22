@@ -4,6 +4,7 @@ import { readFileSync } from "node:fs";
 const port = Number(process.env.PORT || 4183);
 const routes = new Map([
   ["/index.html", "text/html; charset=utf-8"],
+  ["/binders.html", "text/html; charset=utf-8"],
   ["/app.webmanifest", "application/manifest+json"],
   ["/choir.png", "image/png"],
 ]);

@@ -747,3 +747,19 @@ function demo() {
   }
   return layout(song);
 }
+
+function warmupDemo() {
+  const song = demo();
+  song.title = "清晨练声";
+  song.demo = false;
+  song.demoId = "warmup-demo";
+  song.tempo = [[0, 76, "Andante"]];
+  for (const part of song.parts)
+    for (const bar of part)
+      for (const note of bar) {
+        note[4] = "la";
+        note[7] = 18;
+      }
+  song.lines = [];
+  return layout(song);
+}

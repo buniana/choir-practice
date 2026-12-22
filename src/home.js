@@ -3,6 +3,9 @@ const desk = document.querySelector("#desk"),
 let activeFile;
 function showDesk() {
   desk.hidden = false;
+  const binderLink = find(".binder-trial");
+  binderLink.hidden = standalone;
+  if (isEnglish) binderLink.href = "./binders.html?lang=en";
   for (const question of desk.querySelectorAll(".faq button")) {
     const answer = document.getElementById(
       question.getAttribute("aria-controls"),
