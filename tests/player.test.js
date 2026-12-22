@@ -81,3 +81,21 @@ test("上传首页可直接试听，练习链接跳过上传页", () => {
   assert.ok(q(".live svg"));
   w.close();
 });
+test("首页问答允许快速反向切换、独立展开和收起", () => {
+  const { w, q } = page("");
+  const buttons = w.document.querySelectorAll(".faq button");
+  assert.equal(buttons.length, 2);
+  for (const b of buttons) {
+    const panel = w.document.getElementById(b.getAttribute("aria-controls"));
+    assert.ok(panel.hasAttribute("inert"));
+    b.click();
+    b.click();
+    b.click();
+    assert.equal(b.getAttribute("aria-expanded"), "true");
+    assert.ok(!panel.hasAttribute("inert"));
+  }
+  buttons[0].click();
+  assert.ok(q("#answer-formats").hasAttribute("inert"));
+  assert.ok(!q("#answer-sharing").hasAttribute("inert"));
+  w.close();
+});

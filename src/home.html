@@ -105,18 +105,38 @@
         <path d="M6.5 8V5a3.5 3.5 0 0 1 7 0v3M10 12v2" /></svg
       >先在本机预览，乐谱不会自动上传
     </p>
-    <details>
-      <summary>支持什么样的乐谱？</summary>
-      <p>
-        按女高、女低、男高、男低排列的四行单旋律谱，可另带一到两行钢琴。当前支持
-        4/4 拍，无升降号或两个降号。暂不支持反复记号、连音组和转调。
-      </p>
-    </details>
-    <details>
-      <summary>怎么发给团员？</summary>
-      <p class="sharing">
-        试听时点右上角的分享按钮，复制小节和速度设置。当前站点仅自己可用。开放给团员后，大家还需要在各自的设备上打开同一份乐谱。
-      </p>
-    </details>
+    <div class="faq">
+      <button
+        type="button"
+        aria-expanded="false"
+        aria-controls="answer-formats"
+      >
+        支持什么样的乐谱？<span aria-hidden="true"></span>
+      </button>
+      <div class="answer" id="answer-formats" inert>
+        <div>
+          <p>
+            按女高、女低、男高、男低排列的四行单旋律谱，可另带一到两行钢琴。当前支持
+            4/4 拍，无升降号或两个降号。暂不支持反复记号、连音组和转调。
+          </p>
+        </div>
+      </div>
+    </div>
+    <div class="faq">
+      <button
+        type="button"
+        aria-expanded="false"
+        aria-controls="answer-sharing"
+      >
+        怎么发给团员？<span aria-hidden="true"></span>
+      </button>
+      <div class="answer" id="answer-sharing" inert>
+        <div>
+          <p class="sharing">
+            试听时点右上角的分享按钮，复制小节和速度设置。当前站点仅自己可用。开放给团员后，大家还需要在各自的设备上打开同一份乐谱。
+          </p>
+        </div>
+      </div>
+    </div>
   </section>
 </main>

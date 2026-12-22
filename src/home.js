@@ -3,6 +3,16 @@ const desk = document.querySelector("#desk"),
 let activeFile;
 function showDesk() {
   desk.hidden = false;
+  for (const question of desk.querySelectorAll(".faq button")) {
+    const answer = document.getElementById(
+      question.getAttribute("aria-controls"),
+    );
+    question.onclick = () => {
+      const opening = question.getAttribute("aria-expanded") !== "true";
+      question.setAttribute("aria-expanded", String(opening));
+      answer.toggleAttribute("inert", !opening);
+    };
+  }
   const drop = find(".drop"),
     choose = find(".choose"),
     notice = find(".feedback"),
