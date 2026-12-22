@@ -51,26 +51,160 @@ test("曲目不一致时请用户导入，不能在错误的谱子上套用循�
 const { DOMParser } = new JSDOM("").window;
 const read = new Function(
   "DOMParser",
-  fs.readFileSync("src/import.js", "utf8") + ";return readScore",
+  fs.readFileSync("src/import.js", "utf8") +
+    fs.readFileSync("src/musicxml.js", "utf8") +
+    ";return readScore",
 )(DOMParser);
-test("本机读取单旋律 SATB，拒绝错误节拍和损坏的文件", async () => {
+test("本机读取单旋律 SATB 和其他拍号，拒绝损坏的文件", async () => {
   const staff =
     "<Staff><Measure><voice><Rest><durationType>measure</durationType></Rest></voice></Measure></Staff>";
   const xml = "<museScore><Score>" + staff.repeat(4) + "</Score></museScore>";
   const file = (x) => new File([x], "test.mscx");
   assert.equal((await read(file(xml))).parts.length, 4);
-  await assert.rejects(
-    read(
-      file(
-        xml.replace(
-          "<voice>",
-          "<voice><TimeSig><sigN>3</sigN><sigD>4</sigD></TimeSig>",
-        ),
+  const waltz = await read(
+    file(
+      xml.replace(
+        "<voice>",
+        "<voice><TimeSig><sigN>3</sigN><sigD>4</sigD></TimeSig>",
       ),
     ),
-    /4\/4/,
   );
+  assert.deepEqual(waltz.starts, [0, 12]);
+  assert.deepEqual(waltz.meters, [[3, 4]]);
   await assert.rejects(read(new File(["bad"], "test.mscz")), /压缩/);
+});
+const note = (type, pitch, extra = "") =>
+  `<Chord><durationType>${type}</durationType>${extra}<Note><pitch>${pitch}</pitch><tpc>14</tpc></Note></Chord>`;
+const word = (text, verse = 0) =>
+  `<Lyrics>${verse ? `<no>${verse}</no>` : ""}<text>${text}</text></Lyrics>`;
+const mscx = (...staves) =>
+  new File(
+    [
+      "<museScore><Score>" +
+        staves
+          .map(
+            ([name]) =>
+              `<Part><Staff/><Instrument><longName>${name}</longName></Instrument></Part>`,
+          )
+          .join("") +
+        staves
+          .map(
+            ([, ...bars]) =>
+              "<Staff>" +
+              bars.map((b) => `<Measure>${b}</Measure>`).join("") +
+              "</Staff>",
+          )
+          .join("") +
+        "</Score></museScore>",
+    ],
+    "song.mscx",
+  );
+const voice = (...items) => "<voice>" + items.join("") + "</voice>";
+test("转调、变拍、三连音和任意声部数量保持正确时值", async () => {
+  const song = await read(
+    mscx(
+      [
+        "Solo",
+        voice(
+          "<TimeSig><sigN>2</sigN><sigD>4</sigD></TimeSig>",
+          "<Tuplet><normalNotes>2</normalNotes><actualNotes>3</actualNotes></Tuplet>",
+          note("eighth", 60, word("a")),
+          note("eighth", 62, word("b")),
+          note("eighth", 64, word("c")),
+          "<endTuplet/>",
+          note("quarter", 65, word("d")),
+        ),
+        voice(
+          "<KeySig><concertKey>3</concertKey></KeySig>",
+          "<TimeSig><sigN>6</sigN><sigD>8</sigD></TimeSig>",
+          note("half", 69, "<dots>1</dots>" + word("e")),
+        ),
+      ],
+    ),
+  );
+  assert.deepEqual(song.starts, [0, 8, 20]);
+  assert.deepEqual(song.keys, [0, 3]);
+  assert.deepEqual(
+    song.events[0].map((e) => e[0]),
+    [0, 1.3333, 2.6667, 4, 8],
+  );
+  assert.deepEqual(song.parts[0][0][0].slice(8, 10), [2, 3]);
+  assert.deepEqual(song.lines, [
+    [0, 1],
+    [1, 2],
+  ]);
+  const { window: w } = new JSDOM(html, {
+    url: "https://example.org/#id=x",
+    runScripts: "dangerously",
+    beforeParse(v) {
+      v.TextDecoder = TextDecoder;
+      v.localStorage.setItem("choir:score", JSON.stringify(song));
+    },
+  });
+  const rows = w.document.querySelectorAll(".live svg");
+  assert.equal(rows[0].querySelector('text[y="57"]').textContent, "2");
+  assert.equal(rows[1].querySelector('text[y="57"]').textContent, "6");
+  assert.equal(rows[1].textContent.split("♯").length - 1, 3);
+  assert.equal(w.document.querySelector(".part span").textContent, "Solo");
+  w.close();
+});
+test("一行谱里的两个声部拆开，合并处只发一次声，歌词不丢", async () => {
+  const song = await read(
+    mscx(
+      [
+        "Soprano",
+        voice(note("whole", 72, word("oh"))) +
+          voice(note("half", 67, word("你", 1)), note("half", 65, word("好", 1))),
+        voice(note("whole", 71, word("la"))),
+      ],
+      ["Piano", voice(note("whole", 48)), voice(note("whole", 50))],
+    ),
+  );
+  assert.deepEqual(song.names, [
+    ["女高声部", " 1"],
+    ["女高声部", " 2"],
+  ]);
+  assert.deepEqual(song.events, [
+    [
+      [0, 16, 72],
+      [16, 16, 71],
+    ],
+    [
+      [0, 8, 67],
+      [8, 8, 65],
+      [16, 16, 71, 1],
+    ],
+    [
+      [0, 16, 48],
+      [16, 16, 50],
+    ],
+  ]);
+  assert.deepEqual(
+    song.parts[1].flat().map((e) => e[4]),
+    ["你", "好", "la"],
+  );
+});
+test("读取带公开 DTD 的 MusicXML，反复和装饰音只提示不拒绝", async () => {
+  const xml = `<?xml version="1.0"?><!DOCTYPE score-partwise PUBLIC "-//Recordare//DTD MusicXML 4.0 Partwise//EN" "http://www.musicxml.org/dtds/partwise.dtd">
+<score-partwise><part-list><score-part id="P1"><part-name>Tenor</part-name></score-part></part-list><part id="P1"><measure number="1">
+<attributes><divisions>2</divisions><key><fifths>-1</fifths></key><time><beats>3</beats><beat-type>4</beat-type></time><clef><sign>G</sign><line>2</line><clef-octave-change>-1</clef-octave-change></clef></attributes>
+<direction><sound tempo="96"/></direction>
+<note><grace/><pitch><step>C</step><octave>4</octave></pitch><type>eighth</type></note>
+<note><pitch><step>B</step><alter>-1</alter><octave>3</octave></pitch><duration>3</duration><type>quarter</type><dot/><lyric><syllabic>begin</syllabic><text>A</text></lyric></note>
+<note><rest/><duration>3</duration><type>quarter</type><dot/></note>
+<barline><repeat direction="backward"/></barline></measure></part></score-partwise>`;
+  const song = await read(new File([xml], "x.musicxml"));
+  assert.deepEqual(song.events, [[[0, 6, 58]]]);
+  assert.deepEqual(song.starts, [0, 12]);
+  assert.deepEqual(song.clefs, ["treble8"]);
+  assert.equal(song.key, -1);
+  assert.equal(song.tempo[0][1], 96);
+  assert.equal(song.parts[0][0][0][4], "A-");
+  assert.deepEqual(song.notice, ["反复记号暂时只放一遍", "已略过装饰音"]);
+  await assert.rejects(
+    read(new File(['<!DOCTYPE a [<!ENTITY b "c">]><a/>'], "x.xml")),
+    /外部声明/,
+  );
 });
 test("上传首页可直接试听，练习链接跳过上传页", () => {
   const { w, q } = page("");

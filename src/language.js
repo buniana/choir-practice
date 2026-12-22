@@ -17,12 +17,7 @@ function uiText(text) {
   return isEnglish && Object.hasOwn(english, text) ? english[text] : text;
 }
 function importMessage(error) {
-  const text = error.message;
-  if (!isEnglish) return text;
-  const badBar = text.match(/^第 (\d+) 小节不符合/);
-  return badBar
-    ? "Bar " + badBar[1] + " needs a single melody in 4/4."
-    : uiText(text);
+  return uiText(error.message);
 }
 function switchLanguage() {
   const url = new URL(location.href);

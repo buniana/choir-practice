@@ -88,7 +88,7 @@ function releasePage(g, to) {
 }
 function draw() {
   const line = lineAt(pos),
-    measure = Math.floor(pos / 16) + 1,
+    measure = barAt(pos) + 1,
     pg = shownPage(),
     page = pg * linesPerPage,
     key = part + "-" + page;
@@ -162,7 +162,7 @@ function draw() {
     el.classList.toggle("inRange", on);
     el.classList.toggle("picking", on && !!selection);
   });
-  const ticksToReturn = right * 16 - pos;
+  const ticksToReturn = starts[right] - pos;
   const approaching =
     loop && playing && !selection && ticksToReturn > 0 && ticksToReturn <= 8;
   all(".live [data-return]").forEach((el) => {
@@ -263,8 +263,11 @@ function draw() {
     : issue ||
       (metro && playing
         ? uiText("节拍器已开启 · 第 ") +
-          (1 + Math.floor((pos % 16) / 4)) +
-          uiText(" 拍 / 4")
+          (1 + Math.floor((pos - starts[measure - 1]) / beatOf(measure - 1))) +
+          uiText(" 拍 / ") +
+          Math.ceil(
+            (starts[measure] - starts[measure - 1]) / beatOf(measure - 1),
+          )
         : loop
           ? uiText("点循环图标可退出循环")
           : notice);
@@ -344,6 +347,9 @@ function woodblock(accent) {
   clicks.set(accent, b);
   return b;
 }
+const singers = song.parts.length,
+  // Larger scores share the same headroom as four voices.
+  balance = Math.min(1, 4 / singers);
 let flashTimer,
   pulseTimer,
   channelGains = [];
@@ -357,11 +363,11 @@ function setMix() {
         : mix === 1
           ? part === j
             ? 0.18
-            : j < 4
-              ? 0.038
+            : j < singers
+              ? 0.038 * balance
               : 0.022
-          : j < 4
-            ? 0.086
+          : j < singers
+            ? 0.086 * balance
             : 0.048;
     out.gain.setTargetAtTime(amp, context.currentTime, 0.01);
   });
@@ -438,23 +444,28 @@ function run(nextStart) {
     const due = byTick[pos].slice();
     if (first && pos) {
       song.events.forEach((events, j) =>
-        events.forEach(([s, d, p]) => {
-          if (s < pos && s + d > pos) due.push([j, s + d - pos, p]);
+        events.forEach(([s, d, p, copy]) => {
+          if (s < pos && s + d > pos) due.push([j, s + d - pos, p, copy, 0]);
         }),
       );
     }
     first = false;
-    due.forEach(([j, d, p]) => pianoKey(p));
+    due.forEach(([, , p]) => pianoKey(p));
     const at = Math.max(context.currentTime + 0.006, target);
-    if (pos % 4 === 0) clickAt(at, pos % 16 === 0);
-    due.forEach(([j, d, p]) => strike(j, d, p, at, tick));
+    const inBar = pos - starts[barAt(pos)];
+    if (inBar % beatOf(barAt(pos)) === 0) clickAt(at, inBar === 0);
+    due.forEach(([j, d, p, copy, late]) => {
+      // A note two singers share is written twice but should sound once.
+      if (copy && (mix === 0 || j !== part)) return;
+      strike(j, d, p, at + late * tick, tick);
+    });
     target = at + tick;
     draw();
     timer = setTimeout(
       () => {
         if (serial !== token) return;
-        if (loop && pos + 1 === right * 16) {
-          pos = left * 16;
+        if (loop && pos + 1 === starts[right]) {
+          pos = starts[left];
           if (browsing === currentPage()) browsing = null;
           run(target);
           return;
@@ -482,8 +493,8 @@ function change() {
   save();
 }
 function go(t) {
-  if (loop && (t < left * 16 || t >= right * 16)) loop = false;
-  pos = t;
+  if (loop && (t < starts[left] || t >= starts[right])) loop = false;
+  pos = Math.floor(t + 0.01);
   browsing = null;
   change();
 }
@@ -563,7 +574,7 @@ q(".commitLoop").onclick = () => {
   [left, right] = selection.bounds;
   selection = null;
   browsing = null;
-  pos = left * 16;
+  pos = starts[left];
   loop = true;
   issue = "";
   draw();

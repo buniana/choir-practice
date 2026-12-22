@@ -31,7 +31,7 @@ function showDesk() {
     openPlayer(song);
   }
   find(".example").onclick = () => enter(demo());
-  if (local?.parts?.length === 4) {
+  if (local?.parts?.length) {
     find(".recent").hidden = false;
     find(".recent b").textContent = local.title;
     find(".recent button").onclick = () => enter(local);
@@ -41,8 +41,8 @@ function showDesk() {
     choose.disabled = true;
     notice.textContent = uiText("正在读谱…");
     try {
-      if (!/\.msc[zx]$/i.test(file.name))
-        throw Error(uiText("请选择 .mscz 或 .mscx 格式的乐谱。"));
+      if (!/\.(msc[zx]|musicxml|mxl|xml)$/i.test(file.name))
+        throw Error(uiText("请选择 MuseScore 或 MusicXML 格式的乐谱。"));
       const song = await readScore(file);
       try {
         localStorage.setItem(localKey, JSON.stringify(song));
