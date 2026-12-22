@@ -122,14 +122,18 @@ function create(h){
  if(!main.hidden)binder();
  result(made);
 }
+// One line to paste into a chat. The link goes last so nothing sticks to it.
+const plain=t=>{const d=document.createElement('div');d.innerHTML=t;return d.textContent};
+const message=h=>`【合唱练习】${plain(h.all?s.name:label(h))}${h.from?'，'+h.from+'开始':''}，密码 ${s.code}，点开就能练：https://choir.example/s/${h.id}k7Qm2x`;
 function result(h){
  const n=(h.all?s.songs:h.songs).length;
- show(h.all?'分享谱夹':'分享乐谱',`<div class="foliohead">${cover}<div class="grow"><b>${h.all?s.name:label(h)}</b><small>${n} 首 · 分享中</small></div></div><div class="row"><b>谱夹密码</b><b>${s.code}</b></div><p>${h.from?h.from+'开始。':''}${h.all?'一个链接可读全部曲目。之后放进这个谱夹的曲目也会共享。':'对方只看到'+(n===1?'这一首':'这 '+n+' 首')+'。这个谱夹的链接都用同一个密码。'}</p>${pill('copy','复制链接和密码','solid')}${pill('view','预览团员收到的链接')}<div class="pair">${pill('newcode','换密码')}${pill('off','关闭分享')}</div>`,{
-  copy:()=>{navigator.clipboard?.writeText(`${s.name} · ${label(h)}\n（原型链接）\n密码：${s.code}`).catch(()=>{});say('已复制')},
+ show(h.all?'分享谱夹':'分享乐谱',`<div class="foliohead">${cover}<div class="grow"><b>${h.all?s.name:label(h)}</b><small>${n} 首 · 分享中</small></div></div><div class="row"><b>谱夹密码</b><b>${s.code}</b></div><p>${h.from?h.from+'开始。':''}${h.all?'一个链接可读全部曲目。之后放进这个谱夹的曲目也会共享。':'对方只看到'+(n===1?'这一首':'这 '+n+' 首')+'。这个谱夹的链接都用同一个密码。'}</p><input class="share-link" id="text" readonly aria-label="会复制的文字">${pill('copy','复制链接和密码','solid')}${pill('view','预览团员收到的链接')}<div class="pair">${pill('newcode','换密码')}${pill('off','关闭分享')}</div>`,{
+  copy:()=>{navigator.clipboard?.writeText(message(h)).catch(()=>{});say('已复制')},
   view:()=>member(h),
   newcode:()=>{s.code=String(Math.floor(Math.random()*1e4)).padStart(4,'0');result(h);say('这个谱夹的链接都改用新密码')},
   off:()=>{const b=$('#off');if(!b.dataset.sure){b.dataset.sure=1;b.textContent='再点一次关闭';return}s.shares=s.shares.filter(o=>o!==h);main.hidden?close():binder()}
  });
+ $('#text').value=message(h);
 }
 function practice(i,viewer){
  const song=viewer?viewer.songs[i]:s.songs[i];
