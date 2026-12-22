@@ -97,6 +97,12 @@ body{margin:0;background:light-dark(#f7f7f7,#161617)}
 #songfoliopreview .listrow .listitem{flex:1;min-width:0;border:0}
 #songfoliopreview .more{flex:none;width:44px;margin-right:-10px;color:var(--sub)}
 #songfoliopreview .more svg{stroke-width:3}
+/* Swipe a row left for its action. Bleeds to the screen edge, as on iPhone. */
+#songfoliopreview .swipe{display:flex;margin-inline:-19px;scroll-padding-left:19px;overflow-x:auto;overscroll-behavior-x:contain;scroll-snap-type:x mandatory;scrollbar-width:none}
+#songfoliopreview .swipe::-webkit-scrollbar{display:none}
+#songfoliopreview .swipe .listrow{flex:0 0 calc(100% - 38px);margin-inline:19px;scroll-snap-align:start;user-select:none;-webkit-user-select:none}
+#songfoliopreview .swipe .listitem:active{transform:none}
+#songfoliopreview .swipe-remove{flex:0 0 84px;scroll-snap-align:end;border-radius:0;background:light-dark(#8d342a,#ffa69a);color:var(--paper);font-size:15px;font-weight:600}
 /* Behind an open sheet, so the black copy notice stays clear of it. */
 #songfoliopreview .main[inert] .solid{background:var(--soft);color:var(--sub)}
 #songfoliopreview .tinted{background:var(--mint);color:var(--green)}

@@ -83,7 +83,7 @@ ${last ? `<button type="button" class="resume">${cover}<div class="grow"><small>
 ${list
   .map(
     (entry, i) =>
-      `<div class="listrow"><button type="button" class="listitem" data-score="${i}"><span class="note">${folderIcon("note", 20)}</span><div class="grow"><b>${plain(entry.song.title)}</b><small>${scoreFacts(entry)}</small></div></button><button type="button" class="more" data-more="${i}" aria-haspopup="dialog" aria-label="${uiText("更多操作：")}${plain(entry.song.title)}">${folderIcon("more", 22)}</button></div>`,
+      `<div class="swipe"><div class="listrow"><button type="button" class="listitem" data-score="${i}"><span class="note">${folderIcon("note", 20)}</span><div class="grow"><b>${plain(entry.song.title)}</b><small>${scoreFacts(entry)}</small></div></button><button type="button" class="more" data-more="${i}" aria-haspopup="dialog" aria-label="${uiText("更多操作：")}${plain(entry.song.title)}">${folderIcon("more", 22)}</button></div><button type="button" class="swipe-remove" data-remove="${i}" tabindex="-1" aria-hidden="true">${uiText("移除")}</button></div>`,
   )
   .join("")}</section>
 <small class="folder-status" role="status"></small>`;
@@ -94,7 +94,13 @@ ${list
   };
   if (last) part$(".resume").onclick = () => practise(last);
   for (const button of folder.querySelectorAll("[data-score]"))
-    button.onclick = () => practise(list[button.dataset.score]);
+    button.onclick = () => {
+      // As on iPhone, a tap on an open row closes it.
+      const row = button.closest(".swipe");
+      if (row.dragged) return;
+      if (row.scrollLeft > 8) row.scrollTo({ left: 0, behavior: "smooth" });
+      else practise(list[button.dataset.score]);
+    };
   const picker = part$(".folder-file");
   part$(".round").onclick = () => {
     picker.value = "";
@@ -108,9 +114,55 @@ ${list
     const result = await importFiles(files);
     await showFolder(result.failed);
   };
+  for (const button of folder.querySelectorAll("[data-remove]"))
+    button.onclick = async () => {
+      button.disabled = true;
+      await shelfRemove([list[button.dataset.remove].id]);
+      await showFolder();
+    };
+  watchSwipes();
   for (const button of folder.querySelectorAll("[data-more]"))
     button.onclick = () => scoreMenu(list[button.dataset.more]);
   showFailed(failed);
+}
+// Rows are native side scrollers, so touch and trackpads feel right by
+// themselves; a mouse drags them. The menu offers the same without a gesture.
+function watchSwipes() {
+  const rows = [...folder.querySelectorAll(".swipe")];
+  for (const row of rows) {
+    row.onscroll = () => {
+      if (row.scrollLeft < 8) return;
+      for (const other of rows)
+        if (other !== row && other.scrollLeft)
+          other.scrollTo({ left: 0, behavior: "smooth" });
+    };
+    row.onpointerdown = (down) => {
+      if (down.pointerType !== "mouse" || down.button) return;
+      const start = row.scrollLeft;
+      row.dragged = false;
+      const move = (e) => {
+        if (!row.dragged && Math.abs(e.clientX - down.clientX) < 6) return;
+        row.dragged = true;
+        row.style.scrollSnapType = "none";
+        row.scrollLeft = start + down.clientX - e.clientX;
+      };
+      const up = () => {
+        window.removeEventListener("pointermove", move);
+        window.removeEventListener("pointerup", up);
+        if (!row.dragged) return;
+        row.scrollTo({
+          left: row.scrollLeft > 40 ? row.scrollWidth : 0,
+          behavior: "smooth",
+        });
+        setTimeout(() => {
+          row.dragged = false;
+          row.style.scrollSnapType = "";
+        }, 350);
+      };
+      window.addEventListener("pointermove", move);
+      window.addEventListener("pointerup", up);
+    };
+  }
 }
 function scoreMenu({ id, song }) {
   const sheet = folderSheet(
