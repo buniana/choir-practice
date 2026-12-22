@@ -133,7 +133,9 @@ function score(n) {
     beam = "",
     arcs = "",
     positions = [];
-  const start = a === 0 ? 81 : 63,
+  // Reserve key signature space only when the two flats are actually printed.
+  const meterX = song.key === -2 ? 61 : bass ? 42 : 36,
+    start = meterX + (a === 0 ? 20 : 2),
     unit = 346 - start;
   const weights = measures.map(
     (bar) => bar.reduce((s, e) => s + e[7], 10) + 12,
@@ -344,7 +346,15 @@ function score(n) {
     if (i === 0 && p.bits & 10) {
       let y = p.y + (p.y > 58 ? 6 : -6);
       arcs += path(
-        "M56 " + y + "q6 " + (p.y > 58 ? 5 : -5) + " " + (p.x - 60) + " 0",
+        "M" +
+          (start - 7) +
+          " " +
+          y +
+          "q6 " +
+          (p.y > 58 ? 5 : -5) +
+          " " +
+          (p.x - start + 3) +
+          " 0",
       );
     }
   });
@@ -372,7 +382,11 @@ function score(n) {
       '">♭</text></g>';
   if (!a)
     s +=
-      '<g font-family="Georgia,serif" font-weight="bold" font-size="18" fill="currentColor"><text x="61" y="57">4</text><text x="61" y="73">4</text></g>';
+      '<g font-family="Georgia,serif" font-weight="bold" font-size="18" fill="currentColor"><text x="' +
+      meterX +
+      '" y="57">4</text><text x="' +
+      meterX +
+      '" y="73">4</text></g>';
   const grips = zones
     .map((z) =>
       [true, false]

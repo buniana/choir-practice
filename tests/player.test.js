@@ -135,9 +135,9 @@ test("复制成功时只显示居中提示，连点不追加文字，关闭后�
   await copy.onclick();
   assert.ok(value.includes("#id=demo"));
   assert.equal(q(".choices").textContent, before);
-  assert.equal(q(".copy-toast.visible span").textContent, "已复制");
+  assert.equal(q(".sheet-toast.visible span").textContent, "已复制");
   q(".sheet button").click();
-  assert.equal(q(".copy-toast.visible"), null);
+  assert.equal(q(".sheet-toast.visible"), null);
   w.close();
 });
 test("剪贴板不可用时可手动复制且不误报成功", async () => {
@@ -146,8 +146,99 @@ test("剪贴板不可用时可手动复制且不误报成功", async () => {
   const copy = q(".choices .primary");
   await copy.onclick();
   await copy.onclick();
-  assert.equal(q(".copy-toast.visible"), null);
+  assert.equal(q(".sheet-toast.visible"), null);
   assert.equal(w.document.querySelectorAll(".copy-fallback").length, 1);
   assert.match(q(".copy-fallback").value, /#id=demo/);
   w.close();
+});
+test("拍号按调号占宽定位，无降号时前移，降号保留空间", () => {
+  for (const [key, x] of [
+    [0, 36],
+    [-2, 61],
+  ]) {
+    const { window: w } = new JSDOM(html, {
+      url: "https://example.org/#id=demo",
+      runScripts: "dangerously",
+      beforeParse(w) {
+        w.TextDecoder = TextDecoder;
+      },
+    });
+    const score = new Function(
+      "TextDecoder",
+      fs.readFileSync("src/import.js", "utf8") + ";return demo()",
+    )(TextDecoder);
+    score.key = key;
+    score.demo = false;
+    const { window: view } = new JSDOM(html, {
+      url: "https://example.org/#id=local",
+      runScripts: "dangerously",
+      beforeParse(v) {
+        v.TextDecoder = TextDecoder;
+        v.localStorage.setItem("choir:score", JSON.stringify(score));
+      },
+    });
+    const svg = view.document.querySelector(".live svg");
+    assert.equal(
+      svg.querySelector('text[y="57"]').getAttribute("x"),
+      String(x),
+    );
+    assert.equal(svg.textContent.includes("♭"), key === -2);
+    view.close();
+    w.close();
+  }
+});
+test("两个邮箱入口的空值和错误格式使用同一条顶部提示", async () => {
+  const fragment = fs.readFileSync("src/player.js", "utf8");
+  const notices = fragment.slice(
+    fragment.indexOf("let noticeTimer"),
+    fragment.indexOf("function showSheet"),
+  );
+  for (const owner of [true, false]) {
+    const { w, q } = page();
+    const user = owner ? { id: "owner", email: "owner@example.org" } : null;
+    const db = {
+      auth: { getUser: async () => ({ data: { user } }) },
+      from: () => ({ select: () => ({ eq: async () => ({ data: [] }) }) }),
+    };
+    const make = w.Function(
+      "db",
+      "q",
+      notices +
+        fs
+          .readFileSync("src/cloud.js", "utf8")
+          .slice(
+            fs
+              .readFileSync("src/cloud.js", "utf8")
+              .indexOf("async function cloudPanel"),
+          ) +
+        ";return {cloudPanel,validateEmail}",
+    );
+    const { cloudPanel, validateEmail } = make(db, q);
+    const input = w.document.createElement("input");
+    q(".choices").append(input);
+    input.reportValidity = () => assert.fail("不能触发浏览器默认气泡");
+    let check;
+    await cloudPanel({
+      shared: { owner_id: "owner" },
+      field: () => {
+        input.type = "email";
+        return input;
+      },
+      action: (label, fn) => {
+        if (["发送登录链接", "添加到名单"].includes(label)) check = fn;
+      },
+      info: () => q(".choices"),
+      validateEmail,
+    });
+    await check();
+    assert.equal(q(".sheet-toast.visible span").textContent, "请输入邮箱地址");
+    input.value = "not-an-email";
+    await check();
+    assert.equal(q(".sheet-toast.visible span").textContent, "请检查邮箱格式");
+    input.value = "person@example.org";
+    input.dispatchEvent(new w.Event("input"));
+    assert.ok(validateEmail(input));
+    assert.equal(q(".sheet-toast.visible"), null);
+    w.close();
+  }
 });

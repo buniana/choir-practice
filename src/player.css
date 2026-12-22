@@ -455,7 +455,7 @@
   z-index: 10;
   overscroll-behavior: contain;
 }
-#ch-phone .copy-toast {
+#ch-phone .sheet-toast {
   display: flex;
   align-items: center;
   gap: 6px;
@@ -473,17 +473,17 @@
     opacity 150ms ease,
     transform 210ms var(--ease);
 }
-#ch-phone .copy-toast .icon {
+#ch-phone .sheet-toast .icon {
   width: 17px;
   height: 17px;
   stroke-width: 2.3;
 }
-#ch-phone .copy-toast.visible {
+#ch-phone .sheet-toast.visible {
   opacity: 1;
   transform: translateY(0) scale(1);
 }
 @media (prefers-reduced-motion: reduce) {
-  #ch-phone .copy-toast {
+  #ch-phone .sheet-toast {
     transition: none;
     transform: none;
   }

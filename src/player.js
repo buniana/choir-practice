@@ -864,14 +864,50 @@ const sheet = q(".sheet");
 let modalEnter,
   modalFade,
   closing = false;
-let copyTimer;
-function hideCopyNotice() {
-  clearTimeout(copyTimer);
-  q(".copy-toast").classList.remove("visible");
+let noticeTimer;
+function hideNotice() {
+  clearTimeout(noticeTimer);
+  q(".sheet-toast").classList.remove("visible");
+}
+function showNotice(message, warning = false) {
+  clearTimeout(noticeTimer);
+  const toast = q(".sheet-toast");
+  toast
+    .querySelector("path")
+    .setAttribute(
+      "d",
+      warning
+        ? "M12 8v5m0 3v.1M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0"
+        : "m5 12 5 5 9-10",
+    );
+  toast.querySelector("span").textContent = message;
+  toast.classList.add("visible");
+  noticeTimer = setTimeout(hideNotice, warning ? 2200 : 1600);
+}
+function validateEmail(input) {
+  const empty = !input.value.trim();
+  if (
+    !empty &&
+    input.validity.valid &&
+    input.value.split("@").pop().includes(".")
+  ) {
+    input.removeAttribute("aria-invalid");
+    hideNotice();
+    return true;
+  }
+  input.setAttribute("aria-invalid", "true");
+  input.focus({ preventScroll: true });
+  showNotice(empty ? "请输入邮箱地址" : "请检查邮箱格式", true);
+  input.oninput = () => {
+    input.removeAttribute("aria-invalid");
+    hideNotice();
+    input.oninput = null;
+  };
+  return false;
 }
 function showSheet() {
-  hideCopyNotice();
-  q(".copy-toast span").textContent = "";
+  hideNotice();
+  q(".sheet-toast span").textContent = "";
   if (gesture) abortDrag();
   resetSlide();
   modalEnter?.cancel();
@@ -899,7 +935,7 @@ function showSheet() {
 }
 function close() {
   if (closing || cover.hidden) return;
-  hideCopyNotice();
+  hideNotice();
   closing = true;
   const finish = () => {
     closing = false;

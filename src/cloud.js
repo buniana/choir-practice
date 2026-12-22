@@ -65,6 +65,7 @@ async function cloudPanel({
   action,
   info,
   field,
+  validateEmail,
   practiceURL,
   home,
   share,
@@ -86,7 +87,7 @@ async function cloudPanel({
       email.autocomplete = "email";
       email.required = true;
       const send = action("发送登录链接", async () => {
-        if (!email.reportValidity()) return;
+        if (!validateEmail(email)) return;
         const address = email.value.trim().toLowerCase();
         localStorage.setItem("choir:pending", pending ? location.hash : "");
         checked(await db.auth.signInWithOtp({ email: address }));
@@ -114,7 +115,7 @@ async function cloudPanel({
       const email = field("允许访问的团员邮箱", "email");
       email.required = true;
       action("添加到名单", async () => {
-        if (!email.reportValidity()) return;
+        if (!validateEmail(email)) return;
         checked(
           await db.from("choir_access").insert({
             score_id: shared.id,

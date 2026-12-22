@@ -151,13 +151,10 @@ function offerLink(projectId) {
       try {
         await navigator.clipboard.writeText(link);
         if (closing || cover.hidden || !copy.isConnected) return;
-        clearTimeout(copyTimer);
-        q(".copy-toast span").textContent = "已复制";
-        q(".copy-toast").classList.add("visible");
-        copyTimer = setTimeout(hideCopyNotice, 1600);
+        showNotice("已复制");
       } catch {
         if (closing || cover.hidden || !copy.isConnected) return;
-        hideCopyNotice();
+        hideNotice();
         const f =
           choices.querySelector(".copy-fallback") || field("长按复制链接");
         f.className = "copy-fallback";
@@ -196,6 +193,7 @@ function share() {
       action,
       info,
       field,
+      validateEmail,
       practiceURL,
       home,
       share,
@@ -212,7 +210,17 @@ if (project && !shared) {
       : "此页面尚未连接团内曲库。",
   );
   if (db)
-    cloudPanel({ db, action, info, field, home, root, choices, pending: true });
+    cloudPanel({
+      db,
+      action,
+      info,
+      field,
+      validateEmail,
+      home,
+      root,
+      choices,
+      pending: true,
+    });
   action("回到本机练习", home);
 } else if (params.has("id") && params.get("id") !== id) {
   panelTitle("打开练习链接", q(".library"));
