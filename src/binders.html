@@ -74,7 +74,8 @@ body{margin:0;background:light-dark(#f7f7f7,#161617)}
 #songfoliopreview .nav button[aria-current=true]{font-weight:630;color:var(--green)}
 #songfoliopreview .nav button[aria-current=true] svg{stroke-width:2.3}
 #songfoliopreview .veil{position:fixed;inset:0;background:#0003;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;z-index:5}
-#songfoliopreview .toast{flex:none;margin-bottom:12px;padding:9px 16px;border-radius:999px;background:var(--ink);color:var(--paper);font-weight:600;opacity:0;transform:translateY(6px) scale(.96);transition:opacity .15s,transform .21s cubic-bezier(.22,1,.32,1);pointer-events:none}
+#songfoliopreview .toast{display:flex;align-items:center;gap:6px;flex:none;margin-bottom:12px;padding:9px 16px;border-radius:999px;background:var(--ink);color:var(--paper);font-weight:600;opacity:0;transform:translateY(6px) scale(.96);transition:opacity .15s,transform .21s cubic-bezier(.22,1,.32,1);pointer-events:none}
+#songfoliopreview .toast .folioicon svg{stroke-width:2.3}
 #songfoliopreview .toast.visible{opacity:1;transform:none}
 #songfoliopreview .veil[hidden]{display:none}
 #songfoliopreview .sheet{width:min(100%,520px);max-height:100dvh;overflow-y:auto;background:var(--paper);border-radius:24px 24px 0 0;padding:14px 19px calc(28px + env(safe-area-inset-bottom));animation:folioRise .32s cubic-bezier(.2,.75,.25,1)}
@@ -190,6 +191,7 @@ const iconPaths = {
  'chevron-left':'M15 6l-6 6 6 6',
  'chevron-right':'M9 6l6 6-6 6',
  'plus':'M12 5v14M5 12h14',
+ 'check':'m5 12 5 5 9-10',
  'x':'M6 6l12 12M6 18L18 6',
  'share':'M12 15V3m-4 4 4-4 4 4M6 10H5a2 2 0 0 0-2 2v7a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7a2 2 0 0 0-2-2h-1',
  'music-2':'M9 18V5l10-2v13M9 18a3 3 0 1 1-3-3c2 0 3 1 3 3zm10-2a3 3 0 1 1-3-3c2 0 3 1 3 3z',
@@ -584,7 +586,7 @@ function run(a){
  field.select();
  navigator.clipboard?.writeText(field.value).then(()=>{
  const toast=q('.toast');
- toast.textContent=translate('已复制');
+ toast.innerHTML=ico('check',17)+'<span>'+translate('已复制')+'</span>';
  toast.classList.add('visible');
  clearTimeout(toastTimer);
  toastTimer=setTimeout(()=>toast.classList.remove('visible'),1600);

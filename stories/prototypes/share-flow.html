@@ -42,7 +42,7 @@ const path='M15 6l-6 6 6 6',right='M9 6l6 6-6 6',plus='M12 5v14M5 12h14',up='M12
 const ico=(d,n=20)=>`<span class="folioicon" style="width:${n}px;height:${n}px" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="${d}"/></svg></span>`;
 const fresh=()=>({songs:[],signedIn:false,name:'临时谱夹',code:'2468',shares:[],nextId:1,voiced:false});
 let s=fresh(),toastTimer,loads=0;
-const say=t=>{const b=$('.toast');b.textContent=t;b.classList.add('visible');clearTimeout(toastTimer);toastTimer=setTimeout(()=>b.classList.remove('visible'),1600)};
+const say=t=>{const b=$('.toast');b.innerHTML=ico(tick,17)+`<span>${t}</span>`;b.classList.add('visible');clearTimeout(toastTimer);toastTimer=setTimeout(()=>b.classList.remove('visible'),1600)};
 const close=()=>{veil.hidden=true;$('.toast').classList.remove('visible')};
 const role=(t)=>$('#role').textContent=t;
 const pill=(id,t,c='')=>`<button type="button" class="pill ${c}" id="${id}">${t}</button>`;
