@@ -173,6 +173,11 @@
   "谱夹":"Binders",
   "导入乐谱":"Import score",
   "知道了":"Got it",
-  "只从这台设备移除，你的原文件不受影响":"From this device only. Your original file is not touched",
-  "更多操作：":"More for "
+  "更多操作：":"More for ",
+  "修改名字":"Rename",
+  "删除":"Delete",
+  "乐谱名字":"Score name",
+  "请填写名字。":"Enter a name.",
+  "删除这首谱？":"Delete this score?",
+  "只从这台设备删除，你的原文件不受影响。":"From this device only. Your original file is not touched."
 }

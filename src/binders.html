@@ -98,11 +98,25 @@ body{margin:0;background:light-dark(#f7f7f7,#161617)}
 #songfoliopreview .more{flex:none;width:44px;margin-right:-10px;color:var(--sub)}
 #songfoliopreview .more svg{stroke-width:3}
 /* Swipe a row left for its action. Bleeds to the screen edge, as on iPhone. */
+/* The line stays put while its row moves. */
+#songfoliopreview .swipeline{border-bottom:1px solid var(--line)}
+#songfoliopreview .swipe .listrow{border:0}
 #songfoliopreview .swipe{display:flex;margin-inline:-19px;scroll-padding-left:19px;overflow-x:auto;overscroll-behavior-x:contain;scroll-snap-type:x mandatory;scrollbar-width:none}
 #songfoliopreview .swipe::-webkit-scrollbar{display:none}
 #songfoliopreview .swipe .listrow{flex:0 0 calc(100% - 38px);margin-inline:19px;scroll-snap-align:start;user-select:none;-webkit-user-select:none}
 #songfoliopreview .swipe .listitem:active{transform:none}
 #songfoliopreview .swipe-remove{flex:0 0 84px;scroll-snap-align:end;border-radius:0;background:light-dark(#8d342a,#ffa69a);color:var(--paper);font-size:15px;font-weight:600}
+/* The menu behind the dots on a score. */
+#songfoliopreview .menulayer{position:fixed;inset:0;z-index:6}
+#songfoliopreview .menupop{position:fixed;width:184px;background:var(--paper);border:1px solid var(--line);border-radius:14px;box-shadow:0 3px 12px #0002;overflow:hidden}
+#songfoliopreview .menupop.open{animation:menuOpen .16s cubic-bezier(.22,1,.32,1)}
+#songfoliopreview .menupop button{width:100%;min-height:48px;justify-content:space-between;padding:0 16px;border-radius:0;font-size:15px}
+#songfoliopreview .menupop button:active{transform:none;background:var(--soft)}
+#songfoliopreview .menupop button+button{border-top:1px solid var(--line)}
+#songfoliopreview .menupop button:focus-visible{outline-offset:-3px}
+#songfoliopreview .menupop .trash{color:light-dark(#8d342a,#ffa69a)}
+@media(hover:hover){#songfoliopreview .menupop button:hover{background:var(--soft)}}
+@keyframes menuOpen{from{opacity:0;transform:scale(.94)}}
 /* Behind an open sheet, so the black copy notice stays clear of it. */
 #songfoliopreview .main[inert] .solid{background:var(--soft);color:var(--sub)}
 #songfoliopreview .tinted{background:var(--mint);color:var(--green)}

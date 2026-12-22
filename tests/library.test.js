@@ -41,7 +41,7 @@ async function page(indexedDB, hash = "") {
 }
 const titles = (w) =>
   [...w.document.querySelectorAll("#songfoliopreview .content .listitem b")].map((b) => b.textContent);
-test("导入多首后首页就是谱夹，坏文件单独说明，重新打开后还在，可以移除", async () => {
+test("导入多首后首页就是谱夹，坏文件单独说明，重新打开后还在，可以改名和删除", async () => {
   const db = new IDBFactory();
   // The test double cannot clone a file, so keep only what it can store.
   const put = IDBObjectStore.prototype.put;
@@ -65,10 +65,17 @@ test("导入多首后首页就是谱夹，坏文件单独说明，重新打开�
   assert.equal(again.q("#desk").hidden, true);
   assert.deepEqual(titles(again.w), ["甲", "乙"]);
   again.q("[data-more]").click();
+  again.q(".menupop .rename").click();
+  again.q("#songfoliopreview .binder-form input").value = "<b>新名字</b>";
+  again.q("#songfoliopreview .binder-form button").click();
+  await wait(() => titles(again.w)[0] === "<b>新名字</b>");
+  again.q("[data-more]").click();
+  again.q(".menupop .trash").click();
   again.q("#songfoliopreview .remove").click();
   await wait(() => titles(again.w).length === 1);
   assert.deepEqual(titles(again.w), ["乙"]);
   again.q("[data-more]").click();
+  again.q(".menupop .trash").click();
   again.q("#songfoliopreview .remove").click();
   await wait(() => !again.q("#desk").hidden);
   assert.equal(again.q("#songfoliopreview").hidden, true);

@@ -29,6 +29,8 @@ async function shelfList() {
 async function shelfAdd(song, file) {
   const id = songId(song),
     old = await shelfGet(id);
+  // A name the user chose survives importing the same score again.
+  if (old) song.title = old.song.title;
   const store = scores("readwrite");
   store.put({ id, song, file: file || old?.file || null, added: old?.added || Date.now() });
   await new Promise((resolve, reject) => {
@@ -37,6 +39,14 @@ async function shelfAdd(song, file) {
       reject(Error("浏览器无法保存乐谱，请检查可用空间和存储设置。"));
   });
   return id;
+}
+async function shelfRename(entry, title) {
+  entry.song.title = title;
+  await settle(scores("readwrite").put(entry));
+  if (local && songId(local) === entry.id) {
+    local.title = title;
+    rememberLast(local);
+  }
 }
 async function shelfRemove(ids) {
   const store = scores("readwrite");

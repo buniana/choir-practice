@@ -7,6 +7,8 @@ const folderIcons = {
   next: "M9 6l6 6-6 6",
   plus: "M12 5v14M5 12h14",
   close: "M6 6l12 12M6 18L18 6",
+  rename: "M4 20h4L19 9l-4-4L4 16zM13 7l4 4",
+  trash: "M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13",
   more: "M5 12h.01M12 12h.01M19 12h.01",
   note: "M9 18V5l10-2v13M9 18a3 3 0 1 1-3-3c2 0 3 1 3 3zm10-2a3 3 0 1 1-3-3c2 0 3 1 3 3z",
 };
@@ -83,7 +85,7 @@ ${last ? `<button type="button" class="resume">${cover}<div class="grow"><small>
 ${list
   .map(
     (entry, i) =>
-      `<div class="swipe"><div class="listrow"><button type="button" class="listitem" data-score="${i}"><span class="note">${folderIcon("note", 20)}</span><div class="grow"><b>${plain(entry.song.title)}</b><small>${scoreFacts(entry)}</small></div></button><button type="button" class="more" data-more="${i}" aria-haspopup="dialog" aria-label="${uiText("更多操作：")}${plain(entry.song.title)}">${folderIcon("more", 22)}</button></div><button type="button" class="swipe-remove" data-remove="${i}" tabindex="-1" aria-hidden="true">${uiText("移除")}</button></div>`,
+      `<div class="swipeline"><div class="swipe"><div class="listrow"><button type="button" class="listitem" data-score="${i}"><span class="note">${folderIcon("note", 20)}</span><div class="grow"><b>${plain(entry.song.title)}</b><small>${scoreFacts(entry)}</small></div></button><button type="button" class="more" data-more="${i}" aria-haspopup="menu" aria-label="${uiText("更多操作：")}${plain(entry.song.title)}">${folderIcon("more", 22)}</button></div><button type="button" class="swipe-remove" data-remove="${i}" tabindex="-1" aria-hidden="true">${uiText("删除")}</button></div></div>`,
   )
   .join("")}</section>
 <small class="folder-status" role="status"></small>`;
@@ -122,7 +124,7 @@ ${list
     };
   watchSwipes();
   for (const button of folder.querySelectorAll("[data-more]"))
-    button.onclick = () => scoreMenu(list[button.dataset.more]);
+    button.onclick = () => scoreMenu(list[button.dataset.more], button);
   showFailed(failed);
 }
 // Rows are native side scrollers, so touch and trackpads feel right by
@@ -164,10 +166,76 @@ function watchSwipes() {
     };
   }
 }
-function scoreMenu({ id, song }) {
+// A small menu beside the dots. Opens upwards when there is no room below.
+function scoreMenu(entry, dots) {
+  const layer = document.createElement("div");
+  layer.className = "menulayer";
+  const items = [
+    ["rename", uiText("修改名字"), () => renameScore(entry)],
+    ["trash", uiText("删除"), () => deleteScore(entry)],
+  ];
+  layer.innerHTML = `<div class="menupop" role="menu" aria-label="${plain(entry.song.title)}">${items.map(([icon, label]) => `<button type="button" role="menuitem" tabindex="-1" class="${icon}"><span>${label}</span>${folderIcon(icon, 18)}</button>`).join("")}</div>`;
+  part$(".device").append(layer);
+  const menu = layer.firstChild,
+    buttons = [...menu.children],
+    at = dots.getBoundingClientRect(),
+    up = at.bottom + menu.offsetHeight + 12 > innerHeight;
+  menu.style.top = (up ? at.top - menu.offsetHeight : at.bottom) + "px";
+  menu.style.left = at.right - 10 - menu.offsetWidth + "px";
+  menu.style.transformOrigin = up ? "bottom right" : "top right";
+  menu.classList.add("open");
+  const close = (back = true) => {
+    layer.remove();
+    window.removeEventListener("scroll", close);
+    if (back) dots.focus({ preventScroll: true });
+  };
+  layer.onclick = (e) => {
+    if (e.target === layer) close();
+  };
+  window.addEventListener("scroll", close, { once: true });
+  layer.onkeydown = (e) => {
+    const now = buttons.indexOf(document.activeElement);
+    if (e.key === "Escape" || e.key === "Tab") {
+      e.preventDefault();
+      close();
+    }
+    if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+      e.preventDefault();
+      const step = e.key === "ArrowDown" ? 1 : -1;
+      buttons.at((now + step) % buttons.length).focus();
+    }
+  };
+  buttons.forEach((button, i) => {
+    button.onclick = () => {
+      close(false);
+      items[i][2]();
+    };
+  });
+  buttons[0].focus({ preventScroll: true });
+}
+function renameScore(entry) {
   const sheet = folderSheet(
-    plain(song.title),
-    `<p>${uiText("只从这台设备移除，你的原文件不受影响")}</p><button type="button" class="pill solid remove">${uiText("移除")}</button>`,
+    uiText("修改名字"),
+    `<form class="binder-form"><label><span>${uiText("乐谱名字")}</span><input maxlength="80" autocomplete="off" value="${plain(entry.song.title)}"></label><small role="alert"></small><button class="pill solid">${uiText("保存名称")}</button></form>`,
+  );
+  const input = sheet.querySelector("input");
+  sheet.querySelector("form").onsubmit = async (e) => {
+    e.preventDefault();
+    const title = input.value.trim();
+    if (!title) {
+      sheet.querySelector("[role=alert]").textContent = uiText("请填写名字。");
+      return;
+    }
+    await shelfRename(entry, title);
+    await showFolder();
+  };
+  input.focus();
+  input.select();
+}
+function deleteScore({ id, song }) {
+  const sheet = folderSheet(
+    uiText("删除这首谱？"),
+    `<p>${plain(song.title)}<br>${uiText("只从这台设备删除，你的原文件不受影响。")}</p><button type="button" class="pill solid remove">${uiText("删除")}</button>`,
   );
   sheet.querySelector(".remove").onclick = async (e) => {
     e.currentTarget.disabled = true;
