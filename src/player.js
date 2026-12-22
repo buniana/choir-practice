@@ -864,7 +864,14 @@ const sheet = q(".sheet");
 let modalEnter,
   modalFade,
   closing = false;
+let copyTimer;
+function hideCopyNotice() {
+  clearTimeout(copyTimer);
+  q(".copy-toast").classList.remove("visible");
+}
 function showSheet() {
+  hideCopyNotice();
+  q(".copy-toast span").textContent = "";
   if (gesture) abortDrag();
   resetSlide();
   modalEnter?.cancel();
@@ -892,6 +899,7 @@ function showSheet() {
 }
 function close() {
   if (closing || cover.hidden) return;
+  hideCopyNotice();
   closing = true;
   const finish = () => {
     closing = false;

@@ -118,3 +118,36 @@ test("主屏幕启动进入首页，调速操作占满实际按钮高度", () =>
   assert.equal(q(".cover").hidden, true);
   w.close();
 });
+test("复制成功时只显示居中提示，连点不追加文字，关闭后清除", async () => {
+  const { w, q } = page();
+  let value = "";
+  Object.defineProperty(w.navigator, "clipboard", {
+    value: {
+      writeText: async (t) => {
+        value = t;
+      },
+    },
+  });
+  q(".share").click();
+  const copy = q(".choices .primary"),
+    before = q(".choices").textContent;
+  await copy.onclick();
+  await copy.onclick();
+  assert.ok(value.includes("#id=demo"));
+  assert.equal(q(".choices").textContent, before);
+  assert.equal(q(".copy-toast.visible span").textContent, "已复制");
+  q(".sheet button").click();
+  assert.equal(q(".copy-toast.visible"), null);
+  w.close();
+});
+test("剪贴板不可用时可手动复制且不误报成功", async () => {
+  const { w, q } = page();
+  q(".share").click();
+  const copy = q(".choices .primary");
+  await copy.onclick();
+  await copy.onclick();
+  assert.equal(q(".copy-toast.visible"), null);
+  assert.equal(w.document.querySelectorAll(".copy-fallback").length, 1);
+  assert.match(q(".copy-fallback").value, /#id=demo/);
+  w.close();
+});

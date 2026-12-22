@@ -448,10 +448,45 @@
   position: absolute;
   inset: 0;
   display: flex;
-  align-items: end;
+  flex-direction: column;
+  justify-content: flex-end;
+  align-items: center;
   background: #0003;
   z-index: 10;
   overscroll-behavior: contain;
+}
+#ch-phone .copy-toast {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  pointer-events: none;
+  background: var(--ink);
+  color: var(--paper);
+  border-radius: 99px;
+  padding: 9px 16px;
+  font-weight: 550;
+  margin-bottom: 12px;
+  flex: none;
+  opacity: 0;
+  transform: translateY(6px) scale(0.96);
+  transition:
+    opacity 150ms ease,
+    transform 210ms var(--ease);
+}
+#ch-phone .copy-toast .icon {
+  width: 17px;
+  height: 17px;
+  stroke-width: 2.3;
+}
+#ch-phone .copy-toast.visible {
+  opacity: 1;
+  transform: translateY(0) scale(1);
+}
+@media (prefers-reduced-motion: reduce) {
+  #ch-phone .copy-toast {
+    transition: none;
+    transform: none;
+  }
 }
 #ch-phone .player {
   display: flex;
@@ -768,7 +803,7 @@ body {
   font-weight: 500;
 }
 #ch-phone .sheet {
-  max-height: 92%;
+  max-height: calc(100% - 58px - env(safe-area-inset-top, 0px));
   overflow-y: auto;
   overscroll-behavior: contain;
 }

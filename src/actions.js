@@ -145,14 +145,23 @@ function practiceURL(projectId) {
 }
 function offerLink(projectId) {
   const link = practiceURL(projectId);
-  action(
+  const copy = action(
     "复制练习链接",
     async () => {
       try {
         await navigator.clipboard.writeText(link);
-        info("已复制。");
+        if (closing || cover.hidden || !copy.isConnected) return;
+        clearTimeout(copyTimer);
+        q(".copy-toast span").textContent = "已复制";
+        q(".copy-toast").classList.add("visible");
+        copyTimer = setTimeout(hideCopyNotice, 1600);
       } catch {
-        const f = field("长按复制链接");
+        if (closing || cover.hidden || !copy.isConnected) return;
+        hideCopyNotice();
+        const f =
+          choices.querySelector(".copy-fallback") || field("长按复制链接");
+        f.className = "copy-fallback";
+        copy.after(f);
         f.readOnly = true;
         f.value = link;
         f.select();
