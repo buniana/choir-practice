@@ -137,7 +137,7 @@ const plain=t=>{const d=document.createElement('div');d.innerHTML=t;return d.tex
 // The passcode rides after #, which browsers never send to the server.
 const link=h=>`https://choir.example/s/${h.id}k7Qm2x`;
 const message=h=>`【合唱练习】${plain(h.all?s.name:label(h))}${h.from?'，'+h.from+'开始':''}，密码 ${s.code}，点开就能练：${link(h)}#${s.code}`;
-const copy=h=>{navigator.clipboard?.writeText(message(h)).catch(()=>{});say('已复制，去粘贴给团员吧')};
+const copy=h=>{navigator.clipboard?.writeText(message(h)).catch(()=>{});say('已复制')};
 // Right after sharing there is nothing to manage yet, so that link waits for the next visit.
 function result(h,fresh){
  const n=(h.all?s.songs:h.songs).length;
