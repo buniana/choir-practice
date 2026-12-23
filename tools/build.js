@@ -57,7 +57,7 @@ const html = `<!doctype html>
 <link rel="apple-touch-icon" href="./choir.png"><link rel="manifest" href="./app.webmanifest">
 <meta name="color-scheme" content="light dark"><meta name="referrer" content="no-referrer">
 <title>合唱练习</title><style>${read("player.css") + read("home.css") + binderStyles}</style></head>
-<body>${read("home.html") + read("folder.html") + read("player.html")}<script>${outputFiles[0].text.replace(/<\/script/gi, "<\\/script")}</script></body></html>`;
+<body>${read("home.html") + read("folder.html") + read("player.html")}<script>${outputFiles[0].text.replace(/<\/script/gi, "<\\/script")}</script><script>window.va=window.va||function(){(window.vaq=window.vaq||[]).push(arguments);};</script><script defer src="/_vercel/insights/script.js"></script></body></html>`;
 mkdirSync("dist", { recursive: true });
 if (portfolio) {
   const standalone = html
