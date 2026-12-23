@@ -95,7 +95,10 @@ body{margin:0;background:light-dark(#fff,#1c1c1d)}
 #songfoliopreview .solid{background:var(--ink);color:var(--paper)}
 /* Same as the selected row in the voice sheet of the player. */
 #songfoliopreview .pick{width:100%;justify-content:space-between;padding:0 13px;margin:6px 0;border-radius:24px}
-#songfoliopreview .pick .folioicon{visibility:hidden}
+/* One line each, so the rows keep their shape. */
+#songfoliopreview .pick{gap:10px}
+#songfoliopreview .pick>span:first-child{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#songfoliopreview .pick .folioicon{visibility:hidden;flex:none}
 #songfoliopreview .pick[aria-pressed=true]{background:var(--mint);color:var(--green);font-weight:600}
 #songfoliopreview .pick[aria-pressed=true] .folioicon{visibility:visible}
 #songfoliopreview .sheet .failed{color:light-dark(#8d342a,#ffa69a);overflow-wrap:anywhere}
@@ -144,6 +147,14 @@ body{margin:0;background:light-dark(#fff,#1c1c1d)}
 #songfoliopreview .pin input{position:absolute;inset:0;width:100%;height:100%;opacity:0;font-size:16px;border:0}
 @keyframes caret{50%{opacity:0}}
 /* Passcode page and the row above the cells. */
+#songfoliopreview .problem{color:light-dark(#8d342a,#ffa69a)}
+#songfoliopreview .access{white-space:nowrap}
+#songfoliopreview .pill:disabled{opacity:.35}
+#songfoliopreview .problem:empty{display:none}
+/* Sharing from the practice page: only the sheet, over the score. */
+#songfoliopreview.over{height:0}
+#songfoliopreview.over .device{min-height:0;height:0;z-index:20;overflow:visible}
+#songfoliopreview.over .main{display:none}
 #songfoliopreview .coderow{margin:16px 0 0}
 /* Keeps its place, so nothing moves when it appears. */
 #songfoliopreview .coderow .mode[hidden]{visibility:hidden}

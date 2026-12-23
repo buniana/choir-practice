@@ -1006,27 +1006,6 @@ function showNotice(message, warning = false) {
   toast.classList.add("visible");
   noticeTimer = setTimeout(hideNotice, warning ? 2200 : 1600);
 }
-function validateEmail(input) {
-  const empty = !input.value.trim();
-  if (
-    !empty &&
-    input.validity.valid &&
-    input.value.split("@").pop().includes(".")
-  ) {
-    input.removeAttribute("aria-invalid");
-    hideNotice();
-    return true;
-  }
-  input.setAttribute("aria-invalid", "true");
-  input.focus({ preventScroll: true });
-  showNotice(empty ? uiText("请输入邮箱地址") : uiText("请检查邮箱格式"), true);
-  input.oninput = () => {
-    input.removeAttribute("aria-invalid");
-    hideNotice();
-    input.oninput = null;
-  };
-  return false;
-}
 function showSheet() {
   hideNotice();
   q(".sheet-toast span").textContent = "";

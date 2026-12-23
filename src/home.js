@@ -1,6 +1,5 @@
 const desk = document.querySelector("#desk"),
   find = (s) => desk.querySelector(s);
-let activeFile;
 function showDesk() {
   watchAddress();
   desk.hidden = false;
@@ -70,7 +69,6 @@ function showDesk() {
         if (!standalone)
           throw Error(uiText("无法保存乐谱，请检查浏览器的存储空间。"));
       }
-      activeFile = file;
       enter(song);
     } catch (e) {
       notice.textContent = importMessage(e);

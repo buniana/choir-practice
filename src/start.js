@@ -6,7 +6,6 @@ const pageParams = new URLSearchParams(location.search);
 const trialId = params.get("id");
 const binderTrial =
   !standalone &&
-  !project &&
   pageParams.has("fromBinder") &&
   (trialId === "demo" || trialId === "warmup-demo");
 function returnToBinder() {
@@ -19,7 +18,6 @@ function returnToBinder() {
   }
   location.assign(url);
 }
-const project = params.get("project");
 const localKey = "choir:score";
 let local;
 try {
@@ -38,6 +36,7 @@ function songId(song) {
 // Tablets get the full width: longer lines, more of them, larger controls.
 const roomy = () =>
   !!window.matchMedia?.("(min-width: 700px) and (min-height: 600px)").matches;
+// shared: opened from someone's link, with { single, bar }.
 function openPlayer(song, shared = null) {
   desk.hidden = true;
   root.hidden = false;
@@ -59,7 +58,7 @@ function openPlayer(song, shared = null) {
           lineWidth / Math.min(1.1, page.height / linesPerPage / 121),
         )
       : 350;
-  q(".share").hidden = standalone;
+  q(".share").hidden = standalone || !!shared;
   const id = songId(song),
     frame = frameOf(
       wide ? (song = layout({ ...song, lines: [] }, staffWidth)) : song,
@@ -77,9 +76,11 @@ function openPlayer(song, shared = null) {
     song.demo && isEnglish ? "Evening Breeze" : song.demoId ? uiText(song.title) : song.title;
   q(".sub").textContent = song.demo
     ? uiText("打开本机乐谱 ﹀")
-    : shelf && !shared && !song.demoId
-      ? "‹ " + uiText("返回谱夹")
-      : (shared ? uiText("团内乐谱") : uiText("本机乐谱")) + uiText(" · 切换 ﹀");
+    : shared?.single
+      ? uiText("有人分享给你")
+      : shared || (shelf && !song.demoId)
+        ? "‹ " + uiText("返回谱夹")
+        : uiText("本机乐谱") + uiText(" · 切换 ﹀");
   root.style.setProperty("--rows", linesPerPage);
   while (all(".live .notes").length < linesPerPage)
     q(".live").append(q(".live .notes").cloneNode());
@@ -114,7 +115,10 @@ function openPlayer(song, shared = null) {
     };
     turned = setTimeout(again, 250);
   });
-  if (shelf && !shared && !song.demo && !song.demoId) {
+  if (shared?.single) {
+    q(".library").onclick = null;
+    q(".library").style.cursor = "default";
+  } else if (shared || (shelf && !song.demo && !song.demoId)) {
     q(".library").setAttribute("aria-label", uiText("返回谱夹"));
     q(".library").onclick = () => {
       location.hash = "";
@@ -128,37 +132,21 @@ function openPlayer(song, shared = null) {
 }
 async function start() {
   if (window.indexedDB) await openShelf();
-  const auth = new URLSearchParams(location.search).get("code");
-  if (db && auth) return finishLogin(auth);
-  if (db && params.has("error")) {
-    history.replaceState(null, "", location.pathname);
-    showDesk();
-    find(".feedback").textContent =
-      uiText("登录链接无效或已过期，请重新申请。");
-    return;
+  if (db) {
+    const token = pageParams.get("s");
+    if (/^[0-9a-f]{32}$/.test(token || "")) return openGuest(token);
+    if (pageParams.has("code") || pageParams.has("error") || params.has("error"))
+      return finishLogin(pageParams.get("code"));
+    await findAccount();
   }
-  if (!project && !params.has("id")) return shelf ? showFolder() : showDesk();
-  if (project && db) {
-    try {
-      const {
-        data: { user },
-      } = await db.auth.getUser();
-      if (user) {
-        const score = await fetchProject(project);
-        openPlayer(score.song, score);
-        return;
-      }
-    } catch {
-      q(".name").textContent = uiText("无法打开团内乐谱");
-    }
-  }
-  if (!project && trialId === "warmup-demo") return openPlayer(warmupDemo());
+  if (!params.has("id")) return shelf ? showFolder() : showDesk();
+  if (trialId === "warmup-demo") return openPlayer(warmupDemo());
   const kept =
-    shelf && !project && trialId !== "demo" && (await shelfGet(trialId));
+    shelf && trialId !== "demo" && (await shelfGet(trialId));
   if (kept) {
     rememberLast(kept.song);
     return openPlayer(kept.song);
   }
-  openPlayer(!project && trialId === "demo" ? demo() : fallback);
+  openPlayer(trialId === "demo" ? demo() : fallback);
 }
 start();
