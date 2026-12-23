@@ -17,7 +17,8 @@ const cloud = url
     "," +
     JSON.stringify(key) +
     ",{auth:{flowType:'pkce',detectSessionInUrl:false}});" +
-    read("cloud.js")
+    `const cloudURL=${JSON.stringify(url)},cloudKey=${JSON.stringify(key)};` +
+    read("sharing.js")
   : "const db=null;";
 // The binder page owns its styles; the app borrows all but the page background.
 const binderStyles = read("binders.html")

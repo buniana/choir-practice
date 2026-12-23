@@ -10,12 +10,11 @@ try {
     voiced = true;
   }
 } catch {}
-const begin = Number(params.get("bar")),
+const begin = Number(shared ? shared.bar : params.get("bar")),
   end = Number(params.get("end")),
   speed = Number(params.get("bpm"));
 if (
-  params.get("id") === id &&
-  (!project || shared) &&
+  (shared || params.get("id") === id) &&
   Number.isInteger(begin) &&
   begin >= 1 &&
   begin <= barCount
@@ -105,7 +104,6 @@ function selectFile() {
       if (
         params.has("bar") &&
         params.get("id") !== "demo" &&
-        !project &&
         songId(imported) !== params.get("id")
       )
         throw Error(uiText("这份谱和链接中的版本不一致。请重新选择。"));
@@ -116,7 +114,7 @@ function selectFile() {
       } catch {
         throw Error(uiText("浏览器无法保存乐谱，请检查可用空间和存储设置。"));
       }
-      if (project || !params.has("bar") || params.get("id") === "demo") {
+      if (!params.has("bar") || params.get("id") === "demo") {
         if (standalone) {
           location.hash = "id=" + songId(imported);
           return;
@@ -151,15 +149,13 @@ function library() {
 }
 q(".library").onclick = library;
 const settings = new URLSearchParams();
-function practiceURL(projectId) {
+function practiceURL() {
   settings.set("id", id);
   settings.set("bar", loop ? left + 1 : barAt(pos) + 1);
   if (loop) settings.set("end", right);
   else settings.delete("end");
   if (manual) settings.set("bpm", bpm);
   else settings.delete("bpm");
-  if (projectId) settings.set("project", projectId);
-  else settings.delete("project");
   const url = new URL(location.pathname, location.origin);
   if (binderTrial)
     for (const name of ["fromBinder", "binderView", "paperPage"])
@@ -168,8 +164,8 @@ function practiceURL(projectId) {
   url.hash = settings.toString();
   return url.href;
 }
-function offerLink(projectId) {
-  const link = practiceURL(projectId);
+function offerLink() {
+  const link = practiceURL();
   const copy = action(
     uiText("复制练习链接"),
     async () => {
@@ -196,6 +192,17 @@ function offerLink(projectId) {
     action(uiText("分享给…"), () => navigator.share({ url: link }));
 }
 function share() {
+  // A score of one's own goes out with its file; a link alone is for the samples.
+  if (db && !song.demo && !song.demoId && shelf) {
+    if (playing) {
+      playing = false;
+      change();
+    }
+    root.inert = true;
+    folder.classList.add("over");
+    folder.hidden = false;
+    return shareScore(id, song.title, barAt(pos) + 1);
+  }
   panelTitle(uiText("分享练习"), q(".share"));
   info(
     (loop
@@ -205,51 +212,14 @@ function share() {
       (manual ? bpm + " BPM" : uiText("跟随原谱速度")),
   );
   info(
-    shared
-      ? uiText("只有获准的成员才能打开团内谱。")
-      : song.demo || song.demoId
-        ? uiText("链接打开示例曲目，保留对方的声部。")
-        : uiText("链接只带练习设置。对方需要在自己的设备上打开同一份谱。"),
+    song.demo || song.demoId
+      ? uiText("链接打开示例曲目，保留对方的声部。")
+      : uiText("链接只带练习设置。对方需要在自己的设备上打开同一份谱。"),
   );
-  offerLink(shared?.id);
-  if (db && !binderTrial)
-    cloudPanel({
-      db,
-      shared,
-      song,
-      action,
-      info,
-      field,
-      validateEmail,
-      practiceURL,
-      home,
-      share,
-      root,
-      choices,
-    });
+  offerLink();
 }
 q(".share").onclick = share;
-if (project && !shared) {
-  panelTitle(uiText("团内乐谱"), q(".share"));
-  info(
-    db
-      ? uiText("请用获准的邮箱登录。如果已登录，请团长检查名单。")
-      : uiText("此页面尚未连接团内曲库。"),
-  );
-  if (db)
-    cloudPanel({
-      db,
-      action,
-      info,
-      field,
-      validateEmail,
-      home,
-      root,
-      choices,
-      pending: true,
-    });
-  action(uiText("回到本机练习"), home);
-} else if (params.has("id") && params.get("id") !== id) {
+if (!shared && params.has("id") && params.get("id") !== id) {
   panelTitle(uiText("打开练习链接"), q(".library"));
   info(
     uiText("需要在这台设备上选择相同版本的 MuseScore 乐谱，再跳到指定小节。"),

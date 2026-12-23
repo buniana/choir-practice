@@ -442,62 +442,6 @@ test("拍号按调号占宽定位，无降号时前移，降号保留空间", ()
     w.close();
   }
 });
-test("两个邮箱入口的空值和错误格式使用同一条顶部提示", async () => {
-  const fragment = fs.readFileSync("src/player.js", "utf8");
-  const notices = fragment.slice(
-    fragment.indexOf("let noticeTimer"),
-    fragment.indexOf("function showSheet"),
-  );
-  for (const owner of [true, false]) {
-    const { w, q } = page();
-    const user = owner ? { id: "owner", email: "owner@example.org" } : null;
-    const db = {
-      auth: { getUser: async () => ({ data: { user } }) },
-      from: () => ({ select: () => ({ eq: async () => ({ data: [] }) }) }),
-    };
-    const make = w.Function(
-      "db",
-      "q",
-      "uiText",
-      notices +
-        fs
-          .readFileSync("src/cloud.js", "utf8")
-          .slice(
-            fs
-              .readFileSync("src/cloud.js", "utf8")
-              .indexOf("async function cloudPanel"),
-          ) +
-        ";return {cloudPanel,validateEmail}",
-    );
-    const { cloudPanel, validateEmail } = make(db, q, (s) => s);
-    const input = w.document.createElement("input");
-    q(".choices").append(input);
-    input.reportValidity = () => assert.fail("不能触发浏览器默认气泡");
-    let check;
-    await cloudPanel({
-      shared: { owner_id: "owner" },
-      field: () => {
-        input.type = "email";
-        return input;
-      },
-      action: (label, fn) => {
-        if (["发送登录链接", "添加到名单"].includes(label)) check = fn;
-      },
-      info: () => q(".choices"),
-      validateEmail,
-    });
-    await check();
-    assert.equal(q(".sheet-toast.visible span").textContent, "请输入邮箱地址");
-    input.value = "not-an-email";
-    await check();
-    assert.equal(q(".sheet-toast.visible span").textContent, "请检查邮箱格式");
-    input.value = "person@example.org";
-    input.dispatchEvent(new w.Event("input"));
-    assert.ok(validateEmail(input));
-    assert.equal(q(".sheet-toast.visible"), null);
-    w.close();
-  }
-});
 test("English link opens the portfolio view, translates controls and keeps lyrics intact", async () => {
   const { w, q } = page("?lang=en");
   assert.equal(w.document.documentElement.lang, "en");

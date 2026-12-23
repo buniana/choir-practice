@@ -40,7 +40,7 @@ function show(title,body,on={}){
  veil.hidden=false;main.inert=true;$('#x').onclick=close;
  for(const [id,f] of Object.entries(on))if($('#'+id))$('#'+id).onclick=f;
 }
-const row=(i,t,on)=>`<button type="button" class="pick" aria-pressed="${on}" data-pick="${i}">${t}${ico(tick,18)}</button>`;
+const row=(i,t,on)=>`<button type="button" class="pick" aria-pressed="${on}" data-pick="${i}"><span>${t}</span>${ico(tick,18)}</button>`;
 const flip=(b)=>b.setAttribute('aria-pressed',String(b.getAttribute('aria-pressed')!=='true'));
 const page=(html,on={})=>{close();frame.hidden=true;main.hidden=false;stage.innerHTML=html;scrollTo(0,0);for(const [id,f] of Object.entries(on))if($('#'+id))$('#'+id).onclick=f};
 // The real app runs in the frame. Only its links into sharing are replaced.
