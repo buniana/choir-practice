@@ -236,6 +236,17 @@ body{margin:0;background:light-dark(#fff,#1c1c1d)}
 @media(hover:hover){
  #songfoliopreview .page-corner:hover::after,#songfoliopreview .page-corner:focus-visible::after{height:48px;width:48px}
 }
+/* Tablets: the shelf takes the width; anything to read or fill in stays narrow. */
+@media(min-width:700px){
+ #songfoliopreview .device{width:min(100%,1050px)}
+ #songfoliopreview .content{padding:16px 32px 28px}
+ #songfoliopreview .shelf{grid-template-columns:repeat(auto-fill,minmax(165px,1fr));gap:26px 22px}
+ #songfoliopreview .main .pill{max-width:360px;margin-inline:auto}
+ #songfoliopreview :is(.unlock,.reading-binder){max-width:440px;margin-inline:auto}
+ #songfoliopreview :is(.unlock,.reading-binder) .pill{max-width:none}
+ #songfoliopreview .nav{justify-content:center}
+ #songfoliopreview .nav button{flex:0 1 150px}
+}
 @media(hover:hover){#songfoliopreview button:hover>.book{transform:translateY(-3px) rotate(-1deg)}#songfoliopreview .listitem:hover{color:var(--green)}}
 @keyframes folioRise{from{transform:translateY(30px);opacity:.5}}
 @media(prefers-reduced-motion:reduce){#songfoliopreview *{transition:none!important;animation:none!important}}

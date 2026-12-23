@@ -641,7 +641,7 @@ rows.forEach(
     (r.onclick = (e) => {
       if (preventTap && e.detail) return;
       const box = notationBounds(r),
-        x = ((e.clientX - box.left) * 350) / box.width;
+        x = ((e.clientX - box.left) * staffWidth) / box.width;
       if (selection) {
         const zone = e.detail
           ? r.zones.find((z) => x < z.end) || r.zones.at(-1)
@@ -724,7 +724,7 @@ function hitBar(x, y) {
       return dist(candidate) < dist(best) ? candidate : best;
     });
   const box = notationBounds(r),
-    px = ((x - box.left) * 350) / box.width;
+    px = ((x - box.left) * staffWidth) / box.width;
   const zone = r.zones.find((z) => px <= z.end) || r.zones.at(-1);
   let grip = null;
   if (selection?.bounds) {

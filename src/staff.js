@@ -1,11 +1,12 @@
 // Drawing a line of notation, shared by the practice page and the covers.
-function frameOf(song) {
+function frameOf(song, width = 350) {
   const barCount = song.parts[0].length,
     starts =
       song.starts || Array.from({ length: barCount + 1 }, (_, m) => m * 16),
     meterOf = (m) => song.meters?.[m] || [4, 4];
   return {
     song,
+    width,
     barCount,
     starts,
     meterOf,
@@ -48,7 +49,7 @@ const stem = (up, high, low) =>
     : path("M-5 " + high + "v" + (low + 26 - high), 1.3);
 // One line of a part. The plain version is only the notation, for a cover.
 function drawLine(frame, part, n, plainStaff = false) {
-  const { song, starts, barCount, meterOf, beatOf, clefOf, staffLines } = frame;
+  const { song, width: full, starts, barCount, meterOf, beatOf, clefOf, staffLines } = frame;
   if (!song.lines[n]) return { svg: "", positions: [], zones: [] };
   const [a, b] = song.lines[n],
     bass = clefOf(part) === "bass",
@@ -56,7 +57,7 @@ function drawLine(frame, part, n, plainStaff = false) {
     [beats, beatType] = meterOf(a),
     showMeter = a === 0 || String(meterOf(a - 1)) !== String(meterOf(a)),
     measures = song.parts[part].slice(a, b).map((_, i) => staffLines(part, a + i));
-  let s = '<svg viewBox="0 4 350 121" aria-hidden="true">',
+  let s = '<svg viewBox="0 4 ' + full + ' 121" aria-hidden="true">',
     base = "",
     notes = "",
     beam = "",
@@ -72,12 +73,14 @@ function drawLine(frame, part, n, plainStaff = false) {
     .filter(Boolean);
   const lyricY = !under.length ? 116 : under.some((u) => u[1]) ? 122 : 108;
   const meterX = key ? 36 + keyRoom(key) : bass ? 42 : 36,
-    start = meterX + (showMeter ? (beats > 9 ? 30 : 20) : 2),
-    unit = 346 - start;
+    start = meterX + (showMeter ? (beats > 9 ? 30 : 20) : 2);
   const weights = measures.map(
     (lines) => columns(lines).reduce((s, c) => s + c.w, 10) + 12,
   );
-  const total = weights.reduce((a, b) => a + b, 0);
+  const total = weights.reduce((a, b) => a + b, 0),
+    // On a wide page a short last line ends early instead of stretching across.
+    unit = full > 350 && b === barCount ? Math.min(full - 4 - start, total * 2.6) : full - 4 - start,
+    edge = start + unit;
   let dx = start;
   const zones = [];
   for (let m = 0; m < measures.length; m++) {
@@ -105,7 +108,7 @@ function drawLine(frame, part, n, plainStaff = false) {
         (ml + 1) +
         "</text>";
     base += path("M" + right + " 42v32");
-    if (ml === barCount - 1) base += path("M343 42v32", 3);
+    if (ml === barCount - 1) base += path("M" + (edge - 3) + " 42v32", 3);
     if (song.doubleBars.includes(ml))
       base += path("M" + (right - 3) + " 42v32");
     let room = cells.reduce((s, c) => s + c.w, 0),
@@ -374,7 +377,7 @@ function drawLine(frame, part, n, plainStaff = false) {
         const end = tied
           ? [positions[i + 1]].find((q) => q && near(q.t, p.to))
           : positions.slice(i + 1).find((q) => q.bits & 8);
-        const x2 = end ? end.x - 4 : 346,
+        const x2 = end ? end.x - 4 : edge,
           dir = p.y > 58 ? 1 : -1;
         const y1 = p.y + dir * 6,
           y2 = (end?.y ?? p.y) + dir * 6;
@@ -415,7 +418,9 @@ function drawLine(frame, part, n, plainStaff = false) {
     base +=
       '<path d="M4 ' +
       (42 + k * 8) +
-      'H346" stroke="currentColor" stroke-opacity=".62" stroke-width=".8"/>';
+      "H" +
+      edge +
+      '" stroke="currentColor" stroke-opacity=".62" stroke-width=".8"/>';
   s += base + path("M4 42v32");
   if (drums) s += path("M14 50v16", 4) + path("M21 50v16", 4);
   else if (!bass)

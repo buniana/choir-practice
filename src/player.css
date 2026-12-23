@@ -963,3 +963,86 @@ html:lang(en) #ch-phone .foot {
     gap: 4px;
   }
 }
+/* Tablets. The same parts, with the listening modes beside the title so the
+   score gets the height. */
+@media (min-width: 700px) and (min-height: 600px) {
+  #ch-phone {
+    max-width: none;
+  }
+  #ch-phone .app {
+    padding: max(20px, env(safe-area-inset-top)) 32px
+      max(18px, env(safe-area-inset-bottom));
+  }
+  #ch-phone .player {
+    position: relative;
+  }
+  #ch-phone .player > .line:first-child {
+    height: 52px;
+    margin-bottom: 16px;
+  }
+  #ch-phone .name {
+    font-size: 20px;
+  }
+  #ch-phone .sub {
+    font-size: 13px;
+  }
+  #ch-phone .library {
+    flex: none;
+    width: calc(50% - 162px);
+    margin-right: auto;
+  }
+  #ch-phone .menu {
+    position: absolute;
+    top: 4px;
+    left: calc(50% - 150px);
+    width: 300px;
+    margin: 0;
+  }
+  #ch-phone .score {
+    margin-right: -32px;
+  }
+  #ch-phone .lines {
+    margin-right: 32px;
+  }
+  #ch-phone .controls {
+    grid-template-columns: 1fr 72px 1fr;
+  }
+  #ch-phone .play {
+    width: 72px;
+    height: 72px;
+  }
+  #ch-phone .play svg {
+    width: 32px;
+    height: 32px;
+  }
+  #ch-phone .controls .speed {
+    width: 96px;
+    min-height: 52px;
+    font-size: 17px;
+  }
+  #ch-phone .tools {
+    gap: 16px;
+  }
+  #ch-phone .tools button {
+    width: 52px;
+    height: 52px;
+  }
+  #ch-phone .tools .icon {
+    width: 26px;
+    height: 26px;
+  }
+  #ch-phone .jump span,
+  #ch-phone .jump .location,
+  #ch-phone .foot {
+    font-size: 14px;
+  }
+  /* Held open from the start, so the rows are measured at their final height. */
+  #ch-phone .jump,
+  #ch-phone .foot {
+    min-height: 20px;
+  }
+  #ch-phone .sheet {
+    width: min(100%, 520px);
+    align-self: center;
+  }
+}

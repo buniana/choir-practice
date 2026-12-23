@@ -35,12 +35,36 @@ function songId(song) {
     id = (Math.imul(31, id) + c.charCodeAt(0)) >>> 0;
   return id.toString(36);
 }
+// Tablets get the full width: longer lines, more of them, larger controls.
+const roomy = () =>
+  !!window.matchMedia?.("(min-width: 700px) and (min-height: 600px)").matches;
 function openPlayer(song, shared = null) {
   desk.hidden = true;
   root.hidden = false;
+  const page = q(".score").getBoundingClientRect(),
+    wide = roomy() && page.width > 20,
+    lineWidth = wide ? q(".live").getBoundingClientRect().width : page.width - 20,
+    // On a tablet the notes are about a tenth larger than on a phone.
+    lineHeight = wide ? 121 * 1.1 : (lineWidth * 121) / 350,
+    linesPerPage =
+      page.width > 20
+        ? Math.max(
+            1,
+            Math.min(wide ? 8 : 4, Math.floor(page.height / (lineHeight * 0.91))),
+          )
+        : 4,
+    // The width that fills the line exactly at the height each row gets.
+    staffWidth = wide
+      ? Math.round(
+          lineWidth / Math.min(1.1, page.height / linesPerPage / 121),
+        )
+      : 350;
   q(".share").hidden = standalone;
   const id = songId(song),
-    frame = frameOf(song),
+    frame = frameOf(
+      wide ? (song = layout({ ...song, lines: [] }, staffWidth)) : song,
+      staffWidth,
+    ),
     { barCount, starts, beatOf, staffLines } = frame,
     totalTicks = starts[barCount],
     barAt = (t) => {
@@ -56,26 +80,15 @@ function openPlayer(song, shared = null) {
     : shelf && !shared && !song.demoId
       ? "‹ " + uiText("返回谱夹")
       : (shared ? uiText("团内乐谱") : uiText("本机乐谱")) + uiText(" · 切换 ﹀");
-  const page = q(".score").getBoundingClientRect();
-  const linesPerPage =
-    page.width > 20
-      ? Math.max(
-          1,
-          Math.min(
-            4,
-            Math.floor(
-              page.height / ((((page.width - 20) * 121) / 350) * 0.91),
-            ),
-          ),
-        )
-      : 4;
   root.style.setProperty("--rows", linesPerPage);
+  while (all(".live .notes").length < linesPerPage)
+    q(".live").append(q(".live .notes").cloneNode());
   all(".notes")
     .slice(linesPerPage)
     .forEach((r) => (r.hidden = true));
   function notationBounds(row) {
     const b = row.getBoundingClientRect(),
-      width = Math.min(b.width, (b.height * 350) / 121);
+      width = Math.min(b.width, (b.height * staffWidth) / 121);
     return {
       left: b.left + (b.width - width) / 2,
       top: b.top,
@@ -84,6 +97,22 @@ function openPlayer(song, shared = null) {
     };
   }
   // INSERT_PLAYER
+  // Turning a tablet changes what fits on a line, so lay the score out again at
+  // the same bar, once nothing is playing.
+  let opened = innerWidth,
+    turned;
+  window.addEventListener("resize", () => {
+    clearTimeout(turned);
+    if (innerWidth === opened || !(wide || roomy())) return;
+    const again = () => {
+      if (innerWidth === opened) return;
+      if (playing) return void (turned = setTimeout(again, 500));
+      browsing = null;
+      save();
+      location.reload();
+    };
+    turned = setTimeout(again, 250);
+  });
   if (shelf && !shared && !song.demo && !song.demoId) {
     q(".library").setAttribute("aria-label", uiText("返回谱夹"));
     q(".library").onclick = () => {
