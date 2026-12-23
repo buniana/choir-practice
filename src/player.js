@@ -196,8 +196,9 @@ function draw() {
     q(".editLoop").textContent =
       uiText("循环 ") + describe(left, right) + uiText("  ·  修改");
   if (selection) {
+    // "3–12 小节" reads well, but "3 小节" alone would mean three bars.
     q(".chosen").textContent = bounds
-      ? (isEnglish ? "Bars " : "第 ") + describe(...bounds) + uiText(" 小节")
+      ? (isEnglish ? "Bars " : bounds[1] - bounds[0] > 1 ? "" : "第 ") + describe(...bounds) + uiText(" 小节")
       : loop
         ? uiText("未选择小节")
         : uiText("选择小节");
@@ -626,6 +627,57 @@ q(".loop").onclick = () => {
   } else pickRange();
 };
 q(".editLoop").onclick = pickRange;
+// For a loop many pages long, typing the bars is quicker than dragging.
+q(".typeRange").onclick = () => {
+  if (!selection || gesture?.picking) return;
+  panelTitle(uiText("循环范围"), q(".typeRange"));
+  const form = document.createElement("form");
+  form.className = "voice-names bar-range";
+  form.noValidate = true;
+  form.innerHTML = `<div>${["起始小节", "结束小节"].map((t) => `<label><span>${uiText(t)}</span><input inputmode="numeric" autocomplete="off" maxlength="4"></label>`).join("")}</div><p role="status"></p><button class="primary">${uiText("完成")}</button>`;
+  const [from, to] = form.querySelectorAll("input"),
+    note = form.querySelector("p"),
+    done = form.querySelector(".primary");
+  if (selection.bounds) {
+    from.value = selection.bounds[0] + 1;
+    to.value = selection.bounds[1];
+  }
+  const outside = (field) => field.value && !(field.value >= 1 && field.value <= barCount);
+  const check = () => {
+    for (const field of [from, to]) {
+      field.value = field.value.replace(/\D/g, "");
+      field.setAttribute("aria-invalid", String(!!outside(field)));
+    }
+    const wrong = outside(from) || outside(to);
+    note.classList.toggle("wrong", !!wrong);
+    note.textContent = wrong
+      ? isEnglish
+        ? `Enter bars from 1 to ${barCount}`
+        : `请输入 1 至 ${barCount} 之间的小节号`
+      : isEnglish
+        ? `${barCount} bars in all`
+        : `全曲共 ${barCount} 小节`;
+    done.disabled = wrong || !from.value || !to.value;
+  };
+  form.oninput = check;
+  form.onsubmit = (e) => {
+    e.preventDefault();
+    if (done.disabled) return;
+    // Either order works, as it does when dragging.
+    const [a, b] = [Number(from.value), Number(to.value)].sort((x, y) => x - y);
+    selection.bounds = [a - 1, b];
+    selection.anchor = null;
+    browsing = Math.floor(measureRow[a - 1] / linesPerPage);
+    draw();
+    opener = q(".commitLoop");
+    close();
+  };
+  check();
+  choices.append(form);
+  fitVoiceEditor();
+  from.focus({ preventScroll: true });
+  from.select();
+};
 q(".cancelLoop").onclick = () => {
   if (!selection) return;
   if (gesture?.picking) abortDrag();

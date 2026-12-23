@@ -203,5 +203,11 @@
   "删除乐谱？":"Delete this score?",
   "仅从此设备删除，原文件不受影响。":"From this device only. Your original file is not touched.",
   "在谱夹和练习页中显示":"Shown in the binder and the player",
-  "仅从此设备删除":"From this device only"
+  "仅从此设备删除":"From this device only",
+  "版本管理":"Versions",
+  "查看历史版本，或更新乐谱":"See earlier versions or update",
+  "已更新":"Updated",
+  "循环范围":"Loop range",
+  "起始小节":"First bar",
+  "结束小节":"Last bar"
 }

@@ -3,7 +3,9 @@
     <div class="player">
       <div class="line">
         <button class="library" aria-label="打开本机乐谱或切换曲目">
-          <span class="name">合唱练习</span
+          <svg class="icon backArrow" viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M15 6l-6 6 6 6" /></svg
+          ><span class="name">合唱练习</span
           ><span class="sub">打开本机乐谱 ﹀</span>
         </button>
         <input type="file" class="file" hidden />
@@ -69,7 +71,12 @@
       <div class="loopEditor" hidden>
         <button class="cancelLoop">取消</button>
         <div class="picked">
-          <div class="chosen" aria-live="polite">选择小节</div>
+          <button class="typeRange" aria-haspopup="dialog">
+            <span class="chosen" aria-live="polite">选择小节</span
+            ><svg class="icon" style="width: 16px" viewBox="0 0 24 24">
+              <path d="m6 9 6 6 6-6" />
+            </svg>
+          </button>
           <button class="clearRange" hidden aria-label="清除选择">
             <svg viewBox="0 0 24 24" class="icon">
               <path d="M6 6l12 12M18 6 6 18" />

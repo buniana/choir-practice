@@ -16,7 +16,7 @@ async function database() {
  -- Supabase opens whatever is created later to both roles.
  alter default privileges in schema public grant all on tables to anon,authenticated;
  alter default privileges in schema public grant execute on functions to anon,authenticated;`);
-  for (const name of ["001_choir", "002_sharing"])
+  for (const name of ["001_choir", "002_sharing", "003_versions"])
     await pg.exec(readFileSync(`supabase/migrations/${name}.sql`, "utf8"));
   const users = [crypto.randomUUID(), crypto.randomUUID()];
   for (const id of users) await pg.query("insert into auth.users values($1,$2,now())", [id, id + "@example.org"]);
@@ -170,4 +170,35 @@ test("仅自己可见的乐谱不会出现在整个谱夹里，单独分享它�
   await as("singer");
   assert.deepEqual(await titles(whole), ["b"]);
   await pg.close();
+});
+test("换成新版后链接、名称和可见范围不变，团员看到新文件", async () => {
+  const { pg, as, call, add } = await database();
+  await as(0);
+  await call("save_choir_binder", "冬季音乐会", "2468");
+  await add("a");
+  await add("b", false);
+  await call("rename_choir_score", "a", "归途");
+  const one = await call("share_choir_scores", ["a"]),
+    whole = await call("share_choir_scores", null);
+  const mine = await call("my_choir_binder"),
+    token = (id) => mine.shares.find((s) => s.id === id).token;
+  await as("singer");
+  const before = (await call("open_choir_share", token(one), "2468")).scores[0];
+  assert.equal(before.updated, null);
+  await as(0);
+  const swap = () => call("replace_choir_score", "a", "a2", "归途 新.mscz", 12, 5, btoa("new"));
+  await swap();
+  await swap(); // The answer got lost and it is sent again.
+  await assert.rejects(call("replace_choir_score", "a2", "b", "b.mscz", 1, 1, btoa("x")), /version exists/);
+  await assert.rejects(call("replace_choir_score", "gone", "z", "b.mscz", 1, 1, btoa("x")), /unknown score/);
+  await as("singer");
+  const after = (await call("open_choir_share", token(one), "2468")).scores[0];
+  assert.deepEqual([after.id, after.title, after.bars, after.parts], [before.id, "归途", 12, 5]);
+  assert.ok(after.updated);
+  assert.equal((await call("open_choir_score", token(whole), after.id, "2468")).content, btoa("new"));
+  assert.equal((await call("open_choir_share", token(whole), "2468")).count, 1);
+  await assert.rejects(swap(), /permission denied/);
+  await as(1);
+  await call("save_choir_binder", "别人的", "1111");
+  await assert.rejects(call("replace_choir_score", "a2", "x", "x.mscz", 1, 1, btoa("x")), /unknown score/);
 });

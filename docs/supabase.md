@@ -7,6 +7,7 @@
 - 只有分享的人需要登录。团员凭链接和 4 位密码打开，没有账号，也不能修改。
 - 每个账号一个谱夹、一个密码，可以有多个链接：整个谱夹，或者只含选中的几首。
 - 整个谱夹正在分享时，新导入的乐谱要由分享者确认才给团员看。确认之前不上传。
+- 更新乐谱只替换文件，名称、可见范围、链接和密码不变，并记下更新日期给团员看。历史版本留在分享者的浏览器里，不上传。
 - 删除已分享的乐谱、关闭分享、更改密码都立即生效。团员已经打开的页面不会被收回。
 - 15 分钟内输错 15 个不同的密码，这个谱夹会暂停打开，直到这段时间过去。重复输同一个错误密码只算一次。
 - 密码放在链接的 # 后面，浏览器不会把这部分发给网站。打开后会从地址栏去掉。
@@ -15,7 +16,7 @@
 
 ## 数据库
 
-所有表都禁止直接读写，只能通过 `002_sharing.sql` 里的函数。`001_choir.sql` 是早期按邮箱名单授权单首乐谱的做法，页面已经不用，表还留着。
+所有表都禁止直接读写，只能通过 `002_sharing.sql` 和 `003_versions.sql` 里的函数。`001_choir.sql` 是早期按邮箱名单授权单首乐谱的做法，页面已经不用，表还留着。
 
 `npm test` 用 PGlite 运行真实的迁移脚本检查这些规则。`tests/fake-supabase.js` 用同一份脚本模拟整个服务，可以在浏览器里点完整流程：
 
@@ -25,7 +26,7 @@ node tests/fake-supabase.js 5400
 
 ## 配置现有项目 choir-practice
 
-1. SQL Editor：运行 [002_sharing.sql](../supabase/migrations/002_sharing.sql) 一次。`001_choir.sql` 已经运行过，不要重复。
+1. SQL Editor：运行 [002_sharing.sql](../supabase/migrations/002_sharing.sql) 一次。`001_choir.sql` 已经运行过，不要重复。然后运行 [003_versions.sql](../supabase/migrations/003_versions.sql) 一次。每个文件都只运行一次，按编号顺序，先于合并对应的代码。
 2. Authentication → URL Configuration：Site URL 填正式网址 `https://choir-practice-rouge.vercel.app`，Redirect URLs 加上 `https://choir-practice-rouge.vercel.app/**`。
 3. Vercel → Settings → Environment Variables：添加 `SUPABASE_URL` 和 `SUPABASE_PUBLISHABLE_KEY`（以 `sb_publishable_` 开头），然后重新部署。不要填 secret 或 service_role 密钥。
 

@@ -13,7 +13,7 @@ export const 位置和回到播放处 = {
     player(`<div class="line jump"><span>第 3 / 4 页</span><button class="back">回到第 ${Number(bar)} 小节</button></div>`),
 };
 export const 循环选择 = () =>
-  player(`<div class="player selecting">${f.loopEditor.replace(" hidden", "").replace(" disabled", "").replace("选择小节", "第 12–18 小节")}</div>`);
+  player(`<div class="player selecting">${f.loopEditor.replace(" hidden", "").replace(" disabled", "").replace("选择小节", "12–18 小节")}</div>`);
 export const 弹窗_选声部 = () => playerSheet(f.voiceSheet);
 export const 弹窗_改名列表 = () => playerSheet(f.renameList);
 export const 弹窗_改名输入 = () => playerSheet(f.renameForm);

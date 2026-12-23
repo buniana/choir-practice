@@ -28,9 +28,11 @@ const source = [
   read("language.js"),
   read("import.js"),
   read("musicxml.js"),
+  read("sheets.js"),
   cloud,
   read("staff.js"),
   read("library.js"),
+  read("versions.js"),
   read("folder.js"),
   read("home.js"),
   read("start.js").replace(

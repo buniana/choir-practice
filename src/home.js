@@ -46,10 +46,10 @@ function showDesk() {
     if (!shelf) return preview(files[0]);
     choose.disabled = true;
     notice.textContent = uiText("正在读谱…");
-    const { added, failed } = await importFiles(files);
+    const { added, failed, clashes } = await importFiles(files);
     choose.disabled = false;
     notice.textContent = "";
-    if (added.length) showFolder({ added, failed });
+    if (added.length || clashes.length) showFolder({ added, failed, clashes });
     else
       notice.textContent = failed
         .map(([name, why]) => (failed.length > 1 ? name + "：" : "") + why)
