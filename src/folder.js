@@ -55,8 +55,8 @@ function showImported(entries, failed) {
     single
       ? uiText("已导入")
       : isEnglish
-        ? `${countText(n)} imported`
-        : `已导入 ${n} 首乐谱`,
+        ? `${countText(n)} imported${failed.length ? `, ${failed.length} failed` : ""}`
+        : `已导入 ${n} 首${failed.length ? `，${failed.length} 首失败` : "乐谱"}`,
     single
       ? `<div class="imported"><span class="sheetcover" aria-hidden="true">${coverLines(entry.song)}</span><div class="grow"><b>${plain(entry.song.title)}</b><small>${scoreFacts(entry)}</small></div></div><button type="button" class="pill solid" data-open="0">${uiText("开始练习")}</button><button type="button" class="pill confirm">${uiText("完成")}</button>`
       : `<div class="failedlist" tabindex="0">${entries
