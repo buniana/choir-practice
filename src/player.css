@@ -852,6 +852,26 @@ body {
   color: var(--mark);
   font-weight: 500;
 }
+#ch-phone .sub:empty,
+#ch-phone .library:not(.leadsBack) .backArrow {
+  display: none;
+}
+#ch-phone .library.leadsBack {
+  display: grid;
+  grid-template-columns: 24px minmax(0, 1fr);
+  align-content: center;
+  align-items: center;
+  justify-content: start;
+  column-gap: 2px;
+}
+#ch-phone .backArrow {
+  width: 24px;
+  height: 24px;
+  margin-left: -6px;
+}
+#ch-phone .leadsBack .sub {
+  grid-column: 2;
+}
 #ch-phone .sheet {
   max-height: calc(100% - 58px - env(safe-area-inset-top, 0px));
   overflow-y: auto;

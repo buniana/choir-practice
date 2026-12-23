@@ -36,6 +36,11 @@ function songId(song) {
 // Tablets get the full width: longer lines, more of them, larger controls.
 const roomy = () =>
   !!window.matchMedia?.("(min-width: 700px) and (min-height: 600px)").matches;
+// The title goes back to the binder, and an arrow before it says so.
+function leadsBack() {
+  q(".library").classList.add("leadsBack");
+  q(".library").setAttribute("aria-label", `${uiText("返回谱夹")} · ${q(".name").textContent}`);
+}
 // shared: opened from someone's link, with { single, bar }.
 function openPlayer(song, shared = null) {
   desk.hidden = true;
@@ -79,7 +84,7 @@ function openPlayer(song, shared = null) {
     : shared?.single
       ? uiText("有人分享给你")
       : shared || (shelf && !song.demoId)
-        ? "‹ " + uiText("返回谱夹")
+        ? ""
         : uiText("本机乐谱") + uiText(" · 切换 ﹀");
   root.style.setProperty("--rows", linesPerPage);
   while (all(".live .notes").length < linesPerPage)
@@ -119,14 +124,14 @@ function openPlayer(song, shared = null) {
     q(".library").onclick = null;
     q(".library").style.cursor = "default";
   } else if (shared || (shelf && !song.demo && !song.demoId)) {
-    q(".library").setAttribute("aria-label", uiText("返回谱夹"));
+    leadsBack();
     q(".library").onclick = () => {
       location.hash = "";
     };
   }
   if (binderTrial) {
-    q(".sub").textContent = uiText("返回谱夹");
-    q(".library").setAttribute("aria-label", uiText("返回谱夹"));
+    q(".sub").textContent = "";
+    leadsBack();
     q(".library").onclick = returnToBinder;
   }
 }
@@ -150,7 +155,7 @@ async function start() {
       const song = await readVersion(old);
       song.title = kept.song.title;
       openPlayer(song, {});
-      q(".sub").textContent = `‹ ${uiText("返回谱夹")} · ${dayText(old.saved)}`;
+      q(".sub").textContent = isEnglish ? `Version of ${dayText(old.saved)}` : `${dayText(old.saved)}的版本`;
       return;
     }
     rememberLast(kept.song);
