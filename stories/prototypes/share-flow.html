@@ -14,6 +14,8 @@
 #frame{display:block;width:100%;height:calc(100dvh - 36px);border:0}
 #frame[hidden],#songfoliopreview .main[hidden]{display:none}
 #songfoliopreview .coderow{margin:16px 0 0}
+/* Keeps its place, so nothing moves when it appears. */
+#songfoliopreview .coderow .mode[hidden]{visibility:hidden}
 #songfoliopreview .sheet .plain{font-size:14px;color:var(--sub)}
 #songfoliopreview .mode.wide{width:100%;margin-top:6px}
 #songfoliopreview .unlock h1{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;overflow-wrap:anywhere}
@@ -37,7 +39,7 @@ const cover=`<!-- COVER -->`;
 const samples=[['晚风里的歌','demo'],['清晨练声','warmup-demo'],['冬日钟声','demo']];
 const path='M15 6l-6 6 6 6',right='M9 6l6 6-6 6',plus='M12 5v14M5 12h14',up='M12 15V3m-4 4 4-4 4 4M6 10H5a2 2 0 0 0-2 2v7a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7a2 2 0 0 0-2-2h-1',note='M9 18V5l10-2v13M9 18a3 3 0 1 1-3-3c2 0 3 1 3 3zm10-2a3 3 0 1 1-3-3c2 0 3 1 3 3z',x='M6 6l12 12M6 18L18 6',tick='m5 12 5 5 9-10';
 const ico=(d,n=20)=>`<span class="folioicon" style="width:${n}px;height:${n}px" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="${d}"/></svg></span>`;
-const fresh=()=>({songs:[],signedIn:false,name:'临时谱夹',code:'',shares:[],nextId:1,voiced:false});
+const fresh=()=>({songs:[],signedIn:false,name:'临时谱夹',code:'',draft:'',shares:[],nextId:1,voiced:false});
 let s=fresh(),toastTimer,loads=0;
 const say=t=>{const b=$('.toast');b.innerHTML=ico(tick,17)+`<span>${t}</span>`;b.classList.add('visible');clearTimeout(toastTimer);toastTimer=setTimeout(()=>b.classList.remove('visible'),1600)};
 const close=()=>{veil.hidden=true;main.inert=false;$('.toast').classList.remove('visible')};
@@ -108,30 +110,48 @@ function sign(h){
  show('登录后开启分享','<p>登录后可以在其他设备管理这个谱夹和它的分享链接。团员只需要谱夹密码。</p>'+pill('g','用 Google 继续','solid')+pill('m','用邮箱继续')+'<button type="button" class="mode wide" id="later">暂不分享</button>'+'<small>原型里不会真的登录。</small>',{later:close,g:()=>{s.signedIn=true;create(h)},m:()=>{s.signedIn=true;create(h)}});
 }
 const pinHTML='<div class="pin"><span></span><span></span><span></span><span></span><input inputmode="numeric" autocomplete="off" aria-label="4 位谱夹密码" aria-describedby="err"></div><small id="err" role="alert"></small>';
-// First share: name the binder and choose its passcode. Later it only changes the passcode.
+// First share, step one: only the name. It is kept if the sheet is closed before step two.
+function nameBinder(done){
+ show('分享谱夹',`<form class="binder-form"><label><span>谱夹名称</span><input id="name" maxlength="40" autocomplete="off" enterkeyhint="next" placeholder="例如：冬季音乐会" aria-describedby="err" value="${esc(s.draft)}"></label><small id="err" role="alert"></small><button class="pill solid">下一步</button></form>`);
+ const name=$('#name');
+ name.oninput=()=>{s.draft=name.value;$('#err').textContent=''};
+ sheet.querySelector('form').onsubmit=e=>{e.preventDefault();
+  if(!name.value.trim()){$('#err').textContent='请输入谱夹名称。';name.focus();return}
+  choose(true,done);
+ };
+ name.focus();
+}
+// Step two sets the passcode and rises from the bottom as its own sheet. Later it only changes the passcode.
 function choose(first,done){
- show(first?'分享谱夹':'更改密码',`<form class="binder-form">${first?'<label><span>谱夹名称</span><input id="name" maxlength="40" autocomplete="off" placeholder="例如：冬季音乐会" aria-describedby="nameerr"></label><small id="nameerr" role="alert"></small>':'<p>更改后，之前分享的密码将失效，请重新分享。</p>'}<div class="row coderow"><span>${first?'设置 4 位密码':'新密码'}</span><button type="button" class="mode" id="random">随机生成</button></div>${pinHTML}<button class="pill solid">${first?'复制链接和密码':'更改并复制'}</button></form>`);
+ show(first?'设置密码':'更改密码',`<form class="binder-form"><p>${first?`团员输入密码后即可打开「${esc(s.draft.trim())}」。`:'更改后，之前分享的密码将失效，请重新分享。'}</p><div class="row coderow"><span>${first?'4 位密码':'新密码'}</span><button type="button" class="mode" id="random" hidden>重新生成</button></div>${pinHTML}<button class="pill solid" id="main"></button></form>`);
+ // While the cells are empty the main button fills them. Once there are digits it copies.
+ let made='',madeAt=0;
+ if(first){sheet.style.animation='none';sheet.offsetWidth;sheet.style.animation=''}
  const pass=sheet.querySelector('.pin input'),cells=[...sheet.querySelectorAll('.pin span')];
- const paint=()=>{$('#err').textContent='';cells.forEach((c,i)=>{c.textContent=pass.value[i]||'';c.classList.toggle('next',i===pass.value.length);c.classList.toggle('full',i<pass.value.length)})};
+ const paint=()=>{$('#err').textContent='';cells.forEach((c,i)=>{c.textContent=pass.value[i]||'';c.classList.toggle('next',i===pass.value.length);c.classList.toggle('full',i<pass.value.length)});
+  $('#main').textContent=!pass.value?'随机生成':first?'复制链接和密码':'更改并复制';
+  $('#random').hidden=!made||pass.value!==made};
  keepEnd(pass);
  pass.oninput=()=>{pass.value=pass.value.replace(/\D/g,'').slice(0,4);paint()};
- if(first)$('#name').oninput=()=>$('#nameerr').textContent='';
- $('#random').onclick=()=>{pass.value=String(Math.floor(Math.random()*1e4)).padStart(4,'0');paint()};
+ const random=()=>{made=pass.value=String(Math.floor(Math.random()*1e4)).padStart(4,'0');madeAt=Date.now();paint()};
+ $('#random').onclick=random;
  sheet.querySelector('form').onsubmit=e=>{e.preventDefault();
-  const name=first&&$('#name').value.trim();
-  if(first&&!name){$('#nameerr').textContent='请输入谱夹名称。';$('#name').focus();return}
-  if(pass.value.length<4){$('#err').textContent='请输入 4 位密码。';return}
-  if(first)s.name=esc(name);
+  if(!pass.value)return random();
+  // A double tap on 随机生成 must not copy before the passcode has been seen.
+  if(Date.now()-madeAt<500)return;
+  if(pass.value.length<4){$('#err').textContent='请输入 4 位密码。';pass.focus();return}
+  if(first)s.name=esc(s.draft.trim());
   s.code=pass.value;done();
  };
  paint();
+ pass.focus();
 }
 // The four cells are one field. Keep its caret at the end, so tapping any cell
 // carries on typing and backspace always takes the last digit.
-const keepEnd=i=>{const end=()=>i.setSelectionRange(i.value.length,i.value.length);for(const e of['focus','click','pointerup','keydown'])i.addEventListener(e,end)};
+const keepEnd=i=>{const end=e=>{if(e.type==='keydown'&&i.selectionStart!==i.selectionEnd)return;i.setSelectionRange(i.value.length,i.value.length)};for(const e of['focus','click','pointerup','keydown'])i.addEventListener(e,end)};
 const esc=t=>t.replace(/[&<>"']/g,c=>`&#${c.charCodeAt(0)};`);
 function create(h){
- if(!s.code)return choose(true,()=>create(h));
+ if(!s.code)return nameBinder(()=>create(h));
  const same=s.shares.find(o=>o.all===h.all&&(h.all||o.songs.map(x=>x[0]).join()===h.songs.map(x=>x[0]).join())&&!h.from&&!o.from);
  const made=same||{...h,id:s.nextId++};
  if(!same)s.shares.push(made);
