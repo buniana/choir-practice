@@ -84,6 +84,7 @@ function openPlayer(song, shared = null) {
     };
   }
   // INSERT_PLAYER
+  if (!voiced && cover.hidden) askVoice();
   if (shelf && !shared && !song.demo && !song.demoId) {
     q(".library").setAttribute("aria-label", uiText("返回谱夹"));
     q(".library").onclick = () => {

@@ -2,8 +2,13 @@ root.style.setProperty("--rail-height", Math.min(pages * 12, 210) + "px");
 q(".rail").hidden = pages < 2;
 try {
   restore(JSON.parse(localStorage.getItem(storageKey)));
-  const voice = Number(localStorage.getItem("choir:voice"));
-  if (voices[voice]) part = voice;
+  // The same part in another score is found by its name, never by its position.
+  const known = localStorage.getItem("choir:voice-name"),
+    same = standardNames.indexOf(known);
+  if (!voiced && same >= 0 && same === standardNames.lastIndexOf(known)) {
+    part = same;
+    voiced = true;
+  }
 } catch {}
 const begin = Number(params.get("bar")),
   end = Number(params.get("end")),

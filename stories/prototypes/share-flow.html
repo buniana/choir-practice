@@ -190,6 +190,9 @@ function practice(i,viewer){
  app(`index.html?lang=zh#id=${song[1]}`,d=>{
   d.querySelector('#ch-phone .name').textContent=song[0];
   const sub=d.querySelector('#ch-phone .sub'),lib=d.querySelector('#ch-phone .library'),share=d.querySelector('#ch-phone .share');
+  // The app asks for a part by itself the first time. Only the singer's side shows it here.
+  const asks=!d.querySelector('#ch-phone .cover').hidden;
+  if(asks&&(!viewer||s.voiced))d.querySelector('.choices button').click();
   if(!viewer){
    sub.textContent='‹ 返回谱夹';take(lib,binder);
    take(share,()=>{
@@ -202,7 +205,8 @@ function practice(i,viewer){
    share.hidden=true;
    sub.textContent=one?'有人分享给你':'‹ 返回谱夹';
    take(lib,one?()=>{}:()=>inside(viewer));
-   if(!s.voiced){
+   if(!s.voiced&&asks)d.querySelectorAll('.choices button').forEach(b=>b.addEventListener('click',()=>s.voiced=true));
+   else if(!s.voiced){
     // The player's own voice sheet, with nothing chosen yet.
     d.querySelector('#ch-phone .part').click();
     d.querySelector('#ch-settings-title').textContent='选择你的声部';
