@@ -1,10 +1,6 @@
 [hidden] {
   display: none !important;
 }
-/* Safari tints its bars with this colour, so it matches the page. */
-body:has(:is(#desk, #songfoliopreview):not([hidden])) {
-  background: light-dark(white, #1c1c1d);
-}
 #desk {
   --bg: light-dark(#fff, #1c1c1d);
   --ink: light-dark(#191919, #f5f5f5);
