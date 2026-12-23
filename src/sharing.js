@@ -42,7 +42,7 @@ async function refreshOnce() {
   } catch {
     return;
   }
-  if (before !== JSON.stringify(mine) && part$(".veil").hidden && !folder.hidden) showFolder();
+  if (before !== JSON.stringify(mine) && part$(".veil").hidden && !folder.hidden && !part$(".pickhead")) showFolder();
 }
 const wholeShare = () => mine?.shares.find((s) => s.whole);
 const cloudScore = (id) => mine?.scores.find((s) => s.local_id === id);
@@ -51,7 +51,9 @@ const isShared = (id) =>
   (!!wholeShare() && isListed(id)) || !!mine?.shares.some((s) => s.scores.includes(id));
 const accessText = (id) =>
   !wholeShare()
-    ? ""
+    ? isShared(id)
+      ? ` · <span class="access">${say("已分享", "Shared")}</span>`
+      : ""
     : ` · <span class="access">${isListed(id) ? say("团员可见", "Shared") : say("仅自己可见", "Only you")}</span>`;
 const titleOf = (id) => cloudScore(id)?.title || "";
 const listedCount = () => mine.scores.filter((s) => s.listed).length;
@@ -114,44 +116,88 @@ async function replaceInCloud(entry, next) {
 // What is being shared: { ids, whole, bar }.
 async function startSharing() {
   const list = await shelfList();
-  if (list.length === 1 && !wholeShare()) {
-    const [{ id, song }] = list;
-    return shareSheet(
-      say("分享", "Share"),
-      `<p>${plain(song.title)}</p>${button("one", say("仅分享这首乐谱", "Only this score"), "solid")}${button("all", say("分享整个谱夹", "The whole binder"))}<p>${say("分享整个谱夹后，之后添加的乐谱可以单独设置是否公开。", "With the whole binder, you decide for each score you add later.")}</p>${problem}`,
-      { one: () => signThen({ ids: [id] }), all: () => signThen({ ids: [id], whole: true }) },
-    );
-  }
-  // Scores kept private stay out unless picked again.
-  const shown = (id) => !wholeShare() || isListed(id);
-  const sheet = shareSheet(
-    say("选择要分享的乐谱", "Choose scores to share"),
-    `<div class="failedlist" tabindex="0">${list.map(({ id, song }) => pickRow(id, song.title, shown(id))).join("")}</div><p class="why" role="status"></p>${button("go", "", "solid")}${problem}`,
-    { go: () => (picked().length ? signThen({ ids: picked(), whole: isWhole() }) : undefined) },
+  if (list.length > 1) return pickScores(list);
+  // With one score there is nothing to pick.
+  const [{ id, song }] = list,
+    shares = mine?.shares || [];
+  if (!shares.length) return shareScore(id, song.title);
+  if (shares.length === 1) return showShare(shares[0]);
+  showLinks();
+}
+// Picking happens on the shelf itself, so nobody has to match names to covers.
+function pickScores(list) {
+  const chosen = new Set(),
+    // Scores kept private are only shared when picked one by one.
+    open = list.filter(({ id }) => !wholeShare() || isListed(id)).map(({ id }) => id),
+    has = (ids) => ids.length > 0 && ids.every((id) => chosen.has(id)),
+    isWhole = () => chosen.size === list.length || (chosen.size === open.length && has(open)),
+    links = mine?.shares.length;
+  const content = part$(".content"),
+    top = content.querySelector(".row");
+  top.className = "pickhead";
+  top.innerHTML = `<button type="button" class="every"></button><div><h1 tabindex="-1">${say("选择乐谱", "Choose scores")}</h1><small role="status"></small></div><button type="button" class="stop">${say("取消", "Cancel")}</button>`;
+  const resume = content.querySelector(".resume");
+  if (resume) resume.inert = true;
+  for (const extra of content.querySelectorAll(".mode, .more, .swipe-remove")) extra.remove();
+  content.insertAdjacentHTML(
+    "beforeend",
+    `<div class="pickbar">${problem}${button("go", "", "solid")}${links ? button("links", say("管理分享", "Manage sharing")) : ""}</div>`,
   );
-  const isWhole = () => {
-    const ids = picked();
-    return ids.length === list.length || (!!wholeShare() && ids.length === list.filter((e) => shown(e.id)).length && ids.every(shown));
-  };
+  const every = content.querySelector(".every"),
+    go = content.querySelector("[data-do=go]"),
+    rows = [...content.querySelectorAll("[data-score]")];
   const draw = () => {
-    const n = picked().length;
-    sheet.querySelector(".why").textContent = !n
-      ? say("请至少选择一首。", "Choose at least one.")
-      : isWhole()
-        ? say("对方可以查看整个谱夹。之后添加的乐谱可以单独设置。", "They can open the binder. You decide for each score added later.")
-        : n === 1
-          ? say("对方只能查看这首乐谱。", "They can open only this score.")
-          : say(`对方只能查看所选的 ${n} 首乐谱。`, `They can open only these ${n} scores.`);
-    sheet.querySelector("[data-do=go]").textContent = !n
-      ? say("分享", "Share")
+    const n = chosen.size;
+    rows.forEach((row) => row.setAttribute("aria-pressed", String(chosen.has(list[row.dataset.score].id))));
+    every.textContent = has(open) ? say("取消全选", "Clear all") : say("全选", "All");
+    content.querySelector(".pickhead small").textContent = n
+      ? say(`已选择 ${n} 首`, `${n} chosen`)
+      : say("未选择", "None chosen");
+    go.disabled = !n;
+    go.textContent = !n
+      ? say("请选择乐谱", "Choose scores")
       : isWhole()
         ? say("分享整个谱夹", "Share the binder")
         : n === 1
           ? say("分享这首乐谱", "Share this score")
           : say(`分享 ${n} 首乐谱`, `Share ${n} scores`);
   };
-  for (const row of sheet.querySelectorAll(".pick")) row.onclick = () => (flipPick(row), draw());
+  for (const row of rows) {
+    (row.querySelector(".sheetcover") || row).insertAdjacentHTML("beforeend", `<span class="ring">${folderIcon("tick", 16)}</span>`);
+    row.onclick = () => {
+      const { id } = list[row.dataset.score];
+      if (!chosen.delete(id)) chosen.add(id);
+      draw();
+    };
+  }
+  every.onclick = () => {
+    const all = has(open);
+    chosen.clear();
+    if (!all) for (const id of open) chosen.add(id);
+    draw();
+  };
+  const stop = async () => {
+    await showFolder();
+    part$(".share-all")?.focus({ preventScroll: true });
+  };
+  content.querySelector(".stop").onclick = stop;
+  content.onkeydown = (e) => {
+    if (e.key === "Escape" && content.querySelector(".pickhead")) stop();
+  };
+  const alert = content.querySelector(".pickbar .problem");
+  go.onclick = async () => {
+    alert.textContent = "";
+    go.disabled = true;
+    try {
+      await signThen({ ids: [...chosen], whole: isWhole() });
+    } catch (error) {
+      alert.textContent = friendly(error);
+    }
+    go.disabled = !chosen.size;
+  };
+  if (links) content.querySelector("[data-do=links]").onclick = showLinks;
   draw();
+  content.querySelector("h1").focus({ preventScroll: true });
 }
 async function shareScore(id, title, bar = 0) {
   const from = bar > 1 ? pickRow("bar", say(`从第 ${bar} 小节开始`, `Start at bar ${bar}`), false) : "";
@@ -475,18 +521,15 @@ function manageShare(share) {
   );
 }
 const afterSharing = () => (folder.classList.contains("over") ? closeFolderSheet() : showFolder());
-// On the home page: one button, and the links handed out so far.
-function shareSection() {
-  const shares = mine?.shares || [];
-  return `<button type="button" class="pill solid share-all">${say("分享", "Share")}</button>${
-    shares.length
-      ? `<section class="library-group"><h2>${say("已分享", "Shared")}</h2>${shares.map((s, i) => `<button type="button" class="listitem" data-share="${i}"><span class="note">${folderIcon("link", 20)}</span><div class="grow"><b>${plain(shareLabel(s))}</b><small>${s.whole ? say(`整个谱夹 · ${listedCount()} 首`, `Whole binder · ${countText(listedCount())}`) : say("仅包含所选乐谱", "Only the chosen scores")}</small></div>${folderIcon("next", 18)}</button>`).join("")}</section>`
-      : ""
-  }`;
-}
-function watchShareSection() {
-  part$(".share-all").onclick = startSharing;
-  for (const row of folder.querySelectorAll("[data-share]")) row.onclick = () => showShare(mine.shares[row.dataset.share]);
+// Every link handed out so far. With a single one its own page opens straight away.
+function showLinks() {
+  const { shares } = mine;
+  if (shares.length === 1) return manageShare(shares[0]);
+  const sheet = shareSheet(
+    say("管理分享", "Manage sharing"),
+    `<div class="failedlist" tabindex="0">${shares.map((s, i) => `<button type="button" class="listitem" data-share="${i}"><span class="note">${folderIcon("link", 20)}</span><div class="grow"><b>${plain(shareLabel(s))}</b><small>${s.whole ? say(`整个谱夹 · ${listedCount()} 首`, `Whole binder · ${countText(listedCount())}`) : say("仅包含所选乐谱", "Only the chosen scores")}</small></div>${folderIcon("next", 18)}</button>`).join("")}</div>`,
+  );
+  for (const row of sheet.querySelectorAll("[data-share]")) row.onclick = () => manageShare(shares[row.dataset.share]);
 }
 
 // Who sees a new score ---------------------------------------------------------
