@@ -11,7 +11,6 @@ body{margin:0;background:light-dark(#fff,#1c1c1d)}
 #songfoliopreview .cursor-interaction{cursor:pointer}
 #songfoliopreview .preview-label{color:var(--sub);font-size:12px;margin-bottom:10px}
 #songfoliopreview .preview-label a{color:inherit;text-decoration:none;padding:8px 0;min-height:44px;display:inline-flex;align-items:center}
-#songfoliopreview .share-link{font:inherit;color:var(--ink);font-size:16px;background:var(--paper);border:1px solid var(--line);width:100%;min-height:44px;border-radius:12px;padding:10px 12px}
 #songfoliopreview{display:grid;grid-template-columns:minmax(0,1fr);justify-items:center}
 #songfoliopreview .device{
  --paper:light-dark(#fff,#1c1c1d);--ink:light-dark(#191919,#f5f5f5);--sub:light-dark(#696969,#b7b7b8);--soft:light-dark(#f3f3f3,#313132);--line:light-dark(#e5e5e5,#424243);--green:light-dark(#216852,#98ddc2);--mint:light-dark(#e3ede9,#314a43);
@@ -144,6 +143,17 @@ body{margin:0;background:light-dark(#fff,#1c1c1d)}
 #songfoliopreview .pin.wrong span{border-color:light-dark(#8d342a,#ffa69a)}
 #songfoliopreview .pin input{position:absolute;inset:0;width:100%;height:100%;opacity:0;font-size:16px;border:0}
 @keyframes caret{50%{opacity:0}}
+/* Passcode page and the row above the cells. */
+#songfoliopreview .coderow{margin:16px 0 0}
+/* Keeps its place, so nothing moves when it appears. */
+#songfoliopreview .coderow .mode[hidden]{visibility:hidden}
+#songfoliopreview .unlock h1{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;overflow-wrap:anywhere}
+#songfoliopreview .unlock .book{width:48px;height:62px;margin:16px 0 20px}
+#songfoliopreview .unlock form{margin:24px 0 0}
+#songfoliopreview .unlock .pill{margin-top:20px}
+#songfoliopreview .unlock .ask{text-align:center;margin-top:16px}
+#songfoliopreview .main .plain{font-size:14px;color:var(--sub);line-height:1.65}
+#songfoliopreview .sheet .foliohead{margin-top:8px}
 #songfoliopreview .binder-actions{display:flex;align-items:center;gap:4px}
 #songfoliopreview .binder-share{min-width:44px}
 #songfoliopreview .binder-view{--segment-inset:4px;--segment-height:24px;display:inline-grid;grid-template-columns:repeat(2, minmax(56px,1fr));position:relative;isolation:isolate;border-radius:999px}
@@ -252,6 +262,7 @@ const iconPaths = {
  'history':'M3 12a9 9 0 1 1 3 7M3 12V6m0 6h6m3-5v5l3 2',
  'lock-keyhole':'M5 11h14v10H5zM8 11V7a4 4 0 0 1 8 0v4m-4 4v2',
  'users':'M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2m20 0v-2a4 4 0 0 0-3-4M13 7a4 4 0 1 1-8 0 4 4 0 0 1 8 0m5-4a4 4 0 0 1 0 8',
+ 'eye':'M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12zm10-3a3 3 0 1 0 0 6 3 3 0 0 0 0-6',
  'link':'M10 13l4-4m-6 6-2 2a3 3 0 0 1-4-4l4-4a3 3 0 0 1 4 0m4 0 2-2a3 3 0 0 1 4 4l-4 4a3 3 0 0 1-4 0',
 };
 const ico=(name,n=20)=>'<span class="folioicon" aria-hidden="true" style="width:'+n+'px;height:'+n+'px"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round"><path d="'+iconPaths[name]+'"/></svg></span>';
@@ -277,11 +288,13 @@ const art=[
 function cover(i,mini=false){
  const palette=i%pal.length,p=pal[palette];return '<div aria-hidden="true" class="book '+(mini?'mini':'')+'" style="--cloth:light-dark('+p[0]+','+p[1]+');--letter:light-dark('+p[2]+','+p[2]+')"><svg viewBox="0 0 160 144" preserveAspectRatio="xMidYMid slice">'+art[palette]+'</svg>'+(mini?'':'<em>'+sets[i][1]+'</em>')+'</div>';
 }
-let tab=0,folder=-1,list=false,locked=true,sharing=[false,true,false,true],privateCopy=false,bar=3,last=0,song=evening;
+let tab=0,folder=-1,list=false,locked=true,codes={},privateCopy=false,bar=3,last=0,song=evening;
 const opt={compact:false};
 const winterScores=sets[0][3];
 const exampleBinderCount=sets.length;
 let scoreSourceTab=0;
+// The binder whose passcode page is open, and the one seen as a singer sees it.
+let unlocking=-1,arriving='',visiting=-1;
 let paperPreview=false,paperPage=0,turn=null,swipe=null,skipCornerClick=false;
 let english=false;
 let recent=[{name:song,source:last,bar}];
@@ -329,7 +342,7 @@ function binderTiles(owned){
  if(mine(i)!==owned)return '';
  const caption=s[3].length+' 首'+(owned?'':' · '+s[2])+(gate(i)?' · 待解锁':'');
  if(list)return row('open'+i,title(i),caption,i);
- const icon=gate(i)?ico('lock-keyhole',13):sharing[i]?ico(owned?'link':'users',14):'';
+ const icon=gate(i)?ico('lock-keyhole',13):codes[i]||!owned?ico(owned?'link':'users',14):'';
  return btn('open'+i,cover(i)+'<b>'+title(i)+'</b><small>'+icon+'<span>'+caption+'</span></small>');
  }).join('');
  return '<div'+(list?'':' class="shelf"')+'>'+tiles+'</div>';
@@ -365,22 +378,24 @@ function render(){
  phone.classList.toggle('compact',opt.compact);
  const showsPaper=folder===0&&paperPreview;
  let h='';
- if(folder>=0){
- const f=sets[folder],owned=mine(folder),winter=folder===0;
+ if(unlocking>=0){
+ h=unlockPage(unlocking);
+ }else if(folder>=0){
+ const f=sets[folder],owned=mine(folder)&&visiting!==folder,winter=folder===0;
  const actions=winter
- ?'<div class="binder-actions">'+btn('share',ico('share',18),'binder-share','分享谱夹')
+ ?'<div class="binder-actions">'+(owned?btn('share',ico('share',18),'binder-share','分享谱夹'):'')
  +'<div class="binder-view" role="group" aria-label="'+translate('浏览方式')+'">'
  +btn('paperBack','<span>列表</span>')+btn('paperOpen','<span>纸页</span>')+'</div></div>'
  :owned?btn('share',ico('share',18)+'分享谱夹','mode'):'';
  h='<div class="row">'+backButton('back')+actions+'</div>';
- h+='<div class="foliohead'+(winter?' winter-head':'')+'">'+cover(folder,true)+'<div class="grow"><h1>'+title(folder)+'</h1><small>'+meta(folder)+'</small><small>'+(owned?(sharing[folder]?'分享中 · 需要密码':'仅自己可见'):'已加入 · 只读')+'</small></div></div>';
+ h+='<div class="foliohead'+(winter?' winter-head':'')+'">'+cover(folder,true)+'<div class="grow"><h1>'+title(folder)+'</h1><small>'+(owned||!mine(folder)?meta(folder):f[3].length+' 首')+'</small><small>'+(owned?(codes[folder]?'分享中 · 需要密码':'仅自己可见'):'已加入 · 只读')+'</small></div></div>';
  if(showsPaper){
  h+=paperView();
  }else{
  h+=f[3].map((n,j)=>row('music'+j,n,(j+1)+'  ·  '+(n===evening?'16 小节 · SATB':'SATB'),-1)).join('');
  if(!f[3].length)h+='<small class="library-empty">谱夹里还没有乐谱</small>';
  if(folder>=exampleBinderCount&&availableTracks().some(({name})=>!f[3].includes(name)))h+=pill('binderTracks','添加乐谱',f[3].length?'':'tinted');
- if(owned)h+=pill('share',sharing[folder]?'管理分享链接':'分享整个谱夹','solid');
+ if(owned)h+=codes[folder]?pill('manageShare','管理分享','solid'):pill('share','分享整个谱夹','solid');
  }
  }else{
  const top=['谱夹','全部乐谱','最近练习'][tab];
@@ -399,10 +414,11 @@ function render(){
  if(english)importHome.searchParams.set('lang','en');
  stage.innerHTML='<div class="row preview-label"><a href="'+importHome.href+'">导入首页</a><span>试用谱夹</span></div>'+h;
  stage.classList.toggle('paper-screen',showsPaper);
- q('.nav').hidden=showsPaper;
+ q('.nav').hidden=showsPaper||unlocking>=0;
  q('.nav').innerHTML=['谱夹','全部乐谱','最近练习'].map((name,i)=>btn('tab'+i,ico(['folders','library','history'][i],22)+'<span class="nav-label">'+name+'</span>')).join('');
  Array.from(q('.nav').children).forEach((b,i)=>b.setAttribute('aria-current',String(i===tab)));
  icons();
+ if(unlocking>=0){watchUnlock();return}
  if(folder===0){
  q('[data-go=paperBack]').setAttribute('aria-pressed',String(!showsPaper));
  q('[data-go=paperOpen]').setAttribute('aria-pressed',String(showsPaper));
@@ -567,24 +583,99 @@ function show(t,body){
  sheet.innerHTML='<div class="row"><h2 id="folio-title">'+t+'</h2>'+btn('close',ico('x',22),'close','关闭')+'</div>'+body;
  q('.main').inert=true;veil.hidden=false;icons();
 }
-let preview=1;
-function unlock(i){
- preview=i;
- show('打开共享谱夹','<div class="foliohead">'+cover(i,true)+copy(title(i),sets[i][3].length+' 首 · 只读')+'</div><p>同一台设备只需解锁一次，之后可以直接切歌。</p><div class="pin"><span class="full">2</span><span class="full">4</span><span class="full">6</span><span class="full">8</span></div>'+pill('unlock','用示例密码 2468 打开','solid'));
+// Same steps and wording as the sharing prototype. Nothing is uploaded here.
+const say=(zh,en)=>english?en:zh;
+const cells='<div class="pin"><span></span><span></span><span></span><span></span><input inputmode="numeric" autocomplete="off" aria-label="4 位谱夹密码" aria-describedby="code-error"></div><small id="code-error" role="alert"></small>';
+// The four cells are one field. Its caret stays at the end, so tapping any cell
+// carries on typing and backspace takes the last digit.
+function watchCells(box,changed){
+ const input=box.querySelector('.pin input'),spans=[...box.querySelectorAll('.pin span')];
+ const paint=()=>{spans.forEach((c,i)=>{c.textContent=input.value[i]||'';c.classList.toggle('next',i===input.value.length);c.classList.toggle('full',i<input.value.length)});changed(input)};
+ const end=e=>{if(e.type==='keydown'&&input.selectionStart!==input.selectionEnd)return;input.setSelectionRange(input.value.length,input.value.length)};
+ for(const e of ['focus','click','pointerup','keydown'])input.addEventListener(e,end);
+ input.oninput=()=>{input.value=input.value.replace(/\D/g,'').slice(0,4);box.querySelector('[role=alert]').textContent='';box.querySelector('.pin').classList.remove('wrong');paint()};
+ paint();
+ return {input,paint};
 }
-function share(){
- if(folder>=exampleBinderCount){
-  show('分享谱夹','<p>此谱夹保存在当前浏览器。</p>');
-  return;
+const codeOf=i=>mine(i)?codes[i]||arriving||'2468':'2468';
+function unlockPage(i){
+ const n=sets[i][3].length;
+ return '<div class="row">'+backButton('back')+'</div><div class="unlock">'+cover(i,true)+'<h1>'+title(i)+'</h1><p class="plain">'+say(n+' 首乐谱 · 请输入密码',(n===1?'1 score':n+' scores')+' · Enter the passcode')+'</p><form class="binder-form code-form">'+cells+'<button class="pill solid">'+say('打开','Open')+'</button></form><p class="plain ask">'+say('没有密码？请联系分享者。','No passcode? Ask whoever shared this.')+'</p><small class="ask">'+say('示例密码：','Demo passcode: ')+codeOf(i)+'</small></div>';
+}
+function watchUnlock(){
+ const page=q('.unlock'),i=unlocking,error=t=>page.querySelector('[role=alert]').textContent=t;
+ const field=watchCells(page,input=>{if(input.value.length===4&&!input.readOnly)open()});
+ function open(){
+ const {input}=field;
+ if(input.value.length<4){error(say('请输入 4 位密码。','Enter the 4-digit passcode.'));input.focus();return}
+ if(input.value!==codeOf(i)){input.value='';field.paint();error(say('密码错误，请重试。','Wrong passcode. Try again.'));page.querySelector('.pin').classList.add('wrong');input.focus();return}
+ unlocking=-1;arriving='';folder=i;
+ if(mine(i))visiting=i;else locked=false;
+ render();saveWidget();
  }
+ page.querySelector('form').onsubmit=e=>{e.preventDefault();e.stopPropagation();open()};
+ if(!arriving){field.input.focus();return}
+ // The link carries the passcode: show it arriving, then open.
+ field.input.readOnly=true;
+ const code=arriving,still=window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+ const fill=n=>{
+ if(!field.input.isConnected)return;
+ field.input.value=still?code:code.slice(0,n);field.paint();
+ if(field.input.value.length<4)setTimeout(fill,130,n+1);
+ else setTimeout(()=>{if(field.input.isConnected){field.input.readOnly=false;open()}},still?0:350);
+ };
+ setTimeout(fill,300,1);
+}
+function unlock(i,code=''){close();unlocking=i;arriving=code;folder=-1;paperPreview=false;render()}
+function setCode(first){
+ show(first?say('设置密码','Set a passcode'):say('更改密码','Change passcode'),'<form class="binder-form code-form"><p>'+(first?say('团员输入密码后即可打开「'+title(folder)+'」。','Singers enter it to open '+translate(title(folder))+'.'):say('更改后，之前分享的密码将失效，请重新分享。','The old passcode stops working. Share the new one.'))+'</p><div class="row coderow"><span>'+(first?say('4 位密码','4 digits'):say('新密码','New passcode'))+'</span><button type="button" class="mode again" hidden>'+say('重新生成','Regenerate')+'</button></div>'+cells+'<button class="pill solid"></button></form>');
+ const main=sheet.querySelector('.solid'),again=sheet.querySelector('.again');
+ // While the cells are empty the main button fills them. Then it copies.
+ let made='',madeAt=0;
+ const field=watchCells(sheet,input=>{
+ main.textContent=!input.value?say('随机生成','Generate one'):first?say('复制链接和密码','Copy link and passcode'):say('更改并复制','Change and copy');
+ again.hidden=!made||input.value!==made;
+ });
+ const random=()=>{made=field.input.value=String(Math.floor(Math.random()*1e4)).padStart(4,'0');madeAt=Date.now();field.paint()};
+ again.onclick=random;
+ sheet.querySelector('form').onsubmit=e=>{
+ e.preventDefault();e.stopPropagation();
+ if(!field.input.value)return random();
+ if(Date.now()-madeAt<500)return;
+ if(field.input.value.length<4){sheet.querySelector('[role=alert]').textContent=say('请输入 4 位密码。','Enter 4 digits.');field.input.focus();return}
+ codes[folder]=field.input.value;
+ render();saveWidget();shared();copyShare();
+ };
+ field.input.focus();
+}
+function copyShare(){
  const url=new URL(location.href);
  url.search='';
- url.hash='';
- url.searchParams.set('binder',String(folder));
+ url.searchParams.set('share',String(folder));
  if(english)url.searchParams.set('lang','en');
- show('示例谱夹链接','<p>'+title(folder)+'</p><input class="share-link" aria-label="'+translate('示例谱夹链接')+'" readonly>'+pill('copyBinder','复制谱夹链接','solid'));
- q('.share-link').value=url.href;
+ url.hash=codes[folder];
+ const name=translate(sets[folder][0]);
+ navigator.clipboard?.writeText(say('【合唱练习】'+name+'，密码 '+codes[folder]+'，点击链接开始练习：','[Choir Practice] '+name+', passcode '+codes[folder]+'. Open to practise: ')+url.href).then(()=>{
+ const toast=q('.toast');
+ toast.innerHTML=ico('check',17)+'<span>'+translate('已复制')+'</span>';
+ toast.classList.add('visible');
+ clearTimeout(toastTimer);
+ toastTimer=setTimeout(()=>toast.classList.remove('visible'),1600);
+ }).catch(()=>{});
 }
+function shared(){
+ const n=sets[folder][3].length;
+ show('分享谱夹','<div class="foliohead winter-head">'+cover(folder,true)+copy(title(folder),say(n+' 首 · 包含之后添加的乐谱',(n===1?'1 score':n+' scores')+', plus any added later'))+'</div><div class="row"><b>谱夹密码</b><b>'+codes[folder]+'</b></div>'+pill('copyShare',say('复制链接和密码','Copy link and passcode'),'solid')+pill('manageShare',say('管理分享','Manage sharing')));
+}
+function manageShare(){
+ const item=(act,icon,t,d,c='')=>btn(act,ico(icon,22)+copy(t,d),'listitem '+c);
+ show(say('管理分享','Manage sharing'),'<div class="sheetmenu">'
+ +item('copyShare','link',say('复制链接和密码','Copy link and passcode'),say('正在分享：整个谱夹','Sharing the whole binder'))
+ +item('newCode','lock-keyhole',say('更改密码','Change passcode'),say('当前密码：','Current passcode: ')+codes[folder])
+ +item('stopShare','x',say('关闭分享','Stop sharing'),say('链接将立即失效','The link stops working at once'),'trash')
+ +item('previewShare','eye',say('预览','Preview'),say('查看团员看到的页面','See what singers see'))+'</div>');
+}
+const share=()=>codes[folder]?shared():setCode(true);
 function openPractice(source,name,resumeBar){
  song=name;
  last=source;
@@ -610,14 +701,18 @@ function newBinderForm(){
 function run(a){
  if(a==='close')close();
  else if(a==='lang'){english=!english;render()}
- else if(a.startsWith('tab')){tab=Number(a.slice(3));folder=-1;paperPreview=false;render()}
+ else if(a.startsWith('tab')){tab=Number(a.slice(3));folder=visiting=-1;paperPreview=false;render()}
  else if(a.startsWith('source')){
  scoreSourceTab=Number(a.slice(6));
  render();
  q('[data-go="'+a+'"]').focus({preventScroll:true});
  }
  else if(a==='layout'){list=!list;render()}
- else if(a==='back'){folder=-1;paperPreview=false;render()}
+ else if(a==='back'){
+ if(unlocking>=0&&mine(unlocking)&&codes[unlocking])folder=unlocking;
+ else if(visiting>=0&&codes[visiting])folder=visiting;
+ else folder=-1;
+ unlocking=visiting=-1;arriving='';paperPreview=false;render()}
  else if(a==='paperOpen'||a==='paperBack'){
  const next=a==='paperOpen';
  if(next===paperPreview)return;
@@ -628,20 +723,13 @@ function run(a){
  else if(a==='paperPractice')openPractice(0,winterScores[paperPage]);
  else if(a==='paperPrev'||a==='paperNext')tapCorner(a==='paperPrev'?-1:1);
  else if(a.startsWith('open')){const i=Number(a.slice(4));if(gate(i))unlock(i);else{folder=i;render()}}
- else if(a==='unlock'){if(preview===1){locked=false;folder=1;close();render()}else show('团员视角 · '+title(preview),sets[preview][3].map((n,j)=>row('music'+j,n,'只读 · 女高声部',-1)).join(''))}
  else if(a==='share')share();
- else if(a==='copyBinder'){
- const field=q('.share-link');
- field.focus();
- field.select();
- navigator.clipboard?.writeText(field.value).then(()=>{
- const toast=q('.toast');
- toast.innerHTML=ico('check',17)+'<span>'+translate('已复制')+'</span>';
- toast.classList.add('visible');
- clearTimeout(toastTimer);
- toastTimer=setTimeout(()=>toast.classList.remove('visible'),1600);
- }).catch(()=>{});
- }
+ else if(a==='copyShare')copyShare();
+ else if(a==='manageShare')manageShare();
+ else if(a==='newCode')setCode(false);
+ else if(a==='stopShare')show(say('关闭分享？','Stop sharing?'),'<p>'+say('链接将立即失效，团员无法再打开。谱夹和乐谱会保留。','The link stops working at once. The binder and its scores stay.')+'</p>'+pill('stopShareNow',say('关闭分享','Stop sharing'),'solid')+pill('manageShare',say('取消','Cancel')));
+ else if(a==='stopShareNow'){delete codes[folder];close();render()}
+ else if(a==='previewShare')unlock(folder,codes[folder]);
  else if(a==='add'&&tab===0)show('添加',pill('newBinder','新建谱夹','solid')+pill('importScore','导入乐谱'));
  else if(a==='add'||a==='importScore')show('导入乐谱','<p>选择本机文件，仅保存在这台设备。</p>'+row('dup','晚风里的歌.mscz','示例文件 · 与谱库中的版本相同',-1));
  else if(a==='newBinder')newBinderForm();
@@ -671,13 +759,15 @@ function run(a){
  const track=flat()[Number(a.slice(4))];
  if(track&&!gate(track[1]))openPractice(track[1],track[0]);
  }
- else if(a.startsWith('music'))openPractice(veil.hidden?folder:preview,sets[veil.hidden?folder:preview][3][Number(a.slice(5))]);
+ else if(a.startsWith('music'))openPractice(folder,sets[folder][3][Number(a.slice(5))]);
 
 }
 const stateKey='choir:binder-trial';
 function saveWidget(){
  try{
- localStorage.setItem(stateKey,JSON.stringify({list,privateCopy,english,locked,custom:sets.slice(exampleBinderCount),recent}));
+ // Only for this tab, so coming back from a score still shows the singer's page.
+ sessionStorage.setItem('choir:visiting',String(visiting));
+ localStorage.setItem(stateKey,JSON.stringify({list,privateCopy,english,locked,codes,custom:sets.slice(exampleBinderCount),recent}));
  localStorage.setItem('choir:language',english?'en':'zh');
  }catch{}
 }
@@ -707,7 +797,6 @@ root.addEventListener('submit',e=>{
  return;
  }
  sets.push([name,'Choir','我管理',[]]);
- sharing.push(false);
  folder=sets.length-1;
  tab=0;
  paperPreview=false;
@@ -780,11 +869,11 @@ function restore(){
  privateCopy=saved.privateCopy===true;
  english=saved.english===true;
  locked=saved.locked!==false;
+ for(const [i,code] of Object.entries(saved.codes??{}))if(/^\d{4}$/.test(code))codes[i]=code;
  for(const entry of saved.custom??[]){
  const [name,,,tracks]=entry;
  if(typeof name==='string'&&Array.isArray(tracks)){
  sets.push([name.slice(0,40),'Choir','我管理',tracks.filter(n=>n===evening||n===warmup)]);
- sharing.push(false);
  }
  }
  if(Array.isArray(saved.recent)&&saved.recent.length){
@@ -798,11 +887,14 @@ function restore(){
  if(lang==='en'||lang==='zh')english=lang==='en';
  const view=url.searchParams.get('view');
  if(view==='list'||view==='grid')list=view==='list';
+ const from=Number(url.searchParams.get('share')??-1);
+ if(Number.isInteger(from)&&from>=0&&from<sets.length){unlock(from,/^#\d{4}$/.test(url.hash)?url.hash.slice(1):'');return}
  const target=url.searchParams.get('binder');
  const index=Number(target);
  if(target!==null&&target!==''&&Number.isInteger(index)&&index>=0&&index<sets.length){
- if(gate(index)){render();unlock(index);return}
+ if(gate(index)){unlock(index);return}
  folder=index;
+ try{if(sessionStorage.getItem('choir:visiting')===target&&mine(index))visiting=index}catch{}
  }
  const page=url.searchParams.get('paperPage');
  if(folder===0&&page!==null){
