@@ -368,16 +368,14 @@ function watchCells(box, changed) {
 // With something to share this is the last step before the link; without, it only
 // changes the passcode of one link.
 function setCode(what, share) {
-  // A further link starts with the passcode used last, so one tap is enough.
-  const last = what && mine ? mine.passcode : "";
   const text = !what
     ? say("更改后，这个链接的旧密码将失效，请重新分享。其他链接不受影响。", "The old passcode of this link stops working. Share the new one. Other links stay as they are.")
-    : last
-      ? `${sharedText(what)}<br>${say("已填入上次使用的密码，可以修改。", "This is the passcode you used last. You can change it.")}`
-      : say(`团员输入密码后即可打开「${plain(draftName)}」。`, `Singers enter it to open ${plain(draftName)}.`);
+    : mine && !what.whole
+      ? say(`团员输入密码后即可打开这 ${what.ids.length} 首乐谱。`, `Singers enter it to open ${what.ids.length === 1 ? "this score" : `these ${what.ids.length} scores`}.`)
+      : say(`团员输入密码后即可打开「${plain(mine?.title || draftName)}」。`, `Singers enter it to open ${plain(mine?.title || draftName)}.`);
   const form = shareForm(
-    last ? shareHeading(what) : what ? say("设置密码", "Set a passcode") : say("更改密码", "Change passcode"),
-    `<p>${text}</p><div class="row coderow"><span>${what ? say("4 位密码", "4 digits") : say("新密码", "New passcode")}</span><button type="button" class="mode again" hidden></button></div>${codeCells}<button class="pill solid"></button>`,
+    what ? say("设置密码", "Set a passcode") : say("更改密码", "Change passcode"),
+    `<p>${text}</p><div class="row coderow"><span>${what ? say("4 位密码", "4 digits") : say("新密码", "New passcode")}</span><button type="button" class="mode again" hidden>${say("重新生成", "Regenerate")}</button></div>${codeCells}<button class="pill solid"></button>`,
     async () => {
       if (!input.value) return random();
       // A double tap must not copy before the passcode has been seen.
@@ -387,7 +385,7 @@ function setCode(what, share) {
         throw shownError(say("请输入 4 位密码。", "Enter 4 digits."));
       }
       const code = input.value;
-      if (what) return publish(what, { title: last ? "" : draftName.trim(), code }, main);
+      if (what) return publish(what, { title: mine ? "" : draftName.trim(), code }, main);
       const change = rpc("set_choir_passcode", { share: share.id, new_passcode: code }).then((binder) => {
         keepMine(binder);
         return shareMessage(mine.shares.find((s) => s.id === share.id));
@@ -405,8 +403,7 @@ function setCode(what, share) {
       : what
         ? say("复制链接和密码", "Copy link and passcode")
         : say("更改并复制", "Change and copy");
-    again.textContent = made ? say("重新生成", "Regenerate") : say("随机生成", "Generate one");
-    again.hidden = !input.value || input.value !== (made || last);
+    again.hidden = !made || input.value !== made;
   });
   const random = () => {
     made = input.value = String(crypto.getRandomValues(new Uint32Array(1))[0] % 10000).padStart(4, "0");
@@ -414,14 +411,9 @@ function setCode(what, share) {
     paint();
   };
   again.onclick = random;
-  input.value = last;
   paint();
-  // Nothing has to be typed for a further link, so the keyboard stays away.
-  if (!last) input.focus();
+  input.focus();
 }
-const shareHeading = (what) => (what.whole ? say("分享谱夹", "Share binder") : say("分享乐谱", "Share score"));
-const sharedText = (what) =>
-  `${what.whole ? plain(mine.title) + " · " : ""}${countText(what.ids.length)}${what.bar ? " · " + say(`从第 ${what.bar} 小节开始`, `from bar ${what.bar}`) : ""}`;
 const sameShare = (what) =>
   mine.shares.find((s) =>
     what.whole ? s.whole : !s.whole && s.scores.length === what.ids.length && s.scores.every((id) => what.ids.includes(id)),
@@ -432,8 +424,8 @@ function confirmShare(what) {
   const share = sameShare(what);
   if (!share) return setCode(what);
   shareSheet(
-    shareHeading(what),
-    `<div class="row"><b>${say("密码", "Passcode")}</b><b>${codeOf(share)}</b></div><p>${sharedText(what)}</p>${button("go", say("复制链接和密码", "Copy link and passcode"), "solid")}${problem}`,
+    what.whole ? say("分享谱夹", "Share binder") : say("分享乐谱", "Share score"),
+    `<div class="row"><b>${say("密码", "Passcode")}</b><b>${codeOf(share)}</b></div><p>${what.whole ? plain(mine.title) + " · " : ""}${countText(what.ids.length)}${what.bar ? " · " + say(`从第 ${what.bar} 小节开始`, `from bar ${what.bar}`) : ""}</p>${button("go", say("复制链接和密码", "Copy link and passcode"), "solid")}${problem}`,
     { go: () => publish(what, null, part$("[data-do=go]")) },
   );
 }

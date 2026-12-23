@@ -10,8 +10,8 @@ alter table public.choir_shares
 update public.choir_shares s set passcode=b.passcode, tried=b.tried, tried_from=b.tried_from
  from public.choir_binders b where b.id=s.binder_id;
 alter table public.choir_shares alter column passcode set not null;
--- From here on choir_binders.passcode is the one used last, offered for the next
--- link. Its tried and tried_from are no longer used.
+-- From here on choir_binders.passcode is the one set last, only used by pages from
+-- before this change. Its tried and tried_from are no longer used.
 
 -- As in 002, with the passcode of every link.
 create or replace function public.my_choir_binder() returns jsonb
