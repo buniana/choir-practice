@@ -120,8 +120,7 @@ function barText({ id, song }) {
   return isEnglish ? `Bar ${bar}` : `第 ${bar} 小节`;
 }
 const viewKey = "choir:view";
-// Up to six scores fill a shelf nicely; more are quicker to scan as a list.
-// Once someone picks a view, that choice stays.
+// Many scores are quicker to scan as a list, unless someone prefers the shelf.
 let chosenView = null;
 try {
   chosenView = localStorage.getItem(viewKey);
@@ -140,7 +139,9 @@ async function showFolder({ added = [], failed = [], clashes = [], updated = [],
     folder.hidden = true;
     return showDesk();
   }
-  const asList = chosenView ? chosenView === "list" : list.length > 6;
+  // Up to six there is only the shelf, and no switch to think about.
+  const many = list.length > 6,
+    asList = many && chosenView !== "shelf";
   desk.hidden = true;
   folder.hidden = false;
   closeFolderSheet();
@@ -148,14 +149,14 @@ async function showFolder({ added = [], failed = [], clashes = [], updated = [],
   const cover = document.querySelector("#folder-cover").innerHTML;
   // A shortcut back to the last one. With a single score it would only repeat it.
   const last = list.length > 1 && local && list.find(({ id }) => id === songId(local));
-  part$(".content").innerHTML = `<div class="row"><h1>${uiText("谱夹")}</h1><button type="button" class="lang">${isEnglish ? "中文" : "EN"}</button><button type="button" class="round" aria-label="${uiText("导入乐谱")}">${folderIcon("plus", 23)}</button></div>
+  part$(".content").innerHTML = `<div class="row"><h1>${uiText("谱夹")}</h1><button type="button" class="lang">${isEnglish ? "中文" : "EN"}</button>${db ? `<button type="button" class="share-all" aria-label="${uiText("分享")}">${folderIcon("share", 23)}</button>` : ""}<button type="button" class="round" aria-label="${uiText("导入乐谱")}">${folderIcon("plus", 23)}</button></div>
 ${last ? `<button type="button" class="resume">${cover}<div class="grow"><small>${uiText("继续练习")}</small><b>${plain(last.song.title)}</b><small>${barText(last)}</small></div>${folderIcon("next", 18)}</button>` : ""}
-<section class="library-group"><div class="row"><h2>${uiText("本机乐谱")}</h2><button type="button" class="mode">${folderIcon(asList ? "shelf" : "list", 17)}${uiText(asList ? "书架" : "列表")}</button></div><small>${uiText(privateBrowsing ? privateNote : "仅保存在此设备，清除浏览器数据后将丢失")}</small>
+<section class="library-group"><div class="row"><h2>${uiText("本机乐谱")}</h2>${many ? `<button type="button" class="mode">${folderIcon(asList ? "shelf" : "list", 17)}${uiText(asList ? "书架" : "列表")}</button>` : ""}</div><small>${uiText(privateBrowsing ? privateNote : "仅保存在此设备，清除浏览器数据后将丢失")}</small>
 ${asList ? list.map(listRow).join("") : `<div class="shelf">${list.map(shelfTile).join("")}</div>`}</section>
-${db ? shareSection() : ""}
 <small class="folder-status" role="status"></small>`;
   part$(".lang").onclick = switchLanguage;
-  part$(".mode").onclick = async () => {
+  if (db) part$(".share-all").onclick = startSharing;
+  if (many) part$(".mode").onclick = async () => {
     chosenView = asList ? "shelf" : "list";
     try {
       localStorage.setItem(viewKey, chosenView);
@@ -200,7 +201,6 @@ ${db ? shareSection() : ""}
   // A file that looks like a new version of a score here: replace it, or keep both.
   if (clashes.length) {
     const [clash, ...rest] = clashes;
-    if (db) watchShareSection();
     return askReplace(clash, (done = {}) =>
       showFolder({
         added: done.id ? [...added.filter((id) => id !== done.was), done.id] : added,
@@ -218,10 +218,7 @@ ${db ? shareSection() : ""}
     askAccess(undecided, () => showFolder({ added, failed, updated, decided: true }));
   else if (entries.length) showImported(entries, failed, updated);
   else showFailed(failed);
-  if (db) {
-    watchShareSection();
-    refreshOnce();
-  }
+  if (db) refreshOnce();
 }
 // Rows are native side scrollers, so touch and trackpads feel right by
 // themselves; a mouse drags them. The menu offers the same without a gesture.

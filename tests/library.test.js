@@ -111,7 +111,7 @@ test("无痕浏览时说明乐谱不会保留，平时不提示，检查后不�
   }
   IDBObjectStore.prototype.put = put;
 });
-test("六首以内默认书架，更多时默认列表，选过以后按选的来", async () => {
+test("六首以内只有书架，更多时默认列表并可切换", async () => {
   const put = IDBObjectStore.prototype.put;
   IDBObjectStore.prototype.put = function (value) {
     return put.call(this, { ...JSON.parse(JSON.stringify(value)), file: null });
@@ -121,6 +121,7 @@ test("六首以内默认书架，更多时默认列表，选过以后按选的�
   choose("#ch-phone .file", [0, 1, 2, 3, 4, 5].map(file));
   await wait(() => titles(w).length === 6);
   assert.equal(w.document.querySelectorAll(".shelf .tile .sheetcover svg").length, 6);
+  assert.equal(q("#songfoliopreview .mode"), null);
   choose("#songfoliopreview .folder-file", [file(6)]);
   await wait(() => titles(w).length === 7);
   assert.equal(q("#songfoliopreview .shelf"), null);
