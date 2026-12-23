@@ -637,7 +637,26 @@
 #ch-phone .commitLoop:disabled {
   opacity: 0.35;
 }
+#ch-phone .picked {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+#ch-phone .chosen.empty {
+  color: var(--hint);
+}
+#ch-phone .clearRange {
+  padding: 0;
+  width: 44px;
+  margin-right: -14px;
+  color: var(--hint);
+}
+#ch-phone .clearRange .icon {
+  width: 18px;
+  height: 18px;
+}
 #ch-phone .chosen {
+  white-space: nowrap;
   font-size: 16px;
   font-weight: 550;
   font-variant-numeric: tabular-nums;
@@ -963,5 +982,14 @@ html:lang(en) #ch-phone .foot {
   }
   html:lang(en) #ch-phone .loopEditor {
     gap: 4px;
+  }
+  #ch-phone .loopEditor {
+    grid-template-columns: 76px 1fr 76px;
+  }
+  #ch-phone .clearRange {
+    margin-left: -6px;
+  }
+  #ch-phone .chosen {
+    font-size: 14px;
   }
 }

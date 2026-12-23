@@ -571,3 +571,28 @@ test("第一次练习必须先选声部，之后按声部名字记住", () => {
   assert.equal(other.q(".cover").hidden, false);
   other.w.close();
 });
+test("修改循环时可以清除选择再退出，取消则保留原来的循环", () => {
+  const { w, q } = page("#id=demo&bar=10&end=12&bpm=102");
+  const looping = () => q(".loop").getAttribute("aria-pressed");
+  q(".editLoop").click();
+  assert.equal(q(".commitLoop").textContent, "完成");
+  q(".clearRange").click();
+  assert.equal(q(".chosen").textContent, "未选择小节");
+  assert.equal(q(".commitLoop").textContent, "退出循环");
+  assert.equal(q(".clearRange").hidden, true);
+  assert.equal(q(".live .picking"), null);
+  q(".cancelLoop").click();
+  assert.equal(looping(), "true");
+  assert.match(q(".editLoop").textContent, /10–12/);
+  q(".editLoop").click();
+  q(".clearRange").click();
+  q(".commitLoop").click();
+  assert.equal(looping(), "false");
+  assert.equal(q(".loopEditor").hidden, true);
+  assert.equal(q(".editLoop").hidden, true);
+  q(".loop").click();
+  assert.equal(q(".commitLoop").textContent, "开始循环");
+  assert.equal(q(".commitLoop").disabled, true);
+  assert.equal(q(".clearRange").hidden, true);
+  w.close();
+});

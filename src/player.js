@@ -198,8 +198,18 @@ function draw() {
   if (selection) {
     q(".chosen").textContent = bounds
       ? (isEnglish ? "Bars " : "第 ") + describe(...bounds) + uiText(" 小节")
-      : uiText("选择小节");
-    q(".commitLoop").disabled = !bounds;
+      : loop
+        ? uiText("未选择小节")
+        : uiText("选择小节");
+    // Changing a loop to nothing selected is how it ends.
+    q(".chosen").classList.toggle("empty", loop && !bounds);
+    q(".clearRange").hidden = !loop || !bounds;
+    q(".commitLoop").disabled = !bounds && !loop;
+    q(".commitLoop").textContent = !loop
+      ? uiText("开始循环")
+      : bounds
+        ? uiText("完成")
+        : uiText("退出循环");
   }
   q(".part span").textContent = voices[part];
   q(".menu").style.setProperty("--slide", mix * 100 + "%");
@@ -256,7 +266,9 @@ function draw() {
     ? gesture?.dragging
       ? uiText("拖到谱面上沿或下沿，停一下翻页")
       : !bounds
-        ? uiText("在谱上拖选一段，或轻点单个小节")
+        ? loop
+          ? uiText("在谱上重新拖选，或退出循环")
+          : uiText("在谱上拖选一段，或轻点单个小节")
         : selection.anchor !== null
           ? uiText("可再点结束小节，或拖动两端微调")
           : uiText("拖动两端微调，或在谱上重新拖选")
@@ -596,6 +608,16 @@ function pickBar(m) {
   }
   draw();
 }
+function clearRange() {
+  selection.bounds = null;
+  selection.anchor = null;
+  draw();
+}
+q(".clearRange").onclick = () => {
+  if (!selection || gesture?.picking) return;
+  clearRange();
+  q(".commitLoop").focus({ preventScroll: true });
+};
 q(".loop").onclick = () => {
   if (loop) {
     loop = false;
@@ -615,8 +637,21 @@ q(".cancelLoop").onclick = () => {
   if (resume) q(".play").onclick();
 };
 q(".commitLoop").onclick = () => {
-  if (!selection?.bounds || gesture?.picking) return;
-  [left, right] = selection.bounds;
+  if (!selection || gesture?.picking) return;
+  const { bounds, resume, page } = selection,
+    changing = loop;
+  if (!bounds) {
+    if (!loop) return;
+    loop = false;
+    selection = null;
+    browsing = page;
+    draw();
+    save();
+    q(".loop").focus({ preventScroll: true });
+    if (resume) q(".play").onclick();
+    return;
+  }
+  [left, right] = bounds;
   selection = null;
   browsing = null;
   pos = starts[left];
@@ -625,6 +660,8 @@ q(".commitLoop").onclick = () => {
   draw();
   save();
   q(".loop").focus({ preventScroll: true });
+  // A changed loop goes on playing only if it was playing before.
+  if (changing && !resume) return;
   return q(".play").onclick();
 };
 rows.forEach(
@@ -736,6 +773,7 @@ function hitBar(x, y) {
   }
   return { m: zone.measure, grip };
 }
+let lastTap = null;
 function startDrag(g, e) {
   const { m, grip } = hitBar(e.clientX, e.clientY);
   const old = selection.bounds;
@@ -876,6 +914,19 @@ panel.onpointerup = (e) => {
     dragMove(g, e);
     clearTimeout(g.wait);
     gesture = null;
+    // A double tap clears the selection.
+    const tap = !g.dragging && { x: g.x, y: g.y, at: performance.now() };
+    if (
+      tap &&
+      lastTap &&
+      tap.at - lastTap.at < 350 &&
+      Math.hypot(tap.x - lastTap.x, tap.y - lastTap.y) < 24
+    ) {
+      lastTap = null;
+      clearRange();
+      return;
+    }
+    lastTap = tap;
     draw();
     return;
   }

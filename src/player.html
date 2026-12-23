@@ -68,7 +68,14 @@
       </div>
       <div class="loopEditor" hidden>
         <button class="cancelLoop">取消</button>
-        <div class="chosen" aria-live="polite">选择小节</div>
+        <div class="picked">
+          <div class="chosen" aria-live="polite">选择小节</div>
+          <button class="clearRange" hidden aria-label="清除选择">
+            <svg viewBox="0 0 24 24" class="icon">
+              <path d="M6 6l12 12M18 6 6 18" />
+            </svg>
+          </button>
+        </div>
         <button class="commitLoop" disabled>开始循环</button>
       </div>
       <div class="foot" aria-live="polite"></div>
