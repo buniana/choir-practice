@@ -17,3 +17,5 @@ node_modules/
 dist/
 local/
 *.log
+storybook-static/
+stories/generated/

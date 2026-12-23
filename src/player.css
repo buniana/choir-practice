@@ -25,6 +25,8 @@
   padding: max(14px, env(safe-area-inset-top)) 18px
     max(12px, env(safe-area-inset-bottom));
   overflow: hidden;
+  /* Safari scrolls a hidden overflow towards a focused slider, clip cannot. */
+  overflow: clip;
 }
 #ch-phone .app * {
   box-sizing: border-box;
@@ -230,6 +232,12 @@
   font-size: 13px;
   transition: color 160ms ease;
 }
+/* 36px pill, 44px target. */
+#ch-phone .menu button::after {
+  content: "";
+  position: absolute;
+  inset: -4px 0;
+}
 #ch-phone .menu button[aria-pressed="true"] {
   color: var(--ink);
   font-weight: 550;
@@ -368,10 +376,22 @@
   opacity: 0.85;
 }
 #ch-phone .jump .back {
-  background: var(--soft);
-  padding: 0 9px;
+  position: relative;
+  isolation: isolate;
+  min-height: 44px;
+  background: transparent;
+  padding: 0 15px;
   font-size: 12px;
   color: var(--mark);
+}
+#ch-phone .jump .back::before {
+  content: "";
+  position: absolute;
+  inset: 6px 0;
+  z-index: -1;
+  border-radius: 999px;
+  background: var(--soft);
+  pointer-events: none;
 }
 #ch-phone .notes {
   aspect-ratio: 350/121;
@@ -478,6 +498,10 @@
   height: 17px;
   stroke-width: 2.3;
 }
+/* The accent green, swapped because the notice inverts the page. */
+#ch-phone .sheet-toast:not(.warning) .icon {
+  color: light-dark(#98ddc2, #216852);
+}
 #ch-phone .sheet-toast.visible {
   opacity: 1;
   transform: translateY(0) scale(1);
@@ -519,8 +543,8 @@
   width: 100%;
 }
 #ch-phone .sheet strong {
-  font-size: 16px;
-  font-weight: 550;
+  font-size: 17px;
+  font-weight: 600;
 }
 #ch-phone .choices button {
   display: flex;
@@ -613,7 +637,26 @@
 #ch-phone .commitLoop:disabled {
   opacity: 0.35;
 }
+#ch-phone .picked {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+#ch-phone .selecting .chosen.empty {
+  color: var(--hint);
+}
+#ch-phone .clearRange {
+  padding: 0;
+  width: 44px;
+  margin-right: -14px;
+  color: var(--hint);
+}
+#ch-phone .clearRange .icon {
+  width: 18px;
+  height: 18px;
+}
 #ch-phone .chosen {
+  white-space: nowrap;
   font-size: 16px;
   font-weight: 550;
   font-variant-numeric: tabular-nums;
@@ -770,9 +813,10 @@
     transform: none !important;
   }
 }
+/* Safari tints its bars with this colour, so it matches every page. */
 body {
   margin: 0;
-  background: light-dark(#f5f5f5, #121212);
+  background: light-dark(#fff, #1c1c1d);
 }
 #ch-phone {
   max-width: 520px;
@@ -821,10 +865,19 @@ body {
   text-align: left;
 }
 #ch-phone .choices button.primary {
-  background: var(--mark);
+  min-height: 50px;
+  font-size: 15px;
+  background: var(--ink);
   color: var(--paper);
   justify-content: center;
   font-weight: 600;
+}
+#ch-phone .choices button[aria-pressed="false"] {
+  background: transparent;
+}
+#ch-phone .choices button[aria-pressed="true"] {
+  background: var(--tone);
+  color: var(--mark);
 }
 #ch-phone .choices button.quiet {
   background: none;
@@ -840,6 +893,41 @@ body {
   border: 1px solid var(--edge);
   background: var(--paper);
   color: var(--ink);
+}
+#ch-phone .voice-names p {
+  margin: 8px 0 0;
+  font-size: 13px;
+}
+#ch-phone .cover:has(.voice-names) {
+  padding-bottom: var(--voice-keyboard-inset, 0px);
+}
+#ch-phone .cover:has(.voice-names) .sheet {
+  max-height: calc(100% - 12px);
+}
+#ch-phone .voice-names label {
+  display: grid;
+  gap: 6px;
+}
+#ch-phone .voice-names label > span {
+  font-size: 14px;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+#ch-phone .voice-rename-row small {
+  display: block;
+  margin-top: 2px;
+  color: var(--hint);
+  font-size: 12px;
+}
+#ch-phone .voice-name-actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  margin-top: 12px;
+}
+#ch-phone .voice-name-actions button {
+  justify-content: center;
+  text-align: center;
 }
 #ch-phone .rail {
   height: clamp(24px, var(--rail-height), min(224px, 70%));
@@ -894,5 +982,97 @@ html:lang(en) #ch-phone .foot {
   }
   html:lang(en) #ch-phone .loopEditor {
     gap: 4px;
+  }
+  #ch-phone .loopEditor {
+    grid-template-columns: 76px 1fr 76px;
+  }
+  #ch-phone .clearRange {
+    margin-left: -6px;
+  }
+  #ch-phone .chosen {
+    font-size: 14px;
+  }
+}
+/* Tablets. The same parts, with the listening modes beside the title so the
+   score gets the height. */
+@media (min-width: 700px) and (min-height: 600px) {
+  #ch-phone {
+    max-width: none;
+  }
+  #ch-phone .app {
+    padding: max(20px, env(safe-area-inset-top)) 32px
+      max(18px, env(safe-area-inset-bottom));
+  }
+  #ch-phone .player {
+    position: relative;
+  }
+  #ch-phone .player > .line:first-child {
+    height: 52px;
+    margin-bottom: 16px;
+  }
+  #ch-phone .name {
+    font-size: 20px;
+  }
+  #ch-phone .sub {
+    font-size: 13px;
+  }
+  #ch-phone .library {
+    flex: none;
+    width: calc(50% - 162px);
+    margin-right: auto;
+  }
+  #ch-phone .menu {
+    position: absolute;
+    top: 4px;
+    left: calc(50% - 150px);
+    width: 300px;
+    margin: 0;
+  }
+  #ch-phone .score {
+    margin-right: -32px;
+  }
+  #ch-phone .lines {
+    margin-right: 32px;
+  }
+  #ch-phone .controls {
+    grid-template-columns: 1fr 72px 1fr;
+  }
+  #ch-phone .play {
+    width: 72px;
+    height: 72px;
+  }
+  #ch-phone .play svg {
+    width: 32px;
+    height: 32px;
+  }
+  #ch-phone .controls .speed {
+    width: 96px;
+    min-height: 52px;
+    font-size: 17px;
+  }
+  #ch-phone .tools {
+    gap: 16px;
+  }
+  #ch-phone .tools button {
+    width: 52px;
+    height: 52px;
+  }
+  #ch-phone .tools .icon {
+    width: 26px;
+    height: 26px;
+  }
+  #ch-phone .jump span,
+  #ch-phone .jump .location,
+  #ch-phone .foot {
+    font-size: 14px;
+  }
+  /* Held open from the start, so the rows are measured at their final height. */
+  #ch-phone .jump,
+  #ch-phone .foot {
+    min-height: 20px;
+  }
+  #ch-phone .sheet {
+    width: min(100%, 520px);
+    align-self: center;
   }
 }

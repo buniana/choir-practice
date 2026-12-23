@@ -2,8 +2,13 @@ root.style.setProperty("--rail-height", Math.min(pages * 12, 210) + "px");
 q(".rail").hidden = pages < 2;
 try {
   restore(JSON.parse(localStorage.getItem(storageKey)));
-  const voice = Number(localStorage.getItem("choir:voice"));
-  if (voices[voice]) part = voice;
+  // The same part in another score is found by its name, never by its position.
+  const known = localStorage.getItem("choir:voice-name"),
+    same = standardNames.indexOf(known);
+  if (!voiced && same >= 0 && same === standardNames.lastIndexOf(known)) {
+    part = same;
+    voiced = true;
+  }
 } catch {}
 const begin = Number(params.get("bar")),
   end = Number(params.get("end")),
@@ -90,6 +95,7 @@ function home() {
 const picker = q(".file");
 function selectFile() {
   picker.value = "";
+  picker.multiple = false;
   picker.onchange = async () => {
     const f = picker.files[0];
     if (!f) return;
@@ -103,8 +109,10 @@ function selectFile() {
         songId(imported) !== params.get("id")
       )
         throw Error(uiText("这份谱和链接中的版本不一致。请重新选择。"));
+      if (shelf) await shelfAdd(imported, f);
       try {
-        localStorage.setItem(localKey, JSON.stringify(imported));
+        if (shelf) rememberLast(imported);
+        else localStorage.setItem(localKey, JSON.stringify(imported));
       } catch {
         throw Error(uiText("浏览器无法保存乐谱，请检查可用空间和存储设置。"));
       }
@@ -153,6 +161,9 @@ function practiceURL(projectId) {
   if (projectId) settings.set("project", projectId);
   else settings.delete("project");
   const url = new URL(location.pathname, location.origin);
+  if (binderTrial)
+    for (const name of ["fromBinder", "binderView", "paperPage"])
+      if (pageParams.has(name)) url.searchParams.set(name, pageParams.get(name));
   if (isEnglish) url.searchParams.set("lang", "en");
   url.hash = settings.toString();
   return url.href;
@@ -196,12 +207,12 @@ function share() {
   info(
     shared
       ? uiText("只有获准的成员才能打开团内谱。")
-      : song.demo
+      : song.demo || song.demoId
         ? uiText("链接打开示例曲目，保留对方的声部。")
         : uiText("链接只带练习设置。对方需要在自己的设备上打开同一份谱。"),
   );
   offerLink(shared?.id);
-  if (db)
+  if (db && !binderTrial)
     cloudPanel({
       db,
       shared,

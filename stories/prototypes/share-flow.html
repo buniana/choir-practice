@@ -1,0 +1,263 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<title>原型：分享流程</title>
+<!-- BINDER_STYLES -->
+<style>
+/* Prototype only. Everything else comes from src/binders.html. */
+#proto{position:fixed;z-index:9;left:0;right:0;top:0;display:flex;justify-content:space-between;align-items:center;gap:8px;height:36px;padding:0 12px;background:#191919;color:#fff;font:12px/1 -apple-system,"PingFang SC",sans-serif}
+#proto button{font:inherit;color:inherit;background:#fff3;border:0;border-radius:99px;min-height:28px;padding:0 10px}
+#songfoliopreview{padding-top:36px}
+#songfoliopreview .main{min-height:calc(100dvh - 36px)}
+#frame{display:block;width:100%;height:calc(100dvh - 36px);border:0}
+#frame[hidden],#songfoliopreview .main[hidden]{display:none}
+#songfoliopreview .sheet .plain{font-size:14px;color:var(--sub)}
+#songfoliopreview .mode.wide{width:100%;margin-top:6px}
+</style>
+<body>
+<div id="proto"><span id="role"></span><button id="again" type="button">从头开始</button></div>
+<div id="songfoliopreview"><div class="device">
+ <iframe id="frame" title="合唱练习" hidden></iframe>
+ <div class="main"><div class="content"></div></div>
+ <div class="veil" hidden><div class="toast" role="status"></div><div class="sheet" role="dialog" aria-modal="true" aria-labelledby="t"></div></div>
+</div></div>
+<script>
+const $=s=>document.querySelector(s),stage=$('.content'),main=$('.main'),frame=$('#frame'),veil=$('.veil'),sheet=$('.sheet');
+const cover=`<!-- COVER -->`;
+const samples=[['晚风里的歌','demo'],['清晨练声','warmup-demo'],['冬日钟声','demo']];
+const path='M15 6l-6 6 6 6',right='M9 6l6 6-6 6',plus='M12 5v14M5 12h14',up='M12 15V3m-4 4 4-4 4 4M6 10H5a2 2 0 0 0-2 2v7a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7a2 2 0 0 0-2-2h-1',note='M9 18V5l10-2v13M9 18a3 3 0 1 1-3-3c2 0 3 1 3 3zm10-2a3 3 0 1 1-3-3c2 0 3 1 3 3z',x='M6 6l12 12M6 18L18 6',tick='m5 12 5 5 9-10';
+const ico=(d,n=20)=>`<span class="folioicon" style="width:${n}px;height:${n}px" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="${d}"/></svg></span>`;
+const fresh=()=>({songs:[],signedIn:false,name:'临时谱夹',code:'',draft:'',shares:[],nextId:1,voiced:false});
+let s=fresh(),toastTimer,loads=0;
+const say=t=>{const b=$('.toast');b.innerHTML=ico(tick,17)+`<span>${t}</span>`;b.classList.add('visible');clearTimeout(toastTimer);toastTimer=setTimeout(()=>b.classList.remove('visible'),1600)};
+const close=()=>{veil.hidden=true;main.inert=false;$('.toast').classList.remove('visible')};
+const role=(t)=>$('#role').textContent=t;
+const pill=(id,t,c='')=>`<button type="button" class="pill ${c}" id="${id}">${t}</button>`;
+function show(title,body,on={}){
+ sheet.innerHTML=`<div class="row"><h2 id="t">${title}</h2><button type="button" class="close" id="x" aria-label="关闭">${ico(x,22)}</button></div>${body}`;
+ veil.hidden=false;main.inert=true;$('#x').onclick=close;
+ for(const [id,f] of Object.entries(on))if($('#'+id))$('#'+id).onclick=f;
+}
+const row=(i,t,on)=>`<button type="button" class="pick" aria-pressed="${on}" data-pick="${i}">${t}${ico(tick,18)}</button>`;
+const flip=(b)=>b.setAttribute('aria-pressed',String(b.getAttribute('aria-pressed')!=='true'));
+const page=(html,on={})=>{close();frame.hidden=true;main.hidden=false;stage.innerHTML=html;scrollTo(0,0);for(const [id,f] of Object.entries(on))if($('#'+id))$('#'+id).onclick=f};
+// The real app runs in the frame. Only its links into sharing are replaced.
+function app(url,ready){
+ close();main.hidden=true;frame.hidden=false;
+ // The app opens its library before it draws a page, so wait for that page.
+ frame.onload=()=>{
+  const d=frame.contentDocument;d.documentElement.style.colorScheme=document.documentElement.style.colorScheme;
+  const wait=()=>{
+   if(frame.contentDocument!==d)return;
+   if([...d.querySelectorAll('#desk,#ch-phone,#songfoliopreview')].some(e=>!e.hidden))ready(d);else setTimeout(wait,20);
+  };
+  wait();
+ };
+ // A fresh query makes the frame load again even when only the hash differs.
+ frame.src='../app/'+url.replace('?','?n='+(++loads)+'&');
+}
+const take=(el,f)=>el.addEventListener('click',e=>{e.preventDefault();e.stopImmediatePropagation();f()},true);
+
+function home(){
+ role('你（分享的人）');
+ app('index.html?lang=zh',d=>{
+  // The prototype always starts empty, even if this browser has scores of its own.
+  d.querySelector('#songfoliopreview').hidden=true;d.querySelector('#desk').hidden=false;
+  const link=d.querySelector('.binder-trial');
+  if(s.songs.length){link.textContent=`打开${s.name} · ${s.songs.length} 首`;take(link,binder)}else link.hidden=true;
+  take(d.querySelector('.drop'),importOne);
+  take(d.querySelector('.example'),importOne);
+ });
+}
+function importOne(){
+ const next=samples[s.songs.length];
+ if(next)s.songs.push(next);
+ binder();
+ if(!next){veil.hidden=false;show('原型只准备了 3 首','<p>正式版可以一直往里加。</p>',{})}
+}
+function binder(){
+ role('你（分享的人）');
+ page(`<div class="row"><button type="button" class="back-button" id="back">${ico(path,18)}<span>首页</span></button><button type="button" class="round" id="add" aria-label="再导入一首">${ico(plus,22)}</button></div>
+ <div class="foliohead">${cover}<div class="grow"><h1>${s.name}</h1><small>${s.songs.length} 首</small><small>${s.signedIn?'已保存到你的账号':'仅保存在此设备，清除浏览器数据后将丢失'}</small></div></div>
+ ${s.songs.map(([n],i)=>`<button type="button" class="listitem" data-song="${i}"><span class="note">${ico(note)}</span><div class="grow"><b>${n}</b><small>SATB</small></div>${ico(right,16)}</button>`).join('')}
+ ${pill('share','分享','solid')}
+ ${s.shares.length?`<section class="library-group"><h2>已分享</h2>${s.shares.map(h=>`<button type="button" class="listitem" data-share="${h.id}"><div class="grow"><b>${label(h)}</b><small>${h.all?'包含之后添加的乐谱':'仅包含所选乐谱'}</small></div>${ico(right,16)}</button>`).join('')}</section>`:''}`,
+ {back:home,add:importOne,share:()=>pick()});
+ stage.querySelectorAll('[data-song]').forEach(b=>b.onclick=()=>practice(+b.dataset.song));
+ stage.querySelectorAll('[data-share]').forEach(b=>b.onclick=()=>result(s.shares.find(h=>h.id===+b.dataset.share)));
+}
+const label=h=>h.all?'整个谱夹':h.songs.length===1?h.songs[0][0]:`${h.songs[0][0]} 等 ${h.songs.length} 首`;
+function pick(){
+ if(s.songs.length===1)return ask({songs:[s.songs[0]],all:false},true);
+ show('选择要分享的乐谱',s.songs.map(([n],i)=>row(i,n,true)).join('')+'<p id="why" role="status"></p>'+pill('go','','solid'),{go:()=>{
+  const c=chosen();if(!c.length)return;
+  ask({songs:c.map(i=>s.songs[i]),all:c.length===s.songs.length});
+ }});
+ const chosen=()=>[...sheet.querySelectorAll('.pick[aria-pressed=true]')].map(e=>+e.dataset.pick);
+ const draw=()=>{const n=chosen().length,all=n===s.songs.length;$('#why').textContent=all?'对方可以查看整个谱夹，包括之后添加的乐谱。':n===1?'对方只能查看这首乐谱。':n?`对方只能查看所选的 ${n} 首乐谱。`:'请至少选择一首。';
+  $('#go').textContent=all?'分享整个谱夹':n===1?'分享这首乐谱':n?`分享 ${n} 首乐谱`:'分享'};
+ sheet.querySelectorAll('.pick').forEach(e=>e.onclick=()=>{flip(e);draw()});draw();
+}
+// A binder with one song still has to ask: only this one, or whatever is added later.
+function ask(h,single){
+ if(!single)return sign(h);
+ show('分享',`<p>${h.songs[0][0]}</p>${pill('one','仅分享这首乐谱','solid')}${pill('whole','分享整个谱夹')}<p>分享整个谱夹时，也会包含之后添加的乐谱。</p>`,{one:()=>sign(h),whole:()=>sign({songs:s.songs,all:true})});
+}
+function sign(h){
+ if(s.signedIn)return create(h);
+ show('登录后开启分享','<p>登录后可以在其他设备管理这个谱夹和它的分享链接。团员只需要谱夹密码。</p>'+pill('g','用 Google 继续','solid')+pill('m','用邮箱继续')+'<button type="button" class="mode wide" id="later">暂不分享</button>'+'<small>原型里不会真的登录。</small>',{later:close,g:()=>{s.signedIn=true;create(h)},m:()=>{s.signedIn=true;create(h)}});
+}
+const pinHTML='<div class="pin"><span></span><span></span><span></span><span></span><input inputmode="numeric" autocomplete="off" aria-label="4 位谱夹密码" aria-describedby="err"></div><small id="err" role="alert"></small>';
+// First share, step one: only the name. It is kept if the sheet is closed before step two.
+function nameBinder(done){
+ show('分享谱夹',`<form class="binder-form"><label><span>谱夹名称</span><input id="name" maxlength="40" autocomplete="off" enterkeyhint="next" placeholder="例如：冬季音乐会" aria-describedby="err" value="${esc(s.draft)}"></label><small id="err" role="alert"></small><button class="pill solid">下一步</button></form>`);
+ const name=$('#name');
+ name.oninput=()=>{s.draft=name.value;$('#err').textContent=''};
+ sheet.querySelector('form').onsubmit=e=>{e.preventDefault();
+  if(!name.value.trim()){$('#err').textContent='请输入谱夹名称。';name.focus();return}
+  choose(true,done);
+ };
+ name.focus();
+}
+// Step two sets the passcode and rises from the bottom as its own sheet. Later it only changes the passcode.
+function choose(first,done){
+ show(first?'设置密码':'更改密码',`<form class="binder-form"><p>${first?`团员输入密码后即可打开「${esc(s.draft.trim())}」。`:'更改后，之前分享的密码将失效，请重新分享。'}</p><div class="row coderow"><span>${first?'4 位密码':'新密码'}</span><button type="button" class="mode" id="random" hidden>重新生成</button></div>${pinHTML}<button class="pill solid" id="main"></button></form>`);
+ // While the cells are empty the main button fills them. Once there are digits it copies.
+ let made='',madeAt=0;
+ if(first){sheet.style.animation='none';sheet.offsetWidth;sheet.style.animation=''}
+ const pass=sheet.querySelector('.pin input'),cells=[...sheet.querySelectorAll('.pin span')];
+ const paint=()=>{$('#err').textContent='';cells.forEach((c,i)=>{c.textContent=pass.value[i]||'';c.classList.toggle('next',i===pass.value.length);c.classList.toggle('full',i<pass.value.length)});
+  $('#main').textContent=!pass.value?'随机生成':first?'复制链接和密码':'更改并复制';
+  $('#random').hidden=!made||pass.value!==made};
+ keepEnd(pass);
+ pass.oninput=()=>{pass.value=pass.value.replace(/\D/g,'').slice(0,4);paint()};
+ const random=()=>{made=pass.value=String(Math.floor(Math.random()*1e4)).padStart(4,'0');madeAt=Date.now();paint()};
+ $('#random').onclick=random;
+ sheet.querySelector('form').onsubmit=e=>{e.preventDefault();
+  if(!pass.value)return random();
+  // A double tap on 随机生成 must not copy before the passcode has been seen.
+  if(Date.now()-madeAt<500)return;
+  if(pass.value.length<4){$('#err').textContent='请输入 4 位密码。';pass.focus();return}
+  if(first)s.name=esc(s.draft.trim());
+  s.code=pass.value;done();
+ };
+ paint();
+ pass.focus();
+}
+// The four cells are one field. Keep its caret at the end, so tapping any cell
+// carries on typing and backspace always takes the last digit.
+const keepEnd=i=>{const end=e=>{if(e.type==='keydown'&&i.selectionStart!==i.selectionEnd)return;i.setSelectionRange(i.value.length,i.value.length)};for(const e of['focus','click','pointerup','keydown'])i.addEventListener(e,end)};
+const esc=t=>t.replace(/[&<>"']/g,c=>`&#${c.charCodeAt(0)};`);
+function create(h){
+ if(!s.code)return nameBinder(()=>create(h));
+ const same=s.shares.find(o=>o.all===h.all&&(h.all||o.songs.map(x=>x[0]).join()===h.songs.map(x=>x[0]).join())&&!h.from&&!o.from);
+ const made=same||{...h,id:s.nextId++};
+ if(!same)s.shares.push(made);
+ if(!main.hidden)binder();
+ result(made);
+ if(!same)copy(made);
+}
+// One line to paste into a chat. The link goes last so nothing sticks to it.
+const plain=t=>{const d=document.createElement('div');d.innerHTML=t;return d.textContent};
+// The passcode rides after #, which browsers never send to the server.
+const link=h=>`https://choir.example/s/${h.id}k7Qm2x`;
+const message=h=>`【合唱练习】${plain(h.all?s.name:label(h))}${h.from?'，'+h.from+'开始':''}，密码 ${s.code}，点击链接开始练习：${link(h)}#${s.code}`;
+const copy=h=>{navigator.clipboard?.writeText(message(h)).catch(()=>{});say('已复制')};
+function result(h){
+ const n=(h.all?s.songs:h.songs).length;
+ const scope=h.all?`${n} 首 · 包含之后添加的乐谱`:n===1?'仅这首乐谱':`仅所选的 ${n} 首`;
+ show(h.all?'分享谱夹':'分享乐谱',`<div class="foliohead winter-head">${cover}<div class="grow"><b>${h.all?s.name:label(h)}</b><small>${scope}</small>${h.from?`<small>${h.from}开始</small>`:''}</div></div><div class="row"><b>谱夹密码</b><b>${s.code}</b></div>${pill('copy','复制链接和密码','solid')}${pill('manage','管理分享')}`,{
+  copy:()=>copy(h),
+  manage:()=>manage(h)
+ });
+}
+// Rarely needed, so one step further in. Same rows as the menu of a score.
+const bin='M5 5l14 14M19 5 5 19',eye='M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12zm10-3a3 3 0 1 0 0 6 3 3 0 0 0 0-6',lock='M5 11h14v10H5zM8 11V7a4 4 0 0 1 8 0v4m-4 4v2',chain='M10 13l4-4m-6 6-2 2a3 3 0 0 1-4-4l4-4a3 3 0 0 1 4 0m4 0 2-2a3 3 0 0 1 4 4l-4 4a3 3 0 0 1-4 0';
+function manage(h){
+ const item=(id,icon,t,d,c='')=>`<button type="button" class="listitem ${c}" id="${id}">${ico(icon,22)}<div class="grow"><b>${t}</b><small>${d}</small></div></button>`;
+ show('管理分享',`<div class="sheetmenu">${item('both',chain,'复制链接和密码',`正在分享：${label(h)}`)}${item('newcode',lock,'更改密码',`当前密码：${s.code}`)}${item('off',bin,'关闭分享','链接将立即失效','trash')}${item('view',eye,'预览','查看团员看到的页面')}</div>`,{
+  both:()=>copy(h),
+  newcode:()=>choose(false,()=>{result(h);copy(h)}),
+  view:()=>member(h,s.code),
+  off:()=>show('关闭分享？','<p>链接将立即失效，团员无法再打开。谱夹和乐谱会保留。</p>'+pill('sure','关闭分享','solid')+pill('keep','取消'),{keep:()=>manage(h),sure:()=>{s.shares=s.shares.filter(o=>o!==h);main.hidden?close():binder()}})
+ });
+}
+
+function practice(i,viewer){
+ const song=viewer?viewer.songs[i]:s.songs[i];
+ app(`index.html?lang=zh#id=${song[1]}`,d=>{
+  d.querySelector('#ch-phone .name').textContent=song[0];
+  const sub=d.querySelector('#ch-phone .sub'),lib=d.querySelector('#ch-phone .library'),share=d.querySelector('#ch-phone .share');
+  // The app asks for a part by itself the first time. Only the singer's side shows it here.
+  const asks=!d.querySelector('#ch-phone .cover').hidden;
+  if(asks&&(!viewer||s.voiced))d.querySelector('.choices button').click();
+  if(!viewer){
+   sub.textContent='‹ 返回谱夹';take(lib,binder);
+   take(share,()=>{
+    const bar=d.querySelector('.location').textContent.match(/\d+/)?.[0]||'1';
+    show(`分享${song[0]}`,`<p>仅分享这首乐谱。</p>${row('here',`从第 ${bar} 小节开始`,false)}${pill('go','分享这首乐谱','solid')}`,{go:()=>sign({songs:[song],all:false,from:$('[data-pick=here]').getAttribute('aria-pressed')==='true'?`从第 ${bar} 小节`:''})});
+    $('[data-pick=here]').onclick=e=>flip(e.currentTarget);
+   });
+  }else{
+   const one=!viewer.all&&viewer.songs.length===1;
+   share.hidden=true;
+   sub.textContent=one?'有人分享给你':'‹ 返回谱夹';
+   take(lib,one?()=>{}:()=>inside(viewer));
+   if(!s.voiced&&asks)d.querySelectorAll('.choices button').forEach(b=>b.addEventListener('click',()=>s.voiced=true));
+   else if(!s.voiced){
+    // The player's own voice sheet, with nothing chosen yet.
+    d.querySelector('#ch-phone .part').click();
+    d.querySelector('#ch-settings-title').textContent='选择你的声部';
+    d.querySelector('.choices .quiet').hidden=true;
+    d.querySelectorAll('.choices [aria-pressed]').forEach(b=>{b.removeAttribute('aria-pressed');[...b.children].slice(1).forEach(c=>c.hidden=true);b.addEventListener('click',()=>s.voiced=true)});
+    const tip=d.createElement('p');tip.textContent='你的选择会被保存，可随时在右上角更改。';
+    d.querySelector('.choices').prepend(tip);
+    const box=d.querySelector('.sheet');box.tabIndex=-1;box.style.outline='none';box.focus();
+   }
+  }
+ });
+}
+function member(h,code=''){
+ role('团员（没有登录）');
+ const songs=h.all?s.songs:h.songs;
+ page(`<div class="unlock">${cover}<h1>${h.all?s.name:label(h)}</h1><p class="plain">${songs.length} 首乐谱 · 请输入密码</p>
+ <form class="binder-form"><div class="pin"><span></span><span></span><span></span><span></span><input id="pass" inputmode="numeric" autocomplete="off" aria-label="4 位谱夹密码" aria-describedby="err"></div><small id="err" role="alert"></small><button class="pill solid">打开</button></form>
+ <p class="plain ask">没有密码？请联系分享者。</p><small class="ask">原型密码：${s.code}</small></div>`);
+ const pass=$('#pass'),cells=[...stage.querySelectorAll('.pin span')];
+ const paint=()=>cells.forEach((c,i)=>{c.textContent=pass.value[i]||'';c.classList.toggle('next',i===pass.value.length);c.classList.toggle('full',i<pass.value.length)});
+ const open=()=>{
+  if(pass.value.length<4){$('#err').textContent='请输入 4 位密码。';pass.focus();return}
+  if(pass.value!==s.code){$('#err').textContent='密码错误，请重试。';$('.pin').classList.add('wrong');pass.value='';paint();pass.focus();return}
+  const v={...h,songs};songs.length===1&&!h.all?practice(0,v):inside(v);
+ };
+ keepEnd(pass);
+ pass.oninput=()=>{pass.value=pass.value.replace(/\D/g,'').slice(0,4);paint();if(pass.value){$('#err').textContent='';$('.pin').classList.remove('wrong')}if(pass.value.length===4)open()};
+ stage.querySelector('form').onsubmit=e=>{e.preventDefault();open()};
+ paint();
+ if(!code){pass.focus();return}
+ // Filled from the link: show it arriving, then open. Still typed by hand if it is wrong.
+ pass.readOnly=true;
+ const still=matchMedia('(prefers-reduced-motion: reduce)').matches;
+ const fill=n=>{
+  if(!pass.isConnected)return;
+  pass.value=still?code:code.slice(0,n);paint();
+  if(pass.value.length<4)setTimeout(fill,130,n+1);
+  else setTimeout(()=>{if(pass.isConnected){pass.readOnly=false;open()}},still?0:350);
+ };
+ setTimeout(fill,300,1);
+}
+function inside(v){
+ role('团员（没有登录）');
+ page(`<div class="foliohead">${cover}<div class="grow"><h1>${v.all?s.name:label(v)}</h1><small>${v.songs.length} 首 · 仅供查看和练习</small></div></div>
+ ${v.songs.map(([n],i)=>`<button type="button" class="listitem" data-song="${i}"><span class="note">${ico(note)}</span><div class="grow"><b>${n}</b><small>SATB</small></div>${ico(right,16)}</button>`).join('')}`);
+ stage.querySelectorAll('[data-song]').forEach(b=>b.onclick=()=>practice(+b.dataset.song,v));
+}
+veil.addEventListener('click',e=>{if(e.target===veil)close()});
+addEventListener('keydown',e=>{if(e.key==='Escape')close()});
+$('#again').onclick=()=>{s=fresh();home()};
+const lift=()=>{const v=visualViewport;veil.style.paddingBottom=Math.max(0,innerHeight-v.height-v.offsetTop)+'px'};
+if(window.visualViewport){visualViewport.addEventListener('resize',lift);visualViewport.addEventListener('scroll',lift)}
+home();
+</script>

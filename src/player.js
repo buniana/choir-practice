@@ -198,8 +198,18 @@ function draw() {
   if (selection) {
     q(".chosen").textContent = bounds
       ? (isEnglish ? "Bars " : "第 ") + describe(...bounds) + uiText(" 小节")
-      : uiText("选择小节");
-    q(".commitLoop").disabled = !bounds;
+      : loop
+        ? uiText("未选择小节")
+        : uiText("选择小节");
+    // Changing a loop to nothing selected is how it ends.
+    q(".chosen").classList.toggle("empty", loop && !bounds);
+    q(".clearRange").hidden = !loop || !bounds;
+    q(".commitLoop").disabled = !bounds && !loop;
+    q(".commitLoop").textContent = !loop
+      ? uiText("开始循环")
+      : bounds
+        ? uiText("完成")
+        : uiText("退出循环");
   }
   q(".part span").textContent = voices[part];
   q(".menu").style.setProperty("--slide", mix * 100 + "%");
@@ -256,7 +266,9 @@ function draw() {
     ? gesture?.dragging
       ? uiText("拖到谱面上沿或下沿，停一下翻页")
       : !bounds
-        ? uiText("在谱上拖选一段，或轻点单个小节")
+        ? loop
+          ? uiText("在谱上重新拖选，或退出循环")
+          : uiText("在谱上拖选一段，或轻点单个小节")
         : selection.anchor !== null
           ? uiText("可再点结束小节，或拖动两端微调")
           : uiText("拖动两端微调，或在谱上重新拖选")
@@ -596,6 +608,16 @@ function pickBar(m) {
   }
   draw();
 }
+function clearRange() {
+  selection.bounds = null;
+  selection.anchor = null;
+  draw();
+}
+q(".clearRange").onclick = () => {
+  if (!selection || gesture?.picking) return;
+  clearRange();
+  q(".commitLoop").focus({ preventScroll: true });
+};
 q(".loop").onclick = () => {
   if (loop) {
     loop = false;
@@ -615,8 +637,21 @@ q(".cancelLoop").onclick = () => {
   if (resume) q(".play").onclick();
 };
 q(".commitLoop").onclick = () => {
-  if (!selection?.bounds || gesture?.picking) return;
-  [left, right] = selection.bounds;
+  if (!selection || gesture?.picking) return;
+  const { bounds, resume, page } = selection,
+    changing = loop;
+  if (!bounds) {
+    if (!loop) return;
+    loop = false;
+    selection = null;
+    browsing = page;
+    draw();
+    save();
+    q(".loop").focus({ preventScroll: true });
+    if (resume) q(".play").onclick();
+    return;
+  }
+  [left, right] = bounds;
   selection = null;
   browsing = null;
   pos = starts[left];
@@ -625,6 +660,8 @@ q(".commitLoop").onclick = () => {
   draw();
   save();
   q(".loop").focus({ preventScroll: true });
+  // A changed loop goes on playing only if it was playing before.
+  if (changing && !resume) return;
   return q(".play").onclick();
 };
 rows.forEach(
@@ -641,7 +678,7 @@ rows.forEach(
     (r.onclick = (e) => {
       if (preventTap && e.detail) return;
       const box = notationBounds(r),
-        x = ((e.clientX - box.left) * 350) / box.width;
+        x = ((e.clientX - box.left) * staffWidth) / box.width;
       if (selection) {
         const zone = e.detail
           ? r.zones.find((z) => x < z.end) || r.zones.at(-1)
@@ -724,7 +761,7 @@ function hitBar(x, y) {
       return dist(candidate) < dist(best) ? candidate : best;
     });
   const box = notationBounds(r),
-    px = ((x - box.left) * 350) / box.width;
+    px = ((x - box.left) * staffWidth) / box.width;
   const zone = r.zones.find((z) => px <= z.end) || r.zones.at(-1);
   let grip = null;
   if (selection?.bounds) {
@@ -736,6 +773,7 @@ function hitBar(x, y) {
   }
   return { m: zone.measure, grip };
 }
+let lastTap = null;
 function startDrag(g, e) {
   const { m, grip } = hitBar(e.clientX, e.clientY);
   const old = selection.bounds;
@@ -876,6 +914,19 @@ panel.onpointerup = (e) => {
     dragMove(g, e);
     clearTimeout(g.wait);
     gesture = null;
+    // A double tap clears the selection.
+    const tap = !g.dragging && { x: g.x, y: g.y, at: performance.now() };
+    if (
+      tap &&
+      lastTap &&
+      tap.at - lastTap.at < 350 &&
+      Math.hypot(tap.x - lastTap.x, tap.y - lastTap.y) < 24
+    ) {
+      lastTap = null;
+      clearRange();
+      return;
+    }
+    lastTap = tap;
     draw();
     return;
   }
@@ -950,6 +1001,7 @@ function showNotice(message, warning = false) {
         ? "M12 8v5m0 3v.1M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0"
         : "m5 12 5 5 9-10",
     );
+  toast.classList.toggle("warning", warning);
   toast.querySelector("span").textContent = message;
   toast.classList.add("visible");
   noticeTimer = setTimeout(hideNotice, warning ? 2200 : 1600);
@@ -1003,8 +1055,10 @@ function showSheet() {
     "cubic-bezier(.18,.9,.25,1.035)",
   );
 }
+// The first time, a part has to be picked before the sheet goes away.
+let mustChoose = false;
 function close() {
-  if (closing || cover.hidden) return;
+  if (closing || cover.hidden || mustChoose) return;
   hideNotice();
   closing = true;
   const finish = () => {
@@ -1065,29 +1119,109 @@ function menu(from, title, options, selected, action) {
     };
     q(".choices").append(b);
   });
-  showSheet();
+  if (cover.hidden || closing) showSheet();
+  sheet.scrollTop = 0;
   (q(".choices button[aria-pressed=true]") || q(".choices button")).focus({
     preventScroll: true,
   });
 }
 function chooseVoice() {
-  menu(q(".part"), uiText("我的声部"), voices, part, (i) => (part = i));
+  menu(q(".part"), uiText("我的声部"), voices, part, (i) => {
+    part = i;
+    voiced = true;
+  });
   action(uiText("修改声部名字"), editVoices).classList.add("quiet");
 }
-function editVoices() {
+function askVoice() {
+  menu(q(".part"), uiText("选择你的声部"), voices, -1, (i) => {
+    part = i;
+    voiced = true;
+    mustChoose = false;
+    q(".sheet > .line > button").style.visibility = "";
+  });
+  mustChoose = true;
+  q(".sheet > .line > button").style.visibility = "hidden";
+  const tip = document.createElement("p");
+  tip.textContent = uiText("你的选择会被保存，可随时在右上角更改。");
+  choices.prepend(tip);
+  choices.querySelectorAll("button").forEach((b) => b.removeAttribute("aria-pressed"));
+  sheet.tabIndex = -1;
+  sheet.style.outline = "none";
+  sheet.focus({ preventScroll: true });
+}
+function editVoices(focusIndex = part) {
+  q(".sheet strong").textContent = uiText("选择要改名的声部");
+  choices.replaceChildren();
+  const items = voices.map((name, index) => {
+    const button = action(name, () => editVoiceName(index));
+    button.classList.add("voice-rename-row");
+    const names = document.createElement("span");
+    names.textContent = name;
+    if (name !== standardNames[index]) {
+      const original = document.createElement("small");
+      original.textContent = standardNames[index];
+      names.append(original);
+    }
+    const arrow = document.createElement("span");
+    arrow.setAttribute("aria-hidden", "true");
+    arrow.textContent = "›";
+    button.replaceChildren(names, arrow);
+    return button;
+  });
+  action(uiText("返回声部列表"), chooseVoice).classList.add("quiet");
+  items[focusIndex]?.focus();
+}
+function fitVoiceEditor() {
+  const viewport = window.visualViewport;
+  if (!viewport || cover.hidden || !q(".voice-names")) return;
+  const visibleBottom = viewport.offsetTop + viewport.height;
+  const hiddenBottom = Math.max(0, cover.getBoundingClientRect().bottom - visibleBottom);
+  cover.style.setProperty("--voice-keyboard-inset", hiddenBottom + "px");
+}
+window.visualViewport?.addEventListener("resize", fitVoiceEditor);
+window.visualViewport?.addEventListener("scroll", fitVoiceEditor);
+function editVoiceName(index) {
   q(".sheet strong").textContent = uiText("修改声部名字");
   choices.replaceChildren();
-  voices.forEach((name, j) => {
-    const input = field(standardNames[j]);
-    input.value = name;
-    input.maxLength = 20;
-    input.oninput = () => renameVoice(j, input.value);
-    input.onkeydown = (e) => {
-      if (e.key === "Enter" && !e.isComposing) input.blur();
-    };
-  });
-  info(uiText("只改这台设备上的显示。清空就会恢复原来的名字。"));
-  action(uiText("完成"), close, true);
+  const form = document.createElement("form");
+  form.className = "voice-names";
+  const field = document.createElement("label");
+  const label = document.createElement("span");
+  label.textContent = standardNames[index];
+  const input = document.createElement("input");
+  input.type = "text";
+  input.autocomplete = "off";
+  input.enterKeyHint = "done";
+  input.placeholder = standardNames[index];
+  input.value = customNames[index] || "";
+  input.maxLength = 20;
+  input.setAttribute("aria-describedby", "voice-name-help");
+  field.append(label, input);
+  const help = document.createElement("p");
+  help.id = "voice-name-help";
+  help.textContent = uiText("留空会使用原名。名称保存在这台设备。");
+  const footer = document.createElement("div");
+  footer.className = "voice-name-actions";
+  const cancel = document.createElement("button");
+  cancel.type = "button";
+  cancel.textContent = uiText("取消");
+  cancel.onclick = () => editVoices(index);
+  const saveButton = document.createElement("button");
+  saveButton.type = "submit";
+  saveButton.className = "primary";
+  saveButton.textContent = uiText("保存名称");
+  form.onsubmit = (event) => {
+    event.preventDefault();
+    renameVoice(index, input.value);
+    editVoices(index);
+  };
+  footer.append(cancel, saveButton);
+  form.append(field, help, footer);
+  choices.append(form);
+  sheet.scrollTop = 0;
+  fitVoiceEditor();
+  input.focus({ preventScroll: true });
+  if (input.value) input.select();
 }
 q(".part").onclick = chooseVoice;
 function drawTempo() {

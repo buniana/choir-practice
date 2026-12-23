@@ -19,11 +19,18 @@ const cloud = url
     ",{auth:{flowType:'pkce',detectSessionInUrl:false}});" +
     read("cloud.js")
   : "const db=null;";
+// The binder page owns its styles; the app borrows all but the page background.
+const binderStyles = read("binders.html")
+  .match(/<style>([\s\S]*?)<\/style>/)[1]
+  .replace(/^body\{.*$/m, "");
 const source = [
   read("language.js"),
   read("import.js"),
   read("musicxml.js"),
   cloud,
+  read("staff.js"),
+  read("library.js"),
+  read("folder.js"),
   read("home.js"),
   read("start.js").replace(
     "// INSERT_PLAYER",
@@ -46,8 +53,8 @@ const html = `<!doctype html>
 <meta name="apple-mobile-web-app-title" content="合唱练习">
 <link rel="apple-touch-icon" href="./choir.png"><link rel="manifest" href="./app.webmanifest">
 <meta name="color-scheme" content="light dark"><meta name="referrer" content="no-referrer">
-<title>合唱练习</title><style>${read("player.css") + read("home.css")}</style></head>
-<body>${read("home.html") + read("player.html")}<script>${outputFiles[0].text.replace(/<\/script/gi, "<\\/script")}</script></body></html>`;
+<title>合唱练习</title><style>${read("player.css") + read("home.css") + binderStyles}</style></head>
+<body>${read("home.html") + read("folder.html") + read("player.html")}<script>${outputFiles[0].text.replace(/<\/script/gi, "<\\/script")}</script></body></html>`;
 mkdirSync("dist", { recursive: true });
 if (portfolio) {
   const standalone = html
@@ -62,5 +69,5 @@ if (portfolio) {
 }
 writeFileSync("dist/index.html", html);
 console.log(url ? "已启用 Supabase" : "本机练习模式");
-for (const file of ["app.webmanifest", "choir.png"])
+for (const file of ["app.webmanifest", "choir.png", "binders.html"])
   copyFileSync("src/" + file, "dist/" + file);

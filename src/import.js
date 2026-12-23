@@ -639,23 +639,30 @@ function assemble(raw, title) {
 }
 const keyRoom = (key) =>
   key ? 15 + (Math.abs(key) - 1) * (Math.abs(key) > 2 ? 8 : 10) : 0;
-function layout(song) {
+// A phone line is 350 units and holds two bars at most. A wider line takes as
+// many as fit at the same density.
+function layout(song, width = 350) {
   const length = song.parts[0].length,
     keyAt = (m) => song.keys?.[m] ?? song.key,
     meterAt = (m) => String(song.meters?.[m] ?? "4,4");
   for (let m = 0; m < length;) {
     let end = m + 1;
-    const room = 291 - Math.max(0, keyRoom(keyAt(m)) - 25);
-    if (
+    const room = width - 59 - Math.max(0, keyRoom(keyAt(m)) - 25),
+      most = width > 350 ? 8 : 2;
+    while (
       end < length &&
+      end - m < most &&
       // A new key or time signature is printed at the start of a line.
       keyAt(m) === keyAt(end) &&
       meterAt(m) === meterAt(end) &&
       song.parts.every(
         (p, j) =>
-          [m, end]
+          Array.from({ length: end - m + 1 }, (_, i) => m + i)
             .flatMap((b) => columns([p[b], ...(song.more?.[j]?.[b] || [])]))
-            .reduce((s, c) => s + c.w, 16) < room,
+            .reduce((s, c) => s + c.w, 8 * (end - m + 1)) <
+          // Without words the notes can sit closer, so a busy beatbox part
+          // does not leave everyone else with one bar a line.
+          room * (width > 350 && !p.slice(m, end + 1).flat().some((e) => e[4]) ? 1.3 : 1),
       )
     )
       end++;
@@ -745,5 +752,21 @@ function demo() {
     song.parts.push(notes);
     song.events.push(events);
   }
+  return layout(song);
+}
+
+function warmupDemo() {
+  const song = demo();
+  song.title = "清晨练声";
+  song.demo = false;
+  song.demoId = "warmup-demo";
+  song.tempo = [[0, 76, "Andante"]];
+  for (const part of song.parts)
+    for (const bar of part)
+      for (const note of bar) {
+        note[4] = "la";
+        note[7] = 18;
+      }
+  song.lines = [];
   return layout(song);
 }

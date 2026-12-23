@@ -3,12 +3,13 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import { JSDOM } from "jsdom";
 const html = fs.readFileSync("dist/index.html", "utf8");
-function page(hash = "#id=demo") {
+function page(hash = "#id=demo", voice = "S 女高声部") {
   const { window: w } = new JSDOM(html, {
     url: "https://example.org/" + hash,
     runScripts: "dangerously",
     beforeParse(w) {
       w.TextDecoder = TextDecoder;
+      if (voice) w.localStorage.setItem("choir:voice-name", voice);
     },
   });
   return { w, q: (s) => w.document.querySelector(s) };
@@ -34,27 +35,37 @@ test("四声部、速度、节拍器和本机读谱入口", () => {
   assert.match(q(".choices").textContent, /打开本机乐谱/);
   w.close();
 });
-test("声部可以改名，刷新后保留，清空恢复原名", () => {
+test("逐个编辑声部名称，可取消或保存，刷新后保留，清空恢复原名", () => {
   const { w, q } = page();
   assert.equal(q(".part span").textContent, "S 女高声部");
   const edit = () => {
     q(".part").click();
     q(".choices .quiet").click();
-    return w.document.querySelectorAll(".choices input");
   };
-  const type = (input, text) => {
-    input.value = text;
-    input.dispatchEvent(new w.Event("input"));
+  const choose = (index) => {
+    w.document.querySelectorAll(".voice-rename-row")[index].click();
+    assert.equal(w.document.querySelectorAll(".choices input").length, 1);
+    return q(".voice-names input");
   };
-  let inputs = edit();
-  assert.equal(inputs.length, 4);
-  type(inputs[0], "<b>小鸟组</b>");
+  const saveName = () => q(".voice-name-actions .primary").click();
+  edit();
+  assert.equal(w.document.querySelectorAll(".voice-rename-row").length, 4);
+  const firstInput = choose(0);
+  assert.match(firstInput.closest("label").textContent, /S 女高声部/);
+  firstInput.value = "未保存";
+  q('.voice-name-actions button[type="button"]').click();
+  assert.equal(q(".part span").textContent, "S 女高声部");
+  assert.equal(w.localStorage.getItem("choir:names:demo"), null);
+  choose(0).value = "<b>小鸟组</b>";
+  assert.equal(q(".part span").textContent, "S 女高声部");
+  saveName();
+  choose(1).value = "第二组";
+  saveName();
   assert.equal(q(".part span").textContent, "<b>小鸟组</b>");
   assert.equal(q(".part b"), null);
   const saved = w.localStorage.getItem("choir:names:demo");
-  assert.deepEqual(JSON.parse(saved), { 0: "<b>小鸟组</b>" });
-  q(".choices .primary").click();
-  assert.equal(q(".cover").hidden, true);
+  assert.deepEqual(JSON.parse(saved), { 0: "<b>小鸟组</b>", 1: "第二组" });
+  assert.equal(q(".voice-rename-row small").textContent, "S 女高声部");
   const { window: again } = new JSDOM(html, {
     url: "https://example.org/#id=demo",
     runScripts: "dangerously",
@@ -68,8 +79,10 @@ test("声部可以改名，刷新后保留，清空恢复原名", () => {
     "<b>小鸟组</b>",
   );
   again.close();
-  inputs = edit();
-  type(inputs[0], "  ");
+  choose(0).value = "  ";
+  saveName();
+  choose(1).value = "";
+  saveName();
   assert.equal(q(".part span").textContent, "S 女高声部");
   assert.equal(w.localStorage.getItem("choir:names:demo"), null);
   w.close();
@@ -529,5 +542,57 @@ test("Standalone portfolio opens without history or storage access", () => {
   q(".speed").click();
   assert.equal(q(".done").textContent, "Done");
   assert.equal(q(".cover").hidden, false);
+  w.close();
+});
+test("第一次练习必须先选声部，之后按声部名字记住", () => {
+  const { w, q } = page("#id=demo", null);
+  assert.equal(q(".cover").hidden, false);
+  assert.equal(q(".sheet strong").textContent, "选择你的声部");
+  assert.equal(q(".choices [aria-pressed]"), null);
+  q(".sheet button").click();
+  q(".cover").click();
+  assert.equal(q(".cover").hidden, false);
+  w.dispatchEvent(new w.Event("pagehide"));
+  assert.equal(w.localStorage.getItem("choir:voice-name"), null);
+  w.document.querySelectorAll(".choices button")[2].click();
+  assert.equal(q(".cover").hidden, true);
+  assert.equal(q(".part span").textContent, "T 男高声部");
+  assert.equal(w.localStorage.getItem("choir:voice-name"), "T 男高声部");
+  q(".part").click();
+  assert.equal(q(".sheet strong").textContent, "我的声部");
+  q(".sheet button").click();
+  assert.equal(q(".cover").hidden, true);
+  w.close();
+  const known = page("#id=demo", "T 男高声部");
+  assert.equal(known.q(".cover").hidden, true);
+  assert.equal(known.q(".part span").textContent, "T 男高声部");
+  known.w.close();
+  const other = page("#id=demo", "Vp");
+  assert.equal(other.q(".cover").hidden, false);
+  other.w.close();
+});
+test("修改循环时可以清除选择再退出，取消则保留原来的循环", () => {
+  const { w, q } = page("#id=demo&bar=10&end=12&bpm=102");
+  const looping = () => q(".loop").getAttribute("aria-pressed");
+  q(".editLoop").click();
+  assert.equal(q(".commitLoop").textContent, "完成");
+  q(".clearRange").click();
+  assert.equal(q(".chosen").textContent, "未选择小节");
+  assert.equal(q(".commitLoop").textContent, "退出循环");
+  assert.equal(q(".clearRange").hidden, true);
+  assert.equal(q(".live .picking"), null);
+  q(".cancelLoop").click();
+  assert.equal(looping(), "true");
+  assert.match(q(".editLoop").textContent, /10–12/);
+  q(".editLoop").click();
+  q(".clearRange").click();
+  q(".commitLoop").click();
+  assert.equal(looping(), "false");
+  assert.equal(q(".loopEditor").hidden, true);
+  assert.equal(q(".editLoop").hidden, true);
+  q(".loop").click();
+  assert.equal(q(".commitLoop").textContent, "开始循环");
+  assert.equal(q(".commitLoop").disabled, true);
+  assert.equal(q(".clearRange").hidden, true);
   w.close();
 });
