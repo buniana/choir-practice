@@ -42,6 +42,10 @@ const failedRows = (failed) =>
   failed
     .map(([name, why]) => `<p class="failed"><b>${plain(name)}</b>${plain(why)}</p>`)
     .join("");
+function practise({ id, song }) {
+  rememberLast(song);
+  location.hash = "id=" + id;
+}
 // Straight after an import the new scores can be opened, without looking for them.
 function showImported(entries, failed) {
   const [entry] = entries,
@@ -138,10 +142,6 @@ ${asList ? list.map(listRow).join("") : `<div class="shelf">${list.map(shelfTile
     } catch {}
     await showFolder();
     part$(".mode").focus({ preventScroll: true });
-  };
-  const practise = ({ id, song }) => {
-    rememberLast(song);
-    location.hash = "id=" + id;
   };
   if (last) part$(".resume").onclick = () => practise(last);
   for (const button of folder.querySelectorAll("[data-score]"))
