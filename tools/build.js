@@ -48,6 +48,11 @@ const { outputFiles } = await build({
   target: "es2022",
   minify: !!url,
 });
+// Only Vercel serves this script, so other builds go without it.
+const statistics =
+  process.env.VERCEL && !portfolio
+    ? `<script>${read("analytics.js")}</script><script defer src="/_vercel/insights/script.js"></script>`
+    : "";
 const html = `<!doctype html>
 <html lang="zh-CN"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
@@ -57,7 +62,7 @@ const html = `<!doctype html>
 <link rel="apple-touch-icon" href="./choir.png"><link rel="manifest" href="./app.webmanifest">
 <meta name="color-scheme" content="light dark"><meta name="referrer" content="no-referrer">
 <title>合唱练习</title><style>${read("player.css") + read("home.css") + binderStyles}</style></head>
-<body>${read("home.html") + read("folder.html") + read("player.html")}<script>${outputFiles[0].text.replace(/<\/script/gi, "<\\/script")}</script></body></html>`;
+<body>${read("home.html") + read("folder.html") + read("player.html")}<script>${outputFiles[0].text.replace(/<\/script/gi, "<\\/script")}</script>${statistics}</body></html>`;
 mkdirSync("dist", { recursive: true });
 if (portfolio) {
   const standalone = html
