@@ -43,9 +43,11 @@ const titles = (w) =>
   [...w.document.querySelectorAll("#songfoliopreview .content .listitem b")].map((b) => b.textContent);
 test("导入多首后首页就是谱夹，坏文件单独说明，重新打开后还在，可以改名和删除", async () => {
   const db = new IDBFactory();
-  // The test double cannot clone a file, so keep only what it can store.
-  const put = IDBObjectStore.prototype.put;
+  // Safari's private browsing refuses files in the database, so none may be put there.
+  const put = IDBObjectStore.prototype.put,
+    kept = [];
   IDBObjectStore.prototype.put = function (value) {
+    if (value.id !== "private-check") kept.push(value.file);
     return put.call(this, { ...JSON.parse(JSON.stringify(value)), file: null });
   };
   const first = await page(db);
@@ -57,6 +59,10 @@ test("导入多首后首页就是谱夹，坏文件单独说明，重新打开�
   await wait(() => !first.q("#songfoliopreview").hidden);
   assert.deepEqual(titles(first.w), ["甲", "乙"]);
   assert.equal(first.q("#desk").hidden, true);
+  assert.deepEqual(
+    kept.map((file) => [file.name, new TextDecoder().decode(file.bytes)]),
+    [["甲.musicxml", score("C")], ["乙.musicxml", score("D")]],
+  );
   assert.match(first.q("#songfoliopreview .sheet").textContent, /坏的\.musicxml/);
   first.q("#songfoliopreview .confirm").click();
   assert.equal(first.q("#songfoliopreview .veil").hidden, true);
@@ -80,4 +86,27 @@ test("导入多首后首页就是谱夹，坏文件单独说明，重新打开�
   await wait(() => !again.q("#desk").hidden);
   assert.equal(again.q("#songfoliopreview").hidden, true);
   again.w.close();
+});
+test("无痕浏览时说明乐谱不会保留，平时不提示，检查后不留下任何东西", async () => {
+  const put = IDBObjectStore.prototype.put;
+  for (const refuses of [true, false]) {
+    const db = new IDBFactory();
+    IDBObjectStore.prototype.put = function (value) {
+      if (value.id !== "private-check") return put.call(this, value);
+      const request = put.call(this, { id: value.id });
+      if (!refuses) return request;
+      // As Safari does it: the request fails instead of throwing.
+      const failed = { error: { name: "UnknownError" } };
+      request.onsuccess = () => {
+        this.transaction.abort();
+        failed.onerror();
+      };
+      return failed;
+    };
+    const { w, q } = await page(db);
+    assert.equal(q("#desk").hidden, false);
+    assert.equal(/关闭无痕浏览/.test(q("#desk .private").textContent), refuses);
+    w.close();
+  }
+  IDBObjectStore.prototype.put = put;
 });

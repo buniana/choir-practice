@@ -1,6 +1,7 @@
 // Imported scores stay on this device in IndexedDB, with the original file kept
 // for sharing later. Without IndexedDB the app keeps only the last score.
-let shelf = null;
+let shelf = null,
+  privateBrowsing = false;
 const settle = (request) =>
   new Promise((resolve, reject) => {
     request.onsuccess = () => resolve(request.result);
@@ -13,6 +14,7 @@ async function openShelf() {
     request.onupgradeneeded = () =>
       request.result.createObjectStore("scores", { keyPath: "id" });
     shelf = await settle(request);
+    privateBrowsing = await refusesFiles();
     // The one score older versions kept.
     if (local?.parts?.length && !(await shelfGet(songId(local))))
       await shelfAdd(local, null);
@@ -20,6 +22,24 @@ async function openShelf() {
     shelf = null;
   }
 }
+// Safari says nowhere that a page is private, but only then does it refuse to
+// store a file. The trial is always undone, so it never leaves anything behind.
+function refusesFiles() {
+  return new Promise((resolve) => {
+    try {
+      const store = scores("readwrite"),
+        trial = store.put({ id: "private-check", file: new File(["1"], "1") });
+      trial.onsuccess = () => {
+        store.transaction.abort();
+        resolve(false);
+      };
+      trial.onerror = () => resolve(trial.error?.name === "UnknownError");
+    } catch {
+      resolve(false);
+    }
+  });
+}
+const privateNote = "无痕浏览不会保留乐谱，如需保存请关闭无痕浏览";
 const scores = (mode) => shelf.transaction("scores", mode).objectStore("scores");
 const shelfGet = (id) => settle(scores("readonly").get(id));
 async function shelfList() {
@@ -31,8 +51,14 @@ async function shelfAdd(song, file) {
     old = await shelfGet(id);
   // A name the user chose survives importing the same score again.
   if (old) song.title = old.song.title;
+  // Safari's private browsing refuses to store a File, so keep its bytes.
+  const original = file && {
+    name: file.name,
+    type: file.type || "",
+    bytes: await file.arrayBuffer(),
+  };
   const store = scores("readwrite");
-  store.put({ id, song, file: file || old?.file || null, added: old?.added || Date.now() });
+  store.put({ id, song, file: original || old?.file || null, added: old?.added || Date.now() });
   await new Promise((resolve, reject) => {
     store.transaction.oncomplete = resolve;
     store.transaction.onabort = store.transaction.onerror = () =>

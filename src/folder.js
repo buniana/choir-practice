@@ -81,7 +81,7 @@ async function showFolder(failed = []) {
   const last = list.length > 1 && local && list.find(({ id }) => id === songId(local));
   part$(".content").innerHTML = `<div class="row"><h1>${uiText("谱夹")}</h1><button type="button" class="lang">${isEnglish ? "中文" : "EN"}</button><button type="button" class="round" aria-label="${uiText("导入乐谱")}">${folderIcon("plus", 23)}</button></div>
 ${last ? `<button type="button" class="resume">${cover}<div class="grow"><small>${uiText("继续练习")}</small><b>${plain(last.song.title)}</b><small>${barText(last)}</small></div>${folderIcon("next", 18)}</button>` : ""}
-<section class="library-group"><h2>${uiText("本机乐谱")}</h2><small>${uiText("仅保存在此设备，清除浏览器数据后将丢失")}</small>
+<section class="library-group"><h2>${uiText("本机乐谱")}</h2><small>${uiText(privateBrowsing ? privateNote : "仅保存在此设备，清除浏览器数据后将丢失")}</small>
 ${list
   .map(
     (entry, i) =>

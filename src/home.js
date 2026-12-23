@@ -4,6 +4,7 @@ let activeFile;
 function showDesk() {
   watchAddress();
   desk.hidden = false;
+  if (privateBrowsing) find(".private").lastChild.textContent = uiText(privateNote);
   const binderLink = find(".binder-trial");
   binderLink.hidden = standalone;
   if (isEnglish) binderLink.href = "./binders.html?lang=en";
