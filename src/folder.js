@@ -173,7 +173,7 @@ function scoreMenu(entry) {
     ["trash", uiText("删除"), () => deleteScore(entry), uiText("仅从此设备删除")],
   ];
   const sheet = folderSheet(
-    `<span class="note">${folderIcon("note", 20)}</span><span>${plain(entry.song.title)}</span>`,
+    `<span class="note">${folderIcon("note", 22)}</span><span>${plain(entry.song.title)}</span>`,
     `<div class="sheetmenu">${items.map(([icon, label, , note]) => `<button type="button" class="listitem ${icon}">${folderIcon(icon, 22)}<div class="grow"><b>${label}</b><small>${note}</small></div></button>`).join("")}</div>`,
   );
   sheet.querySelectorAll(".sheetmenu button").forEach((button, i) => {

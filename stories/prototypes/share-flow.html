@@ -106,13 +106,14 @@ function sign(h){
  if(s.signedIn)return create(h);
  show('登录后开启分享','<p>登录后可以在其他设备管理这个谱夹和它的分享链接。团员只需要谱夹密码。</p>'+pill('g','用 Google 继续','solid')+pill('m','用邮箱继续')+'<button type="button" class="mode wide" id="later">暂不分享</button>'+'<small>原型里不会真的登录。</small>',{later:close,g:()=>{s.signedIn=true;create(h)},m:()=>{s.signedIn=true;create(h)}});
 }
-const pinHTML='<div class="pin"><span></span><span></span><span></span><span></span><input inputmode="numeric" maxlength="4" autocomplete="off" aria-label="4 位谱夹密码" aria-describedby="err"></div><small id="err" role="alert"></small>';
+const pinHTML='<div class="pin"><span></span><span></span><span></span><span></span><input inputmode="numeric" autocomplete="off" aria-label="4 位谱夹密码" aria-describedby="err"></div><small id="err" role="alert"></small>';
 // First share: name the binder and choose its passcode. Later it only changes the passcode.
 function choose(first,done){
  show(first?'分享谱夹':'更改密码',`<form class="binder-form">${first?'<label><span>谱夹名称</span><input id="name" maxlength="40" value="我的谱夹"></label>':'<p>更改后，之前分享的密码将失效，请重新分享。</p>'}<div class="row coderow"><span>${first?'设置 4 位密码':'新密码'}</span><button type="button" class="mode" id="random">随机生成</button></div>${pinHTML}<button class="pill solid">${first?'复制链接和密码':'更改并复制'}</button></form>`);
  const pass=sheet.querySelector('.pin input'),cells=[...sheet.querySelectorAll('.pin span')];
  const paint=()=>{$('#err').textContent='';cells.forEach((c,i)=>{c.textContent=pass.value[i]||'';c.classList.toggle('next',i===pass.value.length);c.classList.toggle('full',i<pass.value.length)})};
- pass.oninput=()=>{pass.value=pass.value.replace(/\D/g,'');paint()};
+ keepEnd(pass);
+ pass.oninput=()=>{pass.value=pass.value.replace(/\D/g,'').slice(0,4);paint()};
  $('#random').onclick=()=>{pass.value=String(Math.floor(Math.random()*1e4)).padStart(4,'0');paint()};
  sheet.querySelector('form').onsubmit=e=>{e.preventDefault();
   if(pass.value.length<4){$('#err').textContent='请输入 4 位密码。';return}
@@ -121,6 +122,9 @@ function choose(first,done){
  };
  paint();
 }
+// The four cells are one field. Keep its caret at the end, so tapping any cell
+// carries on typing and backspace always takes the last digit.
+const keepEnd=i=>{const end=()=>i.setSelectionRange(i.value.length,i.value.length);for(const e of['focus','click','pointerup','keydown'])i.addEventListener(e,end)};
 const esc=t=>t.replace(/[&<>"']/g,c=>`&#${c.charCodeAt(0)};`);
 function create(h){
  if(!s.code)return choose(true,()=>create(h));
@@ -191,7 +195,7 @@ function member(h,code=''){
  role('团员（没有登录）');
  const songs=h.all?s.songs:h.songs;
  page(`<div class="unlock">${cover}<h1>打开共享谱夹</h1><p class="plain">${h.all?s.name:label(h)} · ${songs.length} 首</p>
- <form class="binder-form"><div class="pin"><span></span><span></span><span></span><span></span><input id="pass" inputmode="numeric" maxlength="4" autocomplete="off" aria-label="4 位谱夹密码" aria-describedby="err"></div><small id="err" role="alert"></small><button class="pill solid">打开</button></form>
+ <form class="binder-form"><div class="pin"><span></span><span></span><span></span><span></span><input id="pass" inputmode="numeric" autocomplete="off" aria-label="4 位谱夹密码" aria-describedby="err"></div><small id="err" role="alert"></small><button class="pill solid">打开</button></form>
  <p class="plain ask">没有密码？请联系分享者。</p><small class="ask">原型密码：${s.code}</small></div>`);
  const pass=$('#pass'),cells=[...stage.querySelectorAll('.pin span')];
  const paint=()=>cells.forEach((c,i)=>{c.textContent=pass.value[i]||'';c.classList.toggle('next',i===pass.value.length);c.classList.toggle('full',i<pass.value.length)});
@@ -200,7 +204,8 @@ function member(h,code=''){
   if(pass.value!==s.code){$('#err').textContent='密码错误，请重试。';$('.pin').classList.add('wrong');pass.value='';paint();pass.focus();return}
   const v={...h,songs};songs.length===1&&!h.all?practice(0,v):inside(v);
  };
- pass.oninput=()=>{pass.value=pass.value.replace(/\D/g,'');paint();if(pass.value){$('#err').textContent='';$('.pin').classList.remove('wrong')}if(pass.value.length===4)open()};
+ keepEnd(pass);
+ pass.oninput=()=>{pass.value=pass.value.replace(/\D/g,'').slice(0,4);paint();if(pass.value){$('#err').textContent='';$('.pin').classList.remove('wrong')}if(pass.value.length===4)open()};
  stage.querySelector('form').onsubmit=e=>{e.preventDefault();open()};
  paint();
  if(!code){pass.focus();return}
