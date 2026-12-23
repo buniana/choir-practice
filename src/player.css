@@ -626,8 +626,6 @@
 }
 #ch-phone .loopEditor .cancelLoop {
   background: var(--soft);
-  justify-self: start;
-  padding: 0 17px;
 }
 #ch-phone .loopEditor .commitLoop {
   background: var(--ink);
@@ -644,6 +642,14 @@
 }
 #ch-phone .selecting .chosen.empty {
   color: var(--hint);
+}
+#ch-phone .typeRange {
+  padding: 0;
+  color: inherit;
+}
+/* Next to the clear button there is no room for the arrow as well. */
+#ch-phone .typeRange:has(+ .clearRange:not([hidden])) .icon {
+  display: none;
 }
 #ch-phone .clearRange {
   padding: 0;
@@ -929,6 +935,28 @@ body {
   justify-content: center;
   text-align: center;
 }
+#ch-phone .bar-range > div {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+#ch-phone .bar-range label > span {
+  font-weight: 400;
+}
+#ch-phone .bar-range p {
+  margin: 6px 0 14px;
+  font-size: 12px;
+}
+#ch-phone .bar-range p.wrong {
+  color: light-dark(#8d342a, #ffa69a);
+}
+#ch-phone .choices .bar-range .primary {
+  margin: 0;
+}
+#ch-phone .choices .bar-range .primary:disabled {
+  background: var(--soft);
+  color: var(--hint);
+}
 #ch-phone .rail {
   height: clamp(24px, var(--rail-height), min(224px, 70%));
 }
@@ -976,15 +1004,17 @@ html:lang(en) #ch-phone .choices button {
 html:lang(en) #ch-phone .foot {
   text-wrap: balance;
 }
+@media (max-width: 380px) {
+  #ch-phone .loopEditor {
+    grid-template-columns: 76px 1fr 76px;
+  }
+}
 @media (max-width: 365px) {
   html:lang(en) #ch-phone .jump {
     flex-wrap: wrap;
   }
   html:lang(en) #ch-phone .loopEditor {
     gap: 4px;
-  }
-  #ch-phone .loopEditor {
-    grid-template-columns: 76px 1fr 76px;
   }
   #ch-phone .clearRange {
     margin-left: -6px;

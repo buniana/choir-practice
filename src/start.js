@@ -144,6 +144,15 @@ async function start() {
   const kept =
     shelf && trialId !== "demo" && (await shelfGet(trialId));
   if (kept) {
+    const old = kept.versions?.find((v) => String(v.saved) === params.get("version"));
+    // Only to look at: nothing here changes what is practised or shared.
+    if (old) {
+      const song = await readVersion(old);
+      song.title = kept.song.title;
+      openPlayer(song, {});
+      q(".sub").textContent = `‹ ${uiText("返回谱夹")} · ${dayText(old.saved)}`;
+      return;
+    }
     rememberLast(kept.song);
     return openPlayer(kept.song);
   }

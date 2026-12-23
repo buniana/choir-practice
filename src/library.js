@@ -46,19 +46,20 @@ async function shelfList() {
   const list = await settle(scores("readonly").getAll());
   return list.sort((a, b) => a.added - b.added);
 }
+// Safari's private browsing refuses to store a File, so keep its bytes.
+// A real File is told apart by arrayBuffer(): newer ones also have a bytes() method.
+const keepable = async (file) =>
+  typeof file.arrayBuffer === "function"
+    ? { name: file.name, type: file.type || "", bytes: await file.arrayBuffer() }
+    : file;
 async function shelfAdd(song, file) {
   const id = songId(song),
     old = await shelfGet(id);
   // A name the user chose survives importing the same score again.
   if (old) song.title = old.song.title;
-  // Safari's private browsing refuses to store a File, so keep its bytes.
-  const original = file && {
-    name: file.name,
-    type: file.type || "",
-    bytes: await file.arrayBuffer(),
-  };
+  const original = file && (await keepable(file));
   const store = scores("readwrite");
-  store.put({ id, song, file: original || old?.file || null, added: old?.added || Date.now() });
+  store.put({ ...old, id, song, file: original || old?.file || null, added: old?.added || Date.now() });
   await new Promise((resolve, reject) => {
     store.transaction.oncomplete = resolve;
     store.transaction.onabort = store.transaction.onerror = () =>
@@ -99,17 +100,26 @@ function rememberLast(song) {
 }
 // Reads every file and keeps what works. Returns the files that did not.
 async function importFiles(files) {
-  const failed = [];
-  const added = new Set();
+  const failed = [],
+    clashes = [],
+    added = new Set(),
+    before = await shelfList();
   for (const file of files)
     try {
       if (!/\.(msc[zx]|musicxml|mxl|xml)$/i.test(file.name))
         throw Error("请选择 MuseScore 或 MusicXML 格式的乐谱。");
-      const song = await readScore(file);
+      const song = await readScore(file),
+        original = await keepable(file),
+        twin = before.find((e) => e.id === songId(song)),
+        entry = twin || before.find((e) => sameName(e, song, file));
+      if (entry && !(twin && (await sameScore(twin, song, original)))) {
+        clashes.push({ entry, song, file: original });
+        continue;
+      }
       added.add(await shelfAdd(song, file));
       rememberLast(song);
     } catch (error) {
       failed.push([file.name, importMessage(error)]);
     }
-  return { added: [...added], failed };
+  return { added: [...added], failed, clashes };
 }

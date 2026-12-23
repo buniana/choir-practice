@@ -540,3 +540,30 @@ test("修改循环时可以清除选择再退出，取消则保留原来的循�
   assert.equal(q(".clearRange").hidden, true);
   w.close();
 });
+test("输入起止小节号可以跨页设置循环，超出范围时不能完成", () => {
+  const { w, q } = page("#id=demo&bar=1");
+  q(".loop").click();
+  q(".typeRange").click();
+  const [from, to] = w.document.querySelectorAll(".bar-range input"),
+    done = q(".bar-range .primary");
+  const type = (field, value) => {
+    field.value = value;
+    field.dispatchEvent(new w.Event("input", { bubbles: true }));
+  };
+  assert.equal(done.disabled, true);
+  type(from, "14");
+  type(to, "17");
+  assert.equal(done.disabled, true);
+  assert.equal(q(".bar-range p").textContent, "请输入 1 至 16 之间的小节号");
+  type(to, "0");
+  assert.equal(done.disabled, true);
+  type(to, "3x");
+  assert.equal(to.value, "3");
+  assert.equal(q(".bar-range p").textContent, "全曲共 16 小节");
+  done.click();
+  assert.match(q(".chosen").textContent, /3–14/);
+  assert.equal(q(".commitLoop").disabled, false);
+  q(".cancelLoop").click();
+  assert.equal(q(".loop").getAttribute("aria-pressed"), "false");
+  w.close();
+});

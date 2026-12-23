@@ -2,24 +2,11 @@
 // Leaders sign in, name the binder, set one passcode and hand out links.
 // Singers open a link with that passcode and have no account.
 // Everything goes through the functions in supabase/migrations/002_sharing.sql.
-const say = (zh, en) => (isEnglish ? en : zh);
 async function rpc(name, args) {
   const { data, error } = await db.rpc(name, args);
   if (error) throw error;
   return data;
 }
-function friendly(error) {
-  const text = String(error?.message || "");
-  if (error?.shown) return text;
-  if (/fetch|network|load failed/i.test(text))
-    return say("网络连接失败，请稍后重试。", "No connection. Please try again.");
-  if (/binder full/.test(text))
-    return say("谱夹已满，最多 100 首或约 45 MB。", "This binder is full: 100 scores or about 45 MB.");
-  if (/jwt|permission denied|sign in/i.test(text))
-    return say("登录已过期，请重新登录。", "Please sign in again.");
-  return say("操作未完成，请稍后重试。", "That did not work. Please try again.");
-}
-const shownError = (text) => Object.assign(Error(text), { shown: true });
 
 // The owner's binder as the server knows it, kept for the next visit so the page
 // does not wait for the network.
@@ -74,31 +61,8 @@ function shareLabel(share) {
     n = share.scores.length;
   return n === 1 ? titleOf(first) : say(`${titleOf(first)} 等 ${n} 首`, `${titleOf(first)} and ${n - 1} more`);
 }
-const button = (name, text, look = "") => `<button type="button" class="pill ${look}" data-do="${name}">${text}</button>`;
-const problem = '<small class="problem" role="alert"></small>';
 const pickRow = (id, text, on) =>
   `<button type="button" class="pick" aria-pressed="${on}" data-pick="${plain(id)}"><span>${plain(text)}</span>${folderIcon("tick", 18)}</button>`;
-function shareSheet(title, body, actions = {}) {
-  const sheet = folderSheet(title, body);
-  for (const [name, run] of Object.entries(actions)) {
-    const target = sheet.querySelector(`[data-do=${name}]`);
-    if (target) target.onclick = () => busy(target, run);
-  }
-  return sheet;
-}
-// One tap at a time, and what went wrong stays in the sheet.
-async function busy(target, run) {
-  const alert = part$(".sheet [role=alert]");
-  if (alert) alert.textContent = "";
-  target.disabled = true;
-  try {
-    await run();
-  } catch (error) {
-    if (alert?.isConnected) alert.textContent = friendly(error);
-  } finally {
-    target.disabled = false;
-  }
-}
 function flipPick(row) {
   row.setAttribute("aria-pressed", String(row.getAttribute("aria-pressed") !== "true"));
 }
@@ -108,7 +72,7 @@ const picked = () => [...folder.querySelectorAll(".pick[aria-pressed=true]")].ma
 async function encoded(entry) {
   if (!entry.file)
     throw shownError(say(`「${entry.song.title}」没有保存原文件，请重新导入后再分享。`, `Import “${entry.song.title}” again to share it.`));
-  const bytes = new Uint8Array(entry.file.bytes || (await entry.file.arrayBuffer()));
+  const bytes = new Uint8Array((await keepable(entry.file)).bytes);
   if (bytes.length > 5e6)
     throw shownError(say(`「${entry.song.title}」超过 5 MB，无法分享。`, `“${entry.song.title}” is over 5 MB and cannot be shared.`));
   let text = "";
@@ -133,6 +97,17 @@ async function upload(entries, listed, progress = () => {}) {
       score_listed: listed,
     });
   }
+}
+
+async function replaceInCloud(entry, next) {
+  await rpc("replace_choir_score", {
+    old_local_id: entry.id,
+    score_local_id: next.id,
+    score_filename: next.file?.name?.slice(-200) || "score.mscz",
+    score_bars: next.song.parts[0].length,
+    score_parts: next.song.parts.length,
+    score_content: await encoded(next),
+  });
 }
 
 // Sharing --------------------------------------------------------------------
@@ -637,10 +612,20 @@ async function guestOpened(token, code, data, bar) {
   }
   const facts = (s) => scoreFacts({ song: { parts: Array(s.parts).fill(Array(s.bars)) } });
   guestPage(
-    `<div class="foliohead">${folderCover()}<div class="grow"><h1>${plain(shareTitle(data))}</h1><small>${countText(data.count)} · ${say("仅供查看和练习", "To view and practise")}</small></div></div>${data.scores.map((s) => `<button type="button" class="listitem" data-song="${s.id}"><span class="note">${folderIcon("note", 20)}</span><div class="grow"><b>${plain(s.title)}</b><small>${facts(s)}</small></div>${folderIcon("next", 18)}</button>`).join("") || `<p class="plain">${say("谱夹里还没有乐谱。", "There are no scores yet.")}</p>`}`,
+    `<div class="foliohead">${folderCover()}<div class="grow"><h1>${plain(shareTitle(data))}</h1><small>${countText(data.count)} · ${say("仅供查看和练习", "To view and practise")}</small></div></div>${data.scores.map((s) => `<button type="button" class="listitem" data-song="${s.id}"><span class="note">${folderIcon("note", 20)}</span><div class="grow"><b>${plain(s.title)}</b><small>${facts(s)}${s.updated ? " · " + say(`${dayText(s.updated)}更新`, `Updated ${dayText(s.updated)}`) : ""}</small></div>${folderIcon("next", 18)}</button>`).join("") || `<p class="plain">${say("谱夹里还没有乐谱。", "There are no scores yet.")}</p>`}`,
   );
   for (const row of folder.querySelectorAll("[data-song]"))
     row.onclick = () => (location.hash = "song=" + row.dataset.song);
+}
+// A singer keeps the voice, names and speed when the leader replaces a score.
+function followVersion(score, song) {
+  const key = "choir:guest-score:" + score,
+    now = { id: songId(song), names: JSON.stringify(song.names || null) };
+  try {
+    const before = JSON.parse(localStorage.getItem(key));
+    if (before && before.id !== now.id && before.names === now.names) carrySettings(before.id, now.id);
+    localStorage.setItem(key, JSON.stringify(now));
+  } catch {}
 }
 async function openGuestScore(token, code, id, options) {
   const data = await rpc("open_choir_score", { link_token: token, score: id, code });
@@ -648,6 +633,7 @@ async function openGuestScore(token, code, id, options) {
   const bytes = Uint8Array.from(atob(data.content), (c) => c.charCodeAt(0));
   const song = await readScore(new File([bytes], data.filename));
   song.title = data.title;
+  followVersion(id, song);
   folder.hidden = true;
   openPlayer(song, options);
   return true;

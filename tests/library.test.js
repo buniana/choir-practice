@@ -146,3 +146,34 @@ test("导入一首后可以直接开始练习", async () => {
   w.close();
   IDBObjectStore.prototype.put = put;
 });
+test("导入同名的新版会先询问，更新后旧版留在历史中，可以恢复", async () => {
+  const put = IDBObjectStore.prototype.put;
+  IDBObjectStore.prototype.put = function (value) {
+    return put.call(this, { ...JSON.parse(JSON.stringify(value)), file: null });
+  };
+  const { w, q, choose } = await page(new IDBFactory()),
+    act = (name) => q(`#songfoliopreview [data-do=${name}]`).click(),
+    title = () => q("#folder-title")?.textContent;
+  choose("#ch-phone .file", [["甲.musicxml", score("C")]]);
+  await wait(() => titles(w).length === 1);
+  choose("#songfoliopreview .folder-file", [["甲 (1).musicxml", score("D").replace("<score-partwise>", "<score-partwise><work><work-title>甲</work-title></work>")]]);
+  await wait(() => title() === "更新已有的乐谱？");
+  act("yes");
+  await wait(() => title() === "已更新");
+  assert.deepEqual(titles(w), ["甲"]);
+  choose("#songfoliopreview .folder-file", [["甲.musicxml", score("E")]]);
+  await wait(() => title() === "更新已有的乐谱？");
+  act("both");
+  await wait(() => title() === "已导入");
+  assert.deepEqual(titles(w), ["甲", "甲"]);
+  q("[data-more]").click();
+  q(".sheetmenu .versions").click();
+  assert.equal(w.document.querySelectorAll("[data-version]").length, 1);
+  q("[data-version]").click();
+  await wait(() => /的版本$/.test(title()));
+  act("back");
+  await wait(() => title() === "版本管理");
+  assert.equal(w.document.querySelectorAll("[data-version]").length, 1);
+  w.close();
+  IDBObjectStore.prototype.put = put;
+});

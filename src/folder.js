@@ -15,6 +15,7 @@ const folderIcons = {
   close: "M6 6l12 12M6 18L18 6",
   rename: "M4 20h4L19 9l-4-4L4 16zM13 7l4 4",
   trash: "M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13",
+  versions: "M4 4v5h5M4.6 9A8 8 0 1 1 4 13M12 8v4.5l3 1.8",
   more: "M5 12h.01M12 12h.01M19 12h.01",
   list: "M8 6h12M8 12h12M8 18h12M4 6h.1M4 12h.1M4 18h.1",
   shelf: "M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z",
@@ -64,13 +65,13 @@ const importedCard = (entry) =>
 // While the binder is shared: whether singers see this one.
 const accessNote = ({ id }) => (db ? accessText(id) : "");
 // Straight after an import the new scores can be opened, without looking for them.
-function showImported(entries, failed) {
+function showImported(entries, failed, updated) {
   const [entry] = entries,
     single = entries.length === 1 && !failed.length,
     n = entries.length;
   const sheet = folderSheet(
     single
-      ? uiText("已导入")
+      ? uiText(updated.length ? "已更新" : "已导入")
       : isEnglish
         ? `${countText(n)} imported${failed.length ? `, ${failed.length} failed` : ""}`
         : `已导入 ${n} 首${failed.length ? `，${failed.length} 首失败` : "乐谱"}`,
@@ -131,7 +132,7 @@ const listRow = (entry, i) =>
   `<div class="swipeline"><div class="swipe"><div class="listrow"><button type="button" class="listitem" data-score="${i}"><span class="note">${folderIcon("note", 20)}</span><div class="grow"><b>${plain(entry.song.title)}</b><small>${scoreFacts(entry)}${accessNote(entry)}</small></div></button>${moreButton(entry, i)}</div><button type="button" class="swipe-remove" data-remove="${i}" tabindex="-1" aria-hidden="true">${uiText("删除")}</button></div></div>`;
 const shelfTile = (entry, i) =>
   `<div class="tile"><button type="button" data-score="${i}"><span class="sheetcover" aria-hidden="true">${coverLines(entry.song)}</span><b>${plain(entry.song.title)}</b><small>${scoreFacts(entry)}${accessNote(entry)}</small></button>${moreButton(entry, i)}</div>`;
-async function showFolder({ added = [], failed = [], decided = false } = {}) {
+async function showFolder({ added = [], failed = [], clashes = [], updated = [], decided = false } = {}) {
   watchAddress();
   if (db && !account) await findAccount();
   const list = await shelfList();
@@ -196,13 +197,26 @@ ${db ? shareSection() : ""}
   watchSwipes();
   for (const button of folder.querySelectorAll("[data-more]"))
     button.onclick = () => scoreMenu(list[button.dataset.more]);
+  // A file that looks like a new version of a score here: replace it, or keep both.
+  if (clashes.length) {
+    const [clash, ...rest] = clashes;
+    if (db) watchShareSection();
+    return askReplace(clash, (done = {}) =>
+      showFolder({
+        added: done.id ? [...added.filter((id) => id !== done.was), done.id] : added,
+        failed,
+        clashes: rest.map((c) => (c.entry.id === clash.entry.id && done.updated ? { ...c, entry: done.updated } : c)),
+        updated: done.updated ? [...updated.filter((id) => id !== done.was), done.id] : updated,
+      }),
+    );
+  }
   const entries = added.map((id) => list.find((e) => e.id === id)).filter(Boolean);
   // In a shared binder the owner decides first whether singers see the new ones.
   const undecided =
-    db && !decided && wholeShare() ? entries.filter((e) => !isListed(e.id)) : [];
+    db && !decided && wholeShare() ? entries.filter((e) => !isListed(e.id) && !updated.includes(e.id)) : [];
   if (undecided.length)
-    askAccess(undecided, () => showFolder({ added, failed, decided: true }));
-  else if (entries.length) showImported(entries, failed);
+    askAccess(undecided, () => showFolder({ added, failed, updated, decided: true }));
+  else if (entries.length) showImported(entries, failed, updated);
   else showFailed(failed);
   if (db) {
     watchShareSection();
@@ -256,6 +270,7 @@ function scoreMenu(entry) {
     ...(db
       ? [["share", uiText("分享"), () => shareScore(entry.id, entry.song.title), uiText("仅分享这首乐谱")]]
       : []),
+    ["versions", uiText("版本管理"), () => showVersions(entry), uiText("查看历史版本，或更新乐谱")],
     ["rename", uiText("重命名"), () => renameScore(entry), uiText("在谱夹和练习页中显示")],
     ...(db && wholeShare()
       ? [
