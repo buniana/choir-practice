@@ -39,7 +39,7 @@ function closeFolderSheet() {
 function showFailed(failed) {
   if (!failed.length) return;
   const sheet = folderSheet(
-    uiText("有乐谱没导入"),
+    uiText("部分乐谱导入失败"),
     failed
       .map(([name, why]) => `<p class="failed"><b>${plain(name)}</b><br>${plain(why)}</p>`)
       .join("") +
@@ -81,7 +81,7 @@ async function showFolder(failed = []) {
   const last = list.length > 1 && local && list.find(({ id }) => id === songId(local));
   part$(".content").innerHTML = `<div class="row"><h1>${uiText("谱夹")}</h1><button type="button" class="lang">${isEnglish ? "中文" : "EN"}</button><button type="button" class="round" aria-label="${uiText("导入乐谱")}">${folderIcon("plus", 23)}</button></div>
 ${last ? `<button type="button" class="resume">${cover}<div class="grow"><small>${uiText("继续练习")}</small><b>${plain(last.song.title)}</b><small>${barText(last)}</small></div>${folderIcon("next", 18)}</button>` : ""}
-<section class="library-group"><h2>${uiText("本机乐谱")}</h2><small>${uiText("只存在这台设备，清除浏览器数据会丢失")}</small>
+<section class="library-group"><h2>${uiText("本机乐谱")}</h2><small>${uiText("仅保存在此设备，清除浏览器数据后将丢失")}</small>
 ${list
   .map(
     (entry, i) =>
@@ -169,12 +169,12 @@ function watchSwipes() {
 // Each choice replaces the sheet's content, so the sheet stays where it is.
 function scoreMenu(entry) {
   const items = [
-    ["rename", uiText("修改名字"), () => renameScore(entry)],
-    ["trash", uiText("删除"), () => deleteScore(entry)],
+    ["rename", uiText("重命名"), () => renameScore(entry), uiText("在谱夹和练习页中显示")],
+    ["trash", uiText("删除"), () => deleteScore(entry), uiText("仅从此设备删除")],
   ];
   const sheet = folderSheet(
     plain(entry.song.title),
-    `<div class="sheetmenu">${items.map(([icon, label]) => `<button type="button" class="listitem ${icon}">${folderIcon(icon, 22)}<b>${label}</b></button>`).join("")}</div>`,
+    `<div class="sheetmenu">${items.map(([icon, label, , note]) => `<button type="button" class="listitem ${icon}">${folderIcon(icon, 22)}<div class="grow"><b>${label}</b><small>${note}</small></div></button>`).join("")}</div>`,
   );
   sheet.querySelectorAll(".sheetmenu button").forEach((button, i) => {
     button.onclick = items[i][2];
@@ -182,15 +182,15 @@ function scoreMenu(entry) {
 }
 function renameScore(entry) {
   const sheet = folderSheet(
-    uiText("修改名字"),
-    `<form class="binder-form"><label><span>${uiText("乐谱名字")}</span><input maxlength="80" autocomplete="off" value="${plain(entry.song.title)}"></label><small role="alert"></small><button class="pill solid">${uiText("保存名称")}</button></form>`,
+    uiText("重命名"),
+    `<form class="binder-form"><label><span>${uiText("乐谱名称")}</span><input maxlength="80" autocomplete="off" value="${plain(entry.song.title)}"></label><small role="alert"></small><button class="pill solid">${uiText("保存名称")}</button></form>`,
   );
   const input = sheet.querySelector("input");
   sheet.querySelector("form").onsubmit = async (e) => {
     e.preventDefault();
     const title = input.value.trim();
     if (!title) {
-      sheet.querySelector("[role=alert]").textContent = uiText("请填写名字。");
+      sheet.querySelector("[role=alert]").textContent = uiText("请输入名称。");
       return;
     }
     await shelfRename(entry, title);
@@ -201,8 +201,8 @@ function renameScore(entry) {
 }
 function deleteScore({ id, song }) {
   const sheet = folderSheet(
-    uiText("删除这首谱？"),
-    `<p>${plain(song.title)}<br>${uiText("只从这台设备删除，你的原文件不受影响。")}</p><button type="button" class="pill solid remove">${uiText("删除")}</button>`,
+    uiText("删除乐谱？"),
+    `<p>${plain(song.title)}<br>${uiText("仅从此设备删除，原文件不受影响。")}</p><button type="button" class="pill solid remove">${uiText("删除")}</button>`,
   );
   sheet.querySelector(".remove").onclick = async (e) => {
     e.currentTarget.disabled = true;
