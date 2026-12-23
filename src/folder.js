@@ -38,13 +38,43 @@ function closeFolderSheet() {
   part$(".veil").hidden = true;
   part$(".main").inert = false;
 }
+const failedRows = (failed) =>
+  failed
+    .map(([name, why]) => `<p class="failed"><b>${plain(name)}</b>${plain(why)}</p>`)
+    .join("");
+// Straight after an import the new scores can be opened, without looking for them.
+function showImported(entries, failed) {
+  const [entry] = entries,
+    single = entries.length === 1 && !failed.length,
+    n = entries.length;
+  const sheet = folderSheet(
+    single
+      ? uiText("已导入")
+      : isEnglish
+        ? `${countText(n)} imported`
+        : `已导入 ${n} 首乐谱`,
+    single
+      ? `<div class="imported"><span class="sheetcover" aria-hidden="true">${coverLines(entry.song)}</span><div class="grow"><b>${plain(entry.song.title)}</b><small>${scoreFacts(entry)}</small></div></div><button type="button" class="pill solid" data-open="0">${uiText("开始练习")}</button><button type="button" class="pill confirm">${uiText("完成")}</button>`
+      : `<div class="failedlist" tabindex="0">${entries
+          .map(
+            (e, i) =>
+              `<button type="button" class="listitem" data-open="${i}"><span class="note">${folderIcon("note", 20)}</span><div class="grow"><b>${plain(e.song.title)}</b><small>${scoreFacts(e)}</small></div>${folderIcon("next", 18)}</button>`,
+          )
+          .join("")}${
+          failed.length
+            ? `<h3>${isEnglish ? `${countText(failed.length)} not imported` : `${failed.length} 首未能导入`}</h3>${failedRows(failed)}`
+            : ""
+        }</div><button type="button" class="pill solid confirm">${uiText("完成")}</button>`,
+  );
+  for (const button of sheet.querySelectorAll("[data-open]"))
+    button.onclick = () => practise(entries[button.dataset.open]);
+  sheet.querySelector(".confirm").onclick = closeFolderSheet;
+}
 function showFailed(failed) {
   if (!failed.length) return;
   const sheet = folderSheet(
     uiText("部分乐谱导入失败"),
-    `<div class="failedlist" tabindex="0">${failed
-      .map(([name, why]) => `<p class="failed"><b>${plain(name)}</b>${plain(why)}</p>`)
-      .join("")}</div>` +
+    `<div class="failedlist" tabindex="0">${failedRows(failed)}</div>` +
       `<button type="button" class="pill solid confirm">${uiText("知道了")}</button>`,
   );
   sheet.querySelector(".confirm").onclick = closeFolderSheet;
@@ -80,7 +110,7 @@ const listRow = (entry, i) =>
   `<div class="swipeline"><div class="swipe"><div class="listrow"><button type="button" class="listitem" data-score="${i}"><span class="note">${folderIcon("note", 20)}</span><div class="grow"><b>${plain(entry.song.title)}</b><small>${scoreFacts(entry)}</small></div></button>${moreButton(entry, i)}</div><button type="button" class="swipe-remove" data-remove="${i}" tabindex="-1" aria-hidden="true">${uiText("删除")}</button></div></div>`;
 const shelfTile = (entry, i) =>
   `<div class="tile"><button type="button" data-score="${i}"><span class="sheetcover" aria-hidden="true">${coverLines(entry.song)}</span><b>${plain(entry.song.title)}</b><small>${scoreFacts(entry)}</small></button>${moreButton(entry, i)}</div>`;
-async function showFolder(failed = []) {
+async function showFolder({ added = [], failed = [] } = {}) {
   watchAddress();
   const list = await shelfList();
   if (!list.length) {
@@ -133,7 +163,7 @@ ${asList ? list.map(listRow).join("") : `<div class="shelf">${list.map(shelfTile
     part$(".round").disabled = true;
     part$(".folder-status").textContent = uiText("正在读谱…");
     const result = await importFiles(files);
-    await showFolder(result.failed);
+    await showFolder(result);
   };
   for (const button of folder.querySelectorAll("[data-remove]"))
     button.onclick = async () => {
@@ -144,7 +174,9 @@ ${asList ? list.map(listRow).join("") : `<div class="shelf">${list.map(shelfTile
   watchSwipes();
   for (const button of folder.querySelectorAll("[data-more]"))
     button.onclick = () => scoreMenu(list[button.dataset.more]);
-  showFailed(failed);
+  const entries = added.map((id) => list.find((e) => e.id === id)).filter(Boolean);
+  if (entries.length) showImported(entries, failed);
+  else showFailed(failed);
 }
 // Rows are native side scrollers, so touch and trackpads feel right by
 // themselves; a mouse drags them. The menu offers the same without a gesture.
