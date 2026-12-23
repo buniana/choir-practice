@@ -642,7 +642,7 @@
   align-items: center;
   justify-content: center;
 }
-#ch-phone .chosen.empty {
+#ch-phone .selecting .chosen.empty {
   color: var(--hint);
 }
 #ch-phone .clearRange {
