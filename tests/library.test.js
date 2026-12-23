@@ -63,7 +63,7 @@ test("导入多首后首页就是谱夹，坏文件单独说明，重新打开�
     kept.map((file) => [file.name, new TextDecoder().decode(file.bytes)]),
     [["甲.musicxml", score("C")], ["乙.musicxml", score("D")]],
   );
-  assert.match(first.q("#songfoliopreview .sheet").textContent, /已导入 2 首.*甲.*乙.*1 首未能导入.*坏的\.musicxml/s);
+  assert.match(first.q("#songfoliopreview .sheet").textContent, /已导入 2 首，1 首失败.*甲.*乙.*1 首未能导入.*坏的\.musicxml/s);
   assert.equal(first.w.document.querySelectorAll("[data-open]").length, 2);
   first.q("#songfoliopreview .confirm").click();
   assert.equal(first.q("#songfoliopreview .veil").hidden, true);
