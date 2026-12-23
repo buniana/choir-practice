@@ -16,6 +16,7 @@
 #songfoliopreview .coderow{margin:16px 0 0}
 #songfoliopreview .sheet .plain{font-size:14px;color:var(--sub)}
 #songfoliopreview .mode.wide{width:100%;margin-top:6px}
+#songfoliopreview .unlock h1{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;overflow-wrap:anywhere}
 #songfoliopreview .unlock .book{width:48px;height:62px;margin:16px 0 20px}
 #songfoliopreview .unlock form{margin:24px 0 0}
 #songfoliopreview .unlock .pill{margin-top:20px}
@@ -109,15 +110,18 @@ function sign(h){
 const pinHTML='<div class="pin"><span></span><span></span><span></span><span></span><input inputmode="numeric" autocomplete="off" aria-label="4 位谱夹密码" aria-describedby="err"></div><small id="err" role="alert"></small>';
 // First share: name the binder and choose its passcode. Later it only changes the passcode.
 function choose(first,done){
- show(first?'分享谱夹':'更改密码',`<form class="binder-form">${first?'<label><span>谱夹名称</span><input id="name" maxlength="40" value="我的谱夹"></label>':'<p>更改后，之前分享的密码将失效，请重新分享。</p>'}<div class="row coderow"><span>${first?'设置 4 位密码':'新密码'}</span><button type="button" class="mode" id="random">随机生成</button></div>${pinHTML}<button class="pill solid">${first?'复制链接和密码':'更改并复制'}</button></form>`);
+ show(first?'分享谱夹':'更改密码',`<form class="binder-form">${first?'<label><span>谱夹名称</span><input id="name" maxlength="40" autocomplete="off" placeholder="例如：冬季音乐会" aria-describedby="nameerr"></label><small id="nameerr" role="alert"></small>':'<p>更改后，之前分享的密码将失效，请重新分享。</p>'}<div class="row coderow"><span>${first?'设置 4 位密码':'新密码'}</span><button type="button" class="mode" id="random">随机生成</button></div>${pinHTML}<button class="pill solid">${first?'复制链接和密码':'更改并复制'}</button></form>`);
  const pass=sheet.querySelector('.pin input'),cells=[...sheet.querySelectorAll('.pin span')];
  const paint=()=>{$('#err').textContent='';cells.forEach((c,i)=>{c.textContent=pass.value[i]||'';c.classList.toggle('next',i===pass.value.length);c.classList.toggle('full',i<pass.value.length)})};
  keepEnd(pass);
  pass.oninput=()=>{pass.value=pass.value.replace(/\D/g,'').slice(0,4);paint()};
+ if(first)$('#name').oninput=()=>$('#nameerr').textContent='';
  $('#random').onclick=()=>{pass.value=String(Math.floor(Math.random()*1e4)).padStart(4,'0');paint()};
  sheet.querySelector('form').onsubmit=e=>{e.preventDefault();
+  const name=first&&$('#name').value.trim();
+  if(first&&!name){$('#nameerr').textContent='请输入谱夹名称。';$('#name').focus();return}
   if(pass.value.length<4){$('#err').textContent='请输入 4 位密码。';return}
-  if(first)s.name=esc($('#name').value.trim()||'我的谱夹');
+  if(first)s.name=esc(name);
   s.code=pass.value;done();
  };
  paint();
@@ -194,7 +198,7 @@ function practice(i,viewer){
 function member(h,code=''){
  role('团员（没有登录）');
  const songs=h.all?s.songs:h.songs;
- page(`<div class="unlock">${cover}<h1>打开共享谱夹</h1><p class="plain">${h.all?s.name:label(h)} · ${songs.length} 首</p>
+ page(`<div class="unlock">${cover}<h1>${h.all?s.name:label(h)}</h1><p class="plain">${songs.length} 首乐谱 · 请输入密码</p>
  <form class="binder-form"><div class="pin"><span></span><span></span><span></span><span></span><input id="pass" inputmode="numeric" autocomplete="off" aria-label="4 位谱夹密码" aria-describedby="err"></div><small id="err" role="alert"></small><button class="pill solid">打开</button></form>
  <p class="plain ask">没有密码？请联系分享者。</p><small class="ask">原型密码：${s.code}</small></div>`);
  const pass=$('#pass'),cells=[...stage.querySelectorAll('.pin span')];
