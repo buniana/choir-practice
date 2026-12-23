@@ -1,7 +1,7 @@
 // Included only in builds configured with a project URL and publishable key.
-// Leaders sign in, name the binder, set one passcode and hand out links.
+// Leaders sign in, name the binder and hand out links, each with its own passcode.
 // Singers open a link with that passcode and have no account.
-// Everything goes through the functions in supabase/migrations/002_sharing.sql.
+// Everything goes through the functions in supabase/migrations.
 async function rpc(name, args) {
   const { data, error } = await db.rpc(name, args);
   if (error) throw error;
@@ -45,6 +45,8 @@ async function refreshOnce() {
   if (before !== JSON.stringify(mine) && part$(".veil").hidden && !folder.hidden && !part$(".pickhead")) showFolder();
 }
 const wholeShare = () => mine?.shares.find((s) => s.whole);
+// A binder kept from before links had their own still has the one for all.
+const codeOf = (share) => share.passcode || mine.passcode;
 const cloudScore = (id) => mine?.scores.find((s) => s.local_id === id);
 const isListed = (id) => !!cloudScore(id)?.listed;
 const isShared = (id) =>
@@ -329,7 +331,7 @@ function nameBinder(what) {
   input.addEventListener("input", () => (draftName = input.value));
   input.focus();
 }
-const codeCells = `<div class="pin"><span></span><span></span><span></span><span></span><input inputmode="numeric" autocomplete="off" aria-label="${say("4 位谱夹密码", "4-digit passcode")}"></div><small role="alert"></small>`;
+const codeCells = `<div class="pin"><span></span><span></span><span></span><span></span><input inputmode="numeric" autocomplete="off" aria-label="${say("4 位密码", "4-digit passcode")}"></div><small role="alert"></small>`;
 // The four cells are one field. Its caret stays at the end, so tapping any cell
 // carries on typing and backspace takes the last digit.
 function watchCells(box, changed) {
@@ -348,6 +350,14 @@ function watchCells(box, changed) {
       if (type === "keydown" && input.selectionStart !== input.selectionEnd) return;
       input.setSelectionRange(input.value.length, input.value.length);
     });
+  // The whole message pasted: take the passcode out of it.
+  input.addEventListener("paste", (e) => {
+    const code = /(?:密码|passcode)\D{0,3}(\d{4})(?!\d)/i.exec(e.clipboardData?.getData("text") || "")?.[1];
+    if (!code || input.readOnly) return;
+    e.preventDefault();
+    input.value = code;
+    input.dispatchEvent(new Event("input"));
+  });
   input.addEventListener("input", () => {
     input.value = input.value.replace(/\D/g, "").slice(0, 4);
     box.querySelector(".pin").classList.remove("wrong");
@@ -355,12 +365,14 @@ function watchCells(box, changed) {
   });
   return { input, paint };
 }
-// With something to share this is the last step of a new binder; without, it only
-// changes the passcode.
+// With something to share this is the last step before the link; without, it only
+// changes the passcode of one link.
 function setCode(what, share) {
-  const text = what
-    ? say(`团员输入密码后即可打开「${plain(draftName)}」。`, `Singers enter it to open ${plain(draftName)}.`)
-    : say("更改后，之前分享的密码将失效，请重新分享。", "The old passcode stops working. Share the new one.");
+  const text = !what
+    ? say("更改后，这个链接的旧密码将失效，请重新分享。其他链接不受影响。", "The old passcode of this link stops working. Share the new one. Other links stay as they are.")
+    : mine && !what.whole
+      ? say(`团员输入密码后即可打开这 ${what.ids.length} 首乐谱。`, `Singers enter it to open ${what.ids.length === 1 ? "this score" : `these ${what.ids.length} scores`}.`)
+      : say(`团员输入密码后即可打开「${plain(mine?.title || draftName)}」。`, `Singers enter it to open ${plain(mine?.title || draftName)}.`);
   const form = shareForm(
     what ? say("设置密码", "Set a passcode") : say("更改密码", "Change passcode"),
     `<p>${text}</p><div class="row coderow"><span>${what ? say("4 位密码", "4 digits") : say("新密码", "New passcode")}</span><button type="button" class="mode again" hidden>${say("重新生成", "Regenerate")}</button></div>${codeCells}<button class="pill solid"></button>`,
@@ -373,10 +385,10 @@ function setCode(what, share) {
         throw shownError(say("请输入 4 位密码。", "Enter 4 digits."));
       }
       const code = input.value;
-      if (what) return publish(what, { title: draftName.trim(), code }, main);
-      const change = rpc("save_choir_binder", { new_title: mine.title, new_passcode: code }).then((binder) => {
+      if (what) return publish(what, { title: mine ? "" : draftName.trim(), code }, main);
+      const change = rpc("set_choir_passcode", { share: share.id, new_passcode: code }).then((binder) => {
         keepMine(binder);
-        return shareMessage(share);
+        return shareMessage(mine.shares.find((s) => s.id === share.id));
       });
       await finishCopy(change, () => share.id);
     },
@@ -402,12 +414,18 @@ function setCode(what, share) {
   paint();
   input.focus();
 }
-// The binder is there already: one tap uploads what is new and copies the link.
+const sameShare = (what) =>
+  mine.shares.find((s) =>
+    what.whole ? s.whole : !s.whole && s.scores.length === what.ids.length && s.scores.every((id) => what.ids.includes(id)),
+  );
+// A link to just this is out already: it keeps its passcode, and one tap uploads
+// what is new and copies it.
 function confirmShare(what) {
-  const n = what.ids.length;
+  const share = sameShare(what);
+  if (!share) return setCode(what);
   shareSheet(
     what.whole ? say("分享谱夹", "Share binder") : say("分享乐谱", "Share score"),
-    `<div class="row"><b>${say("谱夹密码", "Passcode")}</b><b>${mine.passcode}</b></div><p>${what.whole ? plain(mine.title) + " · " : ""}${countText(n)}${what.bar ? " · " + say(`从第 ${what.bar} 小节开始`, `from bar ${what.bar}`) : ""}</p>${button("go", say("复制链接和密码", "Copy link and passcode"), "solid")}${problem}`,
+    `<div class="row"><b>${say("密码", "Passcode")}</b><b>${codeOf(share)}</b></div><p>${what.whole ? plain(mine.title) + " · " : ""}${countText(what.ids.length)}${what.bar ? " · " + say(`从第 ${what.bar} 小节开始`, `from bar ${what.bar}`) : ""}</p>${button("go", say("复制链接和密码", "Copy link and passcode"), "solid")}${problem}`,
     { go: () => publish(what, null, part$("[data-do=go]")) },
   );
 }
@@ -415,12 +433,12 @@ async function publish(what, setup, main) {
   let made;
   const label = main.textContent;
   const work = (async () => {
-    if (setup) keepMine(await rpc("save_choir_binder", { new_title: setup.title, new_passcode: setup.code }));
+    if (setup?.title) keepMine(await rpc("save_choir_binder", { new_title: setup.title, new_passcode: setup.code }));
     const entries = (await shelfList()).filter((e) => what.ids.includes(e.id));
     await upload(entries, !!what.whole, (i, n) => {
       main.textContent = say(`正在上传 ${i} / ${n}…`, `Uploading ${i} of ${n}…`);
     });
-    made = await rpc("share_choir_scores", what.whole ? {} : { score_local_ids: what.ids });
+    made = await rpc("create_choir_share", { score_local_ids: what.whole ? null : what.ids, link_passcode: setup?.code || null });
     await refreshMine();
     return shareMessage(mine.shares.find((s) => s.id === made), what.bar);
   })();
@@ -458,19 +476,19 @@ function copiedToast() {
   clearTimeout(toastTimer);
   toastTimer = setTimeout(() => toast.classList.remove("visible"), 1600);
 }
-// The passcode follows the #, which browsers never send to a server.
+// The link alone opens nothing: the passcode is only in the message around it.
 function shareURL(share, bar) {
   const url = new URL(returnAddress());
   url.searchParams.set("s", share.token);
   if (isEnglish) url.searchParams.set("lang", "en");
-  url.hash = mine.passcode + (bar > 1 ? "." + bar : "");
+  if (bar > 1) url.hash = "bar=" + bar;
   return url.href;
 }
 // One line to paste into a chat. The link goes last so nothing sticks to it.
 const shareMessage = (share, bar) =>
   say(
-    `【合唱练习】${shareLabel(share)}${bar > 1 ? `，从第 ${bar} 小节开始` : ""}，密码 ${mine.passcode}，点击链接开始练习：`,
-    `[Choir Practice] ${shareLabel(share)}${bar > 1 ? `, from bar ${bar}` : ""}, passcode ${mine.passcode}. Open to practise: `,
+    `【合唱练习】${shareLabel(share)}${bar > 1 ? `，从第 ${bar} 小节开始` : ""}，密码 ${codeOf(share)}，点击链接开始练习：`,
+    `[Choir Practice] ${shareLabel(share)}${bar > 1 ? `, from bar ${bar}` : ""}, passcode ${codeOf(share)}. Open to practise: `,
   ) + shareURL(share, bar);
 async function copyShare(share, bar) {
   if (await copyText(Promise.resolve(shareMessage(share, bar)))) return copiedToast();
@@ -485,7 +503,7 @@ function showShare(share, bar) {
         : say(`仅所选的 ${n} 首`, `Only these ${n}`);
   shareSheet(
     share.whole ? say("分享谱夹", "Share binder") : say("分享乐谱", "Share score"),
-    `<div class="foliohead">${document.querySelector("#folder-cover").innerHTML}<div class="grow"><b>${plain(shareLabel(share))}</b><small>${scope}</small>${bar > 1 ? `<small>${say(`从第 ${bar} 小节开始`, `From bar ${bar}`)}</small>` : ""}</div></div><div class="row"><b>${say("谱夹密码", "Passcode")}</b><b>${mine.passcode}</b></div>${button("copy", say("复制链接和密码", "Copy link and passcode"), "solid")}${button("manage", say("管理分享", "Manage sharing"))}${problem}`,
+    `<div class="foliohead">${document.querySelector("#folder-cover").innerHTML}<div class="grow"><b>${plain(shareLabel(share))}</b><small>${scope}</small>${bar > 1 ? `<small>${say(`从第 ${bar} 小节开始`, `From bar ${bar}`)}</small>` : ""}</div></div><div class="row"><b>${say("密码", "Passcode")}</b><b>${codeOf(share)}</b></div>${button("copy", say("复制链接和密码", "Copy link and passcode"), "solid")}${button("manage", say("管理分享", "Manage sharing"))}${problem}`,
     { copy: () => copyShare(share, bar), manage: () => manageShare(share) },
   );
 }
@@ -494,11 +512,17 @@ function manageShare(share) {
     `<button type="button" class="listitem ${look}" data-do="${name}">${folderIcon(icon, 22)}<div class="grow"><b>${title}</b><small>${note}</small></div></button>`;
   shareSheet(
     say("管理分享", "Manage sharing"),
-    `<div class="sheetmenu">${row("copy", "link", say("复制链接和密码", "Copy link and passcode"), say("正在分享：", "Sharing: ") + (share.whole ? say("整个谱夹", "the whole binder") : plain(shareLabel(share))))}${row("code", "lock", say("更改密码", "Change passcode"), say("当前密码：", "Current passcode: ") + mine.passcode)}${row("view", "eye", say("预览", "Preview"), say("查看团员看到的页面", "See what singers see"))}${row("out", "out", say("退出登录", "Sign out"), plain(account?.email || ""))}${row("stop", "close", say("关闭分享", "Stop sharing"), say("链接将立即失效", "The link stops working at once"), "trash")}</div>${problem}`,
+    `<div class="sheetmenu">${row("copy", "link", say("复制链接和密码", "Copy link and passcode"), say("正在分享：", "Sharing: ") + (share.whole ? say("整个谱夹", "the whole binder") : plain(shareLabel(share))))}${row("code", "lock", say("更改密码", "Change passcode"), say("当前密码：", "Current passcode: ") + codeOf(share))}${row("view", "eye", say("预览", "Preview"), say("查看团员看到的页面", "See what singers see"))}${row("out", "out", say("退出登录", "Sign out"), plain(account?.email || ""))}${row("stop", "close", say("关闭分享", "Stop sharing"), say("链接将立即失效", "The link stops working at once"), "trash")}</div>${problem}`,
     {
       copy: () => copyShare(share),
       code: () => setCode(null, share),
-      view: () => location.assign(shareURL(share)),
+      view: () => {
+        // Whoever set the passcode does not have to type it.
+        try {
+          localStorage.setItem(guestKey(share.token), codeOf(share));
+        } catch {}
+        location.assign(shareURL(share));
+      },
       out: async () => {
         await db.auth.signOut({ scope: "local" });
         await findAccount();
@@ -619,8 +643,10 @@ async function openGuest(token) {
   // Added to the home screen from here, the icon should open this binder.
   document.querySelector("link[rel=manifest]")?.remove();
   watchAddress();
-  const [, sent = "", bar = 0] = /^#(\d{4})(?:\.(\d{1,5}))?$/.exec(location.hash) || [];
-  if (sent) history.replaceState(null, "", location.pathname + location.search);
+  // Links from before 24 December 2026 carry the passcode: #2468 or #2468.12.
+  const [, sent = "", oldBar] = /^#(\d{4})(?:\.(\d{1,5}))?$/.exec(location.hash) || [],
+    bar = Number(oldBar || /^#bar=(\d{1,5})$/.exec(location.hash)?.[1] || 0);
+  if (sent || bar) history.replaceState(null, "", location.pathname + location.search);
   const song = params.get("song");
   let kept = "";
   try {
@@ -631,16 +657,16 @@ async function openGuest(token) {
     if (kept && !sent) {
       if (song && (await openGuestScore(token, kept, song, {}))) return;
       const data = await rpc("open_choir_share", { link_token: token, code: kept });
-      if (data.state === "open") return await guestOpened(token, kept, data, 0);
+      if (data.state === "open") return await guestOpened(token, kept, data, bar);
       if (data.state === "paused") return sharePaused();
       if (data.state === "missing") return shareGone();
       forgetCode(token);
-      return askPasscode(token, data, "", 0, say("密码已更改，请输入新密码。", "The passcode has changed."));
+      return askPasscode(token, data, "", bar, say("密码已更改，请输入新密码。", "The passcode has changed."));
     }
     const data = await rpc("open_choir_share", { link_token: token });
     if (data.state === "missing") return shareGone();
     if (data.state === "paused") return sharePaused();
-    askPasscode(token, data, sent, Number(bar));
+    askPasscode(token, data, sent, bar);
   } catch (error) {
     guestMessage(say("未能打开", "Could not open it"), friendly(error), true);
   }
@@ -725,7 +751,7 @@ function askPasscode(token, data, sent, bar, note = "") {
   };
   paint();
   if (!sent) return input.focus();
-  // The link brought the passcode: show it arriving, then open.
+  // An older link brought the passcode: show it arriving, then open.
   input.readOnly = true;
   const still = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
   const fill = (n) => {
