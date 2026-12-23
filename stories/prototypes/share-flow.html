@@ -56,7 +56,15 @@ const page=(html,on={})=>{close();frame.hidden=true;main.hidden=false;stage.inne
 // The real app runs in the frame. Only its links into sharing are replaced.
 function app(url,ready){
  close();main.hidden=true;frame.hidden=false;
- frame.onload=()=>{const d=frame.contentDocument;d.documentElement.style.colorScheme=document.documentElement.style.colorScheme;ready(d)};
+ // The app opens its library before it draws a page, so wait for that page.
+ frame.onload=()=>{
+  const d=frame.contentDocument;d.documentElement.style.colorScheme=document.documentElement.style.colorScheme;
+  const wait=()=>{
+   if(frame.contentDocument!==d)return;
+   if([...d.querySelectorAll('#desk,#ch-phone,#songfoliopreview')].some(e=>!e.hidden))ready(d);else setTimeout(wait,20);
+  };
+  wait();
+ };
  // A fresh query makes the frame load again even when only the hash differs.
  frame.src='../app/'+url.replace('?','?n='+(++loads)+'&');
 }
@@ -65,6 +73,8 @@ const take=(el,f)=>el.addEventListener('click',e=>{e.preventDefault();e.stopImme
 function home(){
  role('你（分享的人）');
  app('index.html?lang=zh',d=>{
+  // The prototype always starts empty, even if this browser has scores of its own.
+  d.querySelector('#songfoliopreview').hidden=true;d.querySelector('#desk').hidden=false;
   const link=d.querySelector('.binder-trial');
   if(s.songs.length){link.textContent=`打开${s.name} · ${s.songs.length} 首`;take(link,binder)}else link.hidden=true;
   take(d.querySelector('.drop'),importOne);
