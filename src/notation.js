@@ -55,6 +55,8 @@ const rail = Array.from({ length: pages }, (_, i) => {
   q(".rail").append(b);
   return b;
 });
+// Whether the singer has picked a part, for this score or by name in another.
+let voiced = voices.length < 2;
 let part = 0,
   mix = 1, // Start with my part louder than the choir.
   pos = 0,
@@ -117,7 +119,10 @@ function lyrics(a, b) {
 function restore(state) {
   const p = state;
   if (!p || p.v !== 7) return;
-  if (voices[p.part]) part = Number(p.part);
+  if (voices[p.part] && p.voiced) {
+    part = Number(p.part);
+    voiced = true;
+  }
   if (mixes[p.mix]) mix = Number(p.mix);
   if (Number.isInteger(p.pos) && p.pos >= 0 && p.pos < totalTicks) pos = p.pos;
   if (Number.isInteger(p.bpm) && p.bpm >= 30 && p.bpm <= 240) bpm = p.bpm;
@@ -147,6 +152,7 @@ function save() {
       JSON.stringify({
         v: 7,
         part,
+        voiced,
         mix,
         bpm,
         manual,
@@ -158,7 +164,8 @@ function save() {
         browse: selection ? selection.page : browsing,
       }),
     );
-    localStorage.setItem("choir:voice", String(part));
+    if (voiced && voices.length > 1)
+      localStorage.setItem("choir:voice-name", standardNames[part]);
   } catch {
     /* Storage may be unavailable in private browsing. */
   }

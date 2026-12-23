@@ -97,6 +97,7 @@ function openPlayer(song, shared = null) {
     };
   }
   // INSERT_PLAYER
+  if (!voiced && cover.hidden) askVoice();
   // Turning a tablet changes what fits on a line, so lay the score out again at
   // the same bar, once nothing is playing.
   let opened = innerWidth,

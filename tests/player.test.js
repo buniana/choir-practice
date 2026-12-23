@@ -3,12 +3,13 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import { JSDOM } from "jsdom";
 const html = fs.readFileSync("dist/index.html", "utf8");
-function page(hash = "#id=demo") {
+function page(hash = "#id=demo", voice = "S 女高声部") {
   const { window: w } = new JSDOM(html, {
     url: "https://example.org/" + hash,
     runScripts: "dangerously",
     beforeParse(w) {
       w.TextDecoder = TextDecoder;
+      if (voice) w.localStorage.setItem("choir:voice-name", voice);
     },
   });
   return { w, q: (s) => w.document.querySelector(s) };
@@ -542,4 +543,31 @@ test("Standalone portfolio opens without history or storage access", () => {
   assert.equal(q(".done").textContent, "Done");
   assert.equal(q(".cover").hidden, false);
   w.close();
+});
+test("第一次练习必须先选声部，之后按声部名字记住", () => {
+  const { w, q } = page("#id=demo", null);
+  assert.equal(q(".cover").hidden, false);
+  assert.equal(q(".sheet strong").textContent, "选择你的声部");
+  assert.equal(q(".choices [aria-pressed]"), null);
+  q(".sheet button").click();
+  q(".cover").click();
+  assert.equal(q(".cover").hidden, false);
+  w.dispatchEvent(new w.Event("pagehide"));
+  assert.equal(w.localStorage.getItem("choir:voice-name"), null);
+  w.document.querySelectorAll(".choices button")[2].click();
+  assert.equal(q(".cover").hidden, true);
+  assert.equal(q(".part span").textContent, "T 男高声部");
+  assert.equal(w.localStorage.getItem("choir:voice-name"), "T 男高声部");
+  q(".part").click();
+  assert.equal(q(".sheet strong").textContent, "我的声部");
+  q(".sheet button").click();
+  assert.equal(q(".cover").hidden, true);
+  w.close();
+  const known = page("#id=demo", "T 男高声部");
+  assert.equal(known.q(".cover").hidden, true);
+  assert.equal(known.q(".part span").textContent, "T 男高声部");
+  known.w.close();
+  const other = page("#id=demo", "Vp");
+  assert.equal(other.q(".cover").hidden, false);
+  other.w.close();
 });

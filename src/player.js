@@ -1004,8 +1004,10 @@ function showSheet() {
     "cubic-bezier(.18,.9,.25,1.035)",
   );
 }
+// The first time, a part has to be picked before the sheet goes away.
+let mustChoose = false;
 function close() {
-  if (closing || cover.hidden) return;
+  if (closing || cover.hidden || mustChoose) return;
   hideNotice();
   closing = true;
   const finish = () => {
@@ -1073,8 +1075,28 @@ function menu(from, title, options, selected, action) {
   });
 }
 function chooseVoice() {
-  menu(q(".part"), uiText("我的声部"), voices, part, (i) => (part = i));
+  menu(q(".part"), uiText("我的声部"), voices, part, (i) => {
+    part = i;
+    voiced = true;
+  });
   action(uiText("修改声部名字"), editVoices).classList.add("quiet");
+}
+function askVoice() {
+  menu(q(".part"), uiText("选择你的声部"), voices, -1, (i) => {
+    part = i;
+    voiced = true;
+    mustChoose = false;
+    q(".sheet > .line > button").style.visibility = "";
+  });
+  mustChoose = true;
+  q(".sheet > .line > button").style.visibility = "hidden";
+  const tip = document.createElement("p");
+  tip.textContent = uiText("你的选择会被保存，可随时在右上角更改。");
+  choices.prepend(tip);
+  choices.querySelectorAll("button").forEach((b) => b.removeAttribute("aria-pressed"));
+  sheet.tabIndex = -1;
+  sheet.style.outline = "none";
+  sheet.focus({ preventScroll: true });
 }
 function editVoices(focusIndex = part) {
   q(".sheet strong").textContent = uiText("选择要改名的声部");
