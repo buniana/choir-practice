@@ -1,0 +1,173 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { PGlite } from "@electric-sql/pglite";
+// The real migrations on a real Postgres, with only Supabase's own schemas faked.
+async function database() {
+  const pg = new PGlite();
+  await pg.exec(`
+ create role anon; create role authenticated;
+ create schema auth;create schema storage;
+ create table auth.users(id uuid primary key,email text,email_confirmed_at timestamptz);
+ create function auth.uid() returns uuid language sql stable as $$ select nullif(current_setting('test.uid',true),'')::uuid $$;
+ create table storage.buckets(id text primary key,name text,public boolean,file_size_limit bigint);
+ create table storage.objects(bucket_id text,name text);
+ grant usage on schema auth,storage,public to anon,authenticated;
+ -- Supabase opens whatever is created later to both roles.
+ alter default privileges in schema public grant all on tables to anon,authenticated;
+ alter default privileges in schema public grant execute on functions to anon,authenticated;`);
+  for (const name of ["001_choir", "002_sharing"])
+    await pg.exec(readFileSync(`supabase/migrations/${name}.sql`, "utf8"));
+  const users = [crypto.randomUUID(), crypto.randomUUID()];
+  for (const id of users) await pg.query("insert into auth.users values($1,$2,now())", [id, id + "@example.org"]);
+  const as = (who) =>
+    pg.exec(
+      who === "admin"
+        ? "reset role"
+        : who === "singer"
+          ? "reset role; set test.uid=''; set role anon"
+          : `reset role; set test.uid='${users[who]}'; set role authenticated`,
+    );
+  const call = async (name, ...args) =>
+    (await pg.query(`select public.${name}(${args.map((_, i) => "$" + (i + 1)).join()}) r`, args)).rows[0].r;
+  const add = (id, listed = true) => call("add_choir_score", id, id, id + ".mscz", 8, 4, btoa(id), listed);
+  return { pg, as, call, add };
+}
+test("团员凭链接和密码只能看到分享的乐谱，关闭或删除后立即失效", async () => {
+  const { pg, as, call, add } = await database();
+  await as(0);
+  assert.equal(await call("my_choir_binder"), null);
+  await assert.rejects(add("a"), /no binder/);
+  await call("save_choir_binder", "冬季音乐会", "2468");
+  for (const id of ["a", "b", "c"]) await add(id);
+  const whole = await call("share_choir_scores", null),
+    some = await call("share_choir_scores", ["b", "a"]);
+  assert.equal(await call("share_choir_scores", ["a", "b"]), some);
+  assert.equal(await call("share_choir_scores", null), whole);
+  await assert.rejects(call("share_choir_scores", ["a", "nope"]), /unknown score/);
+  const mine = await call("my_choir_binder"),
+    token = (id) => mine.shares.find((s) => s.id === id).token;
+  await as("singer");
+  const locked = await call("open_choir_share", token(some), null);
+  assert.deepEqual(locked, { state: "passcode", whole: false, title: "冬季音乐会", first: "a", count: 2 });
+  assert.equal((await call("open_choir_share", token(some), "0000")).scores, undefined);
+  const open = await call("open_choir_share", token(some), "2468");
+  assert.deepEqual(open.scores.map((s) => s.title), ["a", "b"]);
+  const all = await call("open_choir_share", token(whole), "2468"),
+    c = all.scores[2].id;
+  assert.equal((await call("open_choir_score", token(whole), c, "2468")).content, btoa("c"));
+  // Not part of the other link, and never without the passcode.
+  assert.deepEqual(await call("open_choir_score", token(some), c, "2468"), { state: "missing" });
+  assert.deepEqual(await call("open_choir_score", token(whole), c, "1111"), { state: "wrong" });
+  assert.deepEqual(await call("open_choir_share", "guess", "2468"), { state: "missing" });
+  await as(0);
+  await add("d");
+  await call("rename_choir_score", "a", "新名字");
+  await call("remove_choir_score", "b");
+  await as("singer");
+  assert.deepEqual((await call("open_choir_share", token(whole), "2468")).scores.map((s) => s.title), ["新名字", "c", "d"]);
+  assert.deepEqual((await call("open_choir_share", token(some), "2468")).scores.map((s) => s.title), ["新名字"]);
+  await as(0);
+  await call("remove_choir_score", "a");
+  await call("stop_choir_share", whole);
+  await as("singer");
+  for (const id of [whole, some]) assert.deepEqual(await call("open_choir_share", token(id), "2468"), { state: "missing" });
+  await pg.close();
+});
+test("数据表谁都不能直接读写，其他用户碰不到别人的谱夹", async () => {
+  const { pg, as, call, add } = await database();
+  await as(0);
+  await call("save_choir_binder", "甲", "2468");
+  await add("a");
+  const share = await call("share_choir_scores", null);
+  for (const who of ["singer", 1, 0]) {
+    await as(who);
+    for (const table of ["choir_binders", "choir_binder_scores", "choir_shares", "choir_share_scores"]) {
+      await assert.rejects(pg.query("select * from public." + table), /permission denied/);
+      await assert.rejects(pg.query("delete from public." + table), /permission denied/);
+    }
+    await assert.rejects(pg.query("select choir_internal.check_share('x','y')"), /permission denied/);
+    await assert.rejects(pg.query("select choir_internal.shared_scores($1)", [share]), /permission denied/);
+  }
+  await as("singer");
+  for (const attempt of [
+    ["my_choir_binder"],
+    ["save_choir_binder", "x", "1234"],
+    ["add_choir_score", "a", "a", "a.mscz", 1, 1, "YQ==", true],
+    ["rename_choir_score", "a", "x"],
+    ["remove_choir_score", "a"],
+    ["list_choir_score", "a", false],
+    ["stop_choir_share", share],
+  ])
+    await assert.rejects(call(...attempt), /permission denied/, attempt[0]);
+  await as(1);
+  assert.equal(await call("my_choir_binder"), null);
+  await call("save_choir_binder", "乙", "1357");
+  await call("remove_choir_score", "a");
+  await call("list_choir_score", "a", false);
+  await call("rename_choir_score", "a", "x");
+  await call("stop_choir_share", share);
+  await assert.rejects(call("share_choir_scores", ["a"]), /unknown score/);
+  await as(0);
+  const mine = await call("my_choir_binder");
+  assert.deepEqual(mine.scores, [{ local_id: "a", title: "a", listed: true }]);
+  assert.equal(mine.shares.length, 1);
+  for (const code of ["123", "12345", "abcd", ""]) await assert.rejects(call("save_choir_binder", "甲", code), /check/);
+  await assert.rejects(call("add_choir_score", "z", "z", "z.html", 1, 1, "YQ==", true), /check/);
+  await pg.close();
+});
+test("连续试错会暂停，旧密码重复打开只算一次，过后恢复", async () => {
+  const { pg, as, call, add } = await database();
+  await as(0);
+  await call("save_choir_binder", "甲", "2468");
+  await add("a");
+  await call("share_choir_scores", null);
+  const { token } = (await call("my_choir_binder")).shares[0];
+  const state = async (code) => (await call("open_choir_share", token, code)).state;
+  await as("singer");
+  for (let i = 0; i < 40; i++) assert.equal(await state("9999"), "wrong");
+  assert.equal(await state("2468"), "open");
+  // A right answer in between does not start the count again.
+  for (let i = 0; i < 14; i++) assert.equal(await state(String(1000 + i)), "wrong");
+  assert.equal(await state("2468"), "paused");
+  assert.equal(await state(null), "paused");
+  await as("admin");
+  await pg.exec("update public.choir_binders set tried_from=now()-interval '16 minutes'");
+  await as("singer");
+  assert.equal(await state("2468"), "open");
+  for (let i = 0; i < 15; i++) await state(String(3000 + i));
+  assert.equal(await state("2468"), "paused");
+  // A new passcode is a fresh start; the old one stops working.
+  await as(0);
+  await call("save_choir_binder", "甲", "1357");
+  await as("singer");
+  assert.equal(await state("2468"), "wrong");
+  assert.equal(await state("1357"), "open");
+  await pg.close();
+});
+test("仅自己可见的乐谱不会出现在整个谱夹里，单独分享它也不会", async () => {
+  const { pg, as, call, add } = await database();
+  await as(0);
+  await call("save_choir_binder", "甲", "2468");
+  await add("a");
+  await add("b", false);
+  await call("share_choir_scores", null);
+  await call("share_choir_scores", ["b"]);
+  const [whole, one] = (await call("my_choir_binder")).shares.map((s) => s.token);
+  const titles = async (token) => (await call("open_choir_share", token, "2468")).scores.map((s) => s.title);
+  await as("singer");
+  const [{ id: b }] = (await call("open_choir_share", one, "2468")).scores;
+  assert.deepEqual(await titles(whole), ["a"]);
+  assert.equal((await call("open_choir_score", whole, b, "2468")).state, "missing");
+  assert.equal((await call("open_choir_score", one, b, "2468")).state, "open");
+  await as(0);
+  await call("list_choir_score", "b", true);
+  await add("b", false);
+  await as("singer");
+  assert.deepEqual(await titles(whole), ["a", "b"]);
+  await as(0);
+  await call("list_choir_score", "a", false);
+  await as("singer");
+  assert.deepEqual(await titles(whole), ["b"]);
+  await pg.close();
+});
