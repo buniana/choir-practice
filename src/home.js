@@ -50,7 +50,7 @@ function showDesk() {
     const { added, failed } = await importFiles(files);
     choose.disabled = false;
     notice.textContent = "";
-    if (added) showFolder(failed);
+    if (added.length) showFolder({ added, failed });
     else
       notice.textContent = failed
         .map(([name, why]) => (failed.length > 1 ? name + "：" : "") + why)

@@ -63,7 +63,8 @@ test("导入多首后首页就是谱夹，坏文件单独说明，重新打开�
     kept.map((file) => [file.name, new TextDecoder().decode(file.bytes)]),
     [["甲.musicxml", score("C")], ["乙.musicxml", score("D")]],
   );
-  assert.match(first.q("#songfoliopreview .sheet").textContent, /坏的\.musicxml/);
+  assert.match(first.q("#songfoliopreview .sheet").textContent, /已导入 2 首.*甲.*乙.*1 首未能导入.*坏的\.musicxml/s);
+  assert.equal(first.w.document.querySelectorAll("[data-open]").length, 2);
   first.q("#songfoliopreview .confirm").click();
   assert.equal(first.q("#songfoliopreview .veil").hidden, true);
   first.w.close();
@@ -127,6 +128,21 @@ test("六首以内默认书架，更多时默认列表，选过以后按选的�
   await wait(() => q("#songfoliopreview .shelf"));
   assert.equal(titles(w).length, 7);
   assert.equal(w.localStorage.getItem("choir:view"), "shelf");
+  w.close();
+  IDBObjectStore.prototype.put = put;
+});
+test("导入一首后可以直接开始练习", async () => {
+  const put = IDBObjectStore.prototype.put;
+  IDBObjectStore.prototype.put = function (value) {
+    return put.call(this, { ...JSON.parse(JSON.stringify(value)), file: null });
+  };
+  const { w, q, choose } = await page(new IDBFactory());
+  choose("#ch-phone .file", [["甲.musicxml", score("C")]]);
+  await wait(() => q("#songfoliopreview .imported"));
+  assert.equal(q("#folder-title").textContent, "已导入");
+  assert.equal(q("#songfoliopreview .imported b").textContent, "甲");
+  q("[data-open]").click();
+  assert.match(w.location.hash, /^#id=/);
   w.close();
   IDBObjectStore.prototype.put = put;
 });

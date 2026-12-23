@@ -100,17 +100,16 @@ function rememberLast(song) {
 // Reads every file and keeps what works. Returns the files that did not.
 async function importFiles(files) {
   const failed = [];
-  let added = 0;
+  const added = new Set();
   for (const file of files)
     try {
       if (!/\.(msc[zx]|musicxml|mxl|xml)$/i.test(file.name))
         throw Error("请选择 MuseScore 或 MusicXML 格式的乐谱。");
       const song = await readScore(file);
-      await shelfAdd(song, file);
+      added.add(await shelfAdd(song, file));
       rememberLast(song);
-      added++;
     } catch (error) {
       failed.push([file.name, importMessage(error)]);
     }
-  return { added, failed };
+  return { added: [...added], failed };
 }
