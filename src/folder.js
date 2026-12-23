@@ -10,6 +10,8 @@ const folderIcons = {
   rename: "M4 20h4L19 9l-4-4L4 16zM13 7l4 4",
   trash: "M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13",
   more: "M5 12h.01M12 12h.01M19 12h.01",
+  list: "M8 6h12M8 12h12M8 18h12M4 6h.1M4 12h.1M4 18h.1",
+  shelf: "M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z",
   note: "M9 18V5l10-2v13M9 18a3 3 0 1 1-3-3c2 0 3 1 3 3zm10-2a3 3 0 1 1-3-3c2 0 3 1 3 3z",
 };
 const folderIcon = (name, size) =>
@@ -65,6 +67,19 @@ function barText({ id, song }) {
   } catch {}
   return isEnglish ? `Bar ${bar}` : `第 ${bar} 小节`;
 }
+const viewKey = "choir:view";
+// Up to six scores fill a shelf nicely; more are quicker to scan as a list.
+// Once someone picks a view, that choice stays.
+let chosenView = null;
+try {
+  chosenView = localStorage.getItem(viewKey);
+} catch {}
+const moreButton = ({ song }, i) =>
+  `<button type="button" class="more" data-more="${i}" aria-haspopup="dialog" aria-label="${uiText("更多操作：")}${plain(song.title)}">${folderIcon("more", 22)}</button>`;
+const listRow = (entry, i) =>
+  `<div class="swipeline"><div class="swipe"><div class="listrow"><button type="button" class="listitem" data-score="${i}"><span class="note">${folderIcon("note", 20)}</span><div class="grow"><b>${plain(entry.song.title)}</b><small>${scoreFacts(entry)}</small></div></button>${moreButton(entry, i)}</div><button type="button" class="swipe-remove" data-remove="${i}" tabindex="-1" aria-hidden="true">${uiText("删除")}</button></div></div>`;
+const shelfTile = (entry, i) =>
+  `<div class="tile"><button type="button" data-score="${i}"><span class="sheetcover" aria-hidden="true">${coverLines(entry.song)}</span><b>${plain(entry.song.title)}</b><small>${scoreFacts(entry)}</small></button>${moreButton(entry, i)}</div>`;
 async function showFolder(failed = []) {
   watchAddress();
   const list = await shelfList();
@@ -72,6 +87,7 @@ async function showFolder(failed = []) {
     folder.hidden = true;
     return showDesk();
   }
+  const asList = chosenView ? chosenView === "list" : list.length > 6;
   desk.hidden = true;
   folder.hidden = false;
   closeFolderSheet();
@@ -81,15 +97,18 @@ async function showFolder(failed = []) {
   const last = list.length > 1 && local && list.find(({ id }) => id === songId(local));
   part$(".content").innerHTML = `<div class="row"><h1>${uiText("谱夹")}</h1><button type="button" class="lang">${isEnglish ? "中文" : "EN"}</button><button type="button" class="round" aria-label="${uiText("导入乐谱")}">${folderIcon("plus", 23)}</button></div>
 ${last ? `<button type="button" class="resume">${cover}<div class="grow"><small>${uiText("继续练习")}</small><b>${plain(last.song.title)}</b><small>${barText(last)}</small></div>${folderIcon("next", 18)}</button>` : ""}
-<section class="library-group"><h2>${uiText("本机乐谱")}</h2><small>${uiText(privateBrowsing ? privateNote : "仅保存在此设备，清除浏览器数据后将丢失")}</small>
-${list
-  .map(
-    (entry, i) =>
-      `<div class="swipeline"><div class="swipe"><div class="listrow"><button type="button" class="listitem" data-score="${i}"><span class="note">${folderIcon("note", 20)}</span><div class="grow"><b>${plain(entry.song.title)}</b><small>${scoreFacts(entry)}</small></div></button><button type="button" class="more" data-more="${i}" aria-haspopup="dialog" aria-label="${uiText("更多操作：")}${plain(entry.song.title)}">${folderIcon("more", 22)}</button></div><button type="button" class="swipe-remove" data-remove="${i}" tabindex="-1" aria-hidden="true">${uiText("删除")}</button></div></div>`,
-  )
-  .join("")}</section>
+<section class="library-group"><div class="row"><h2>${uiText("本机乐谱")}</h2><button type="button" class="mode">${folderIcon(asList ? "shelf" : "list", 17)}${uiText(asList ? "书架" : "列表")}</button></div><small>${uiText(privateBrowsing ? privateNote : "仅保存在此设备，清除浏览器数据后将丢失")}</small>
+${asList ? list.map(listRow).join("") : `<div class="shelf">${list.map(shelfTile).join("")}</div>`}</section>
 <small class="folder-status" role="status"></small>`;
   part$(".lang").onclick = switchLanguage;
+  part$(".mode").onclick = async () => {
+    chosenView = asList ? "shelf" : "list";
+    try {
+      localStorage.setItem(viewKey, chosenView);
+    } catch {}
+    await showFolder();
+    part$(".mode").focus({ preventScroll: true });
+  };
   const practise = ({ id, song }) => {
     rememberLast(song);
     location.hash = "id=" + id;
@@ -99,8 +118,8 @@ ${list
     button.onclick = () => {
       // As on iPhone, a tap on an open row closes it.
       const row = button.closest(".swipe");
-      if (row.dragged) return;
-      if (row.scrollLeft > 8) row.scrollTo({ left: 0, behavior: "smooth" });
+      if (row?.dragged) return;
+      if (row?.scrollLeft > 8) row.scrollTo({ left: 0, behavior: "smooth" });
       else practise(list[button.dataset.score]);
     };
   const picker = part$(".folder-file");

@@ -40,7 +40,7 @@ async function page(indexedDB, hash = "") {
   return { w, q, choose };
 }
 const titles = (w) =>
-  [...w.document.querySelectorAll("#songfoliopreview .content .listitem b")].map((b) => b.textContent);
+  [...w.document.querySelectorAll("#songfoliopreview .library-group [data-score] b")].map((b) => b.textContent);
 test("导入多首后首页就是谱夹，坏文件单独说明，重新打开后还在，可以改名和删除", async () => {
   const db = new IDBFactory();
   // Safari's private browsing refuses files in the database, so none may be put there.
@@ -108,5 +108,25 @@ test("无痕浏览时说明乐谱不会保留，平时不提示，检查后不�
     assert.equal(/关闭无痕浏览/.test(q("#desk .private").textContent), refuses);
     w.close();
   }
+  IDBObjectStore.prototype.put = put;
+});
+test("六首以内默认书架，更多时默认列表，选过以后按选的来", async () => {
+  const put = IDBObjectStore.prototype.put;
+  IDBObjectStore.prototype.put = function (value) {
+    return put.call(this, { ...JSON.parse(JSON.stringify(value)), file: null });
+  };
+  const { w, q, choose } = await page(new IDBFactory());
+  const file = (i) => [`${i}.musicxml`, score("CDEFGAB"[i]).replace("<octave>4", `<octave>${i % 2 ? 4 : 5}`)];
+  choose("#ch-phone .file", [0, 1, 2, 3, 4, 5].map(file));
+  await wait(() => titles(w).length === 6);
+  assert.equal(w.document.querySelectorAll(".shelf .tile .sheetcover svg").length, 6);
+  choose("#songfoliopreview .folder-file", [file(6)]);
+  await wait(() => titles(w).length === 7);
+  assert.equal(q("#songfoliopreview .shelf"), null);
+  q("#songfoliopreview .mode").click();
+  await wait(() => q("#songfoliopreview .shelf"));
+  assert.equal(titles(w).length, 7);
+  assert.equal(w.localStorage.getItem("choir:view"), "shelf");
+  w.close();
   IDBObjectStore.prototype.put = put;
 });

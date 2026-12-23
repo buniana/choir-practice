@@ -56,6 +56,15 @@ body{margin:0;background:light-dark(#f7f7f7,#161617)}
 #songfoliopreview .shelf button{display:block;min-width:0;border-radius:9px}
 #songfoliopreview .shelf b{display:block;margin-top:9px;font-weight:600;font-size:15px}
 #songfoliopreview .shelf small{display:flex;gap:4px;align-items:center;flex-wrap:wrap}
+/* A score on the shelf: its own first lines as the cover, then name and menu. */
+#songfoliopreview .library-group>.row:has(+small){margin-block:-11px -14px}
+#songfoliopreview .library-group>small+.shelf{margin-top:14px}
+#songfoliopreview .tile{position:relative;min-width:0;container-type:inline-size}
+#songfoliopreview .tile>[data-score]{width:100%}
+#songfoliopreview .sheetcover{--paper:var(--folio-paper);display:grid;align-content:space-evenly;aspect-ratio:1/1.12;padding:10px 9px;color:var(--folio-ink);background:var(--folio-paper);border-radius:4px 10px 10px 4px;box-shadow:0 0 0 1px #0000000f,0 3px 4px light-dark(#2222,#0004);overflow:hidden}
+#songfoliopreview .sheetcover svg{width:100%;height:auto}
+#songfoliopreview .tile b{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;overflow-wrap:anywhere;padding-right:30px;line-height:1.35}
+#songfoliopreview .tile .more{position:absolute;right:-14px;top:calc(112cqw - 3px);margin:0;width:44px}
 #songfoliopreview .book{color:var(--letter);width:100%;height:136px;background:var(--cloth);border-radius:4px 10px 10px 4px;position:relative;box-shadow:0 3px 4px light-dark(#2222,#0004),inset 0 1px light-dark(#fff3,#fff1);overflow:hidden;transition:transform .33s cubic-bezier(.2,.8,.2,1)}
 #songfoliopreview .book::after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,#0002,transparent 3%,#fff1 6%,#0002 7%,transparent 8.5%),repeating-linear-gradient(0deg,transparent 0 2px,#00000006 2px 3px);pointer-events:none}
 #songfoliopreview .book svg{width:100%;height:100%}
@@ -147,10 +156,12 @@ body{margin:0;background:light-dark(#f7f7f7,#161617)}
 #songfoliopreview .winter-head .book{width:48px;height:62px}
 #songfoliopreview .reading-binder{margin-top:10px}
 #songfoliopreview .paper-screen{touch-action:pan-y pinch-zoom;user-select:none}
-#songfoliopreview .binding{
+#songfoliopreview :is(.binding,.sheetcover){
  --folio-paper:light-dark(#fffcf4,#e9e0cc);
  --folio-ink:light-dark(#302d27,#292821);
  --folio-cream:light-dark(#e7ddca,#bcb099);
+}
+#songfoliopreview .binding{
  background:light-dark(#275447,#1c4138);
  position:relative;padding:9px 13px 13px 29px;border-radius:7px 15px 15px 7px;
  background-image:linear-gradient(90deg,#fff1 11px,#0005 23px,#0002 34px,transparent 46px);

@@ -28,6 +28,7 @@ const source = [
   read("import.js"),
   read("musicxml.js"),
   cloud,
+  read("staff.js"),
   read("library.js"),
   read("folder.js"),
   read("home.js"),

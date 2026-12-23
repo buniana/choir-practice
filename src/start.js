@@ -40,20 +40,13 @@ function openPlayer(song, shared = null) {
   root.hidden = false;
   q(".share").hidden = standalone;
   const id = songId(song),
-    barCount = song.parts[0].length,
-    starts =
-      song.starts || Array.from({ length: barCount + 1 }, (_, m) => m * 16),
+    frame = frameOf(song),
+    { barCount, starts, beatOf, staffLines } = frame,
     totalTicks = starts[barCount],
     barAt = (t) => {
       let m = 0;
       while (m < barCount - 1 && t >= starts[m + 1]) m++;
       return m;
-    },
-    meterOf = (m) => song.meters?.[m] || [4, 4],
-    // Sixteenths per beat: compound time counts in dotted beats.
-    beatOf = (m) => {
-      const [n, d] = meterOf(m);
-      return d >= 8 && n > 3 && n % 3 === 0 ? 48 / d : 16 / d;
     },
     storageKey = "choir:state:" + id;
   q(".name").textContent =
@@ -63,15 +56,15 @@ function openPlayer(song, shared = null) {
     : shelf && !shared && !song.demoId
       ? "‹ " + uiText("返回谱夹")
       : (shared ? uiText("团内乐谱") : uiText("本机乐谱")) + uiText(" · 切换 ﹀");
-  const frame = q(".score").getBoundingClientRect();
+  const page = q(".score").getBoundingClientRect();
   const linesPerPage =
-    frame.width > 20
+    page.width > 20
       ? Math.max(
           1,
           Math.min(
             4,
             Math.floor(
-              frame.height / ((((frame.width - 20) * 121) / 350) * 0.91),
+              page.height / ((((page.width - 20) * 121) / 350) * 0.91),
             ),
           ),
         )

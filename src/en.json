@@ -12,6 +12,8 @@
   ".mscz 或 MusicXML · 最大 12 MB":".mscz or MusicXML · up to 12 MB",
   "选择乐谱":"Choose a score",
   "无痕浏览不会保留乐谱，如需保存请关闭无痕浏览":"Private browsing does not keep scores. Turn it off to save them",
+  "列表":"List",
+  "书架":"Shelf",
   "先在本机预览，乐谱不会自动上传":"Your score stays on this device until you choose to upload it.",
   "支持什么样的乐谱？":"Which scores can I use?",
   "支持 MuseScore 和 MusicXML 文件，任意调号、拍号和声部数量，包括连音组、转调和两个声部写在同一行的谱。歌词最多显示两行。反复记号暂时只放一遍，装饰音会略过。不支持 PDF 和图片。":"MuseScore and MusicXML files in any key and time signature, with any number of voices. Tuplets, key changes and two voices on one staff all work. Up to two lines of lyrics are shown. Repeats play once for now, and grace notes are skipped. PDFs and images are not supported.",
