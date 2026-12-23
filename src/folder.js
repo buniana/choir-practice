@@ -40,9 +40,9 @@ function showFailed(failed) {
   if (!failed.length) return;
   const sheet = folderSheet(
     uiText("部分乐谱导入失败"),
-    failed
-      .map(([name, why]) => `<p class="failed"><b>${plain(name)}</b><br>${plain(why)}</p>`)
-      .join("") +
+    `<div class="failedlist" tabindex="0">${failed
+      .map(([name, why]) => `<p class="failed"><b>${plain(name)}</b>${plain(why)}</p>`)
+      .join("")}</div>` +
       `<button type="button" class="pill solid confirm">${uiText("知道了")}</button>`,
   );
   sheet.querySelector(".confirm").onclick = closeFolderSheet;
@@ -213,6 +213,16 @@ function deleteScore({ id, song }) {
 part$(".veil").onclick = (e) => {
   if (e.target === part$(".veil")) closeFolderSheet();
 };
+// Phone keyboards cover the bottom of the page, so the sheet moves above them.
+if (window.visualViewport) {
+  const lift = () => {
+    const { height, offsetTop } = visualViewport;
+    part$(".veil").style.paddingBottom =
+      Math.max(0, innerHeight - height - offsetTop) + "px";
+  };
+  visualViewport.addEventListener("resize", lift);
+  visualViewport.addEventListener("scroll", lift);
+}
 document.addEventListener("keydown", (e) => {
   if (e.key === "Escape" && !part$(".veil").hidden) closeFolderSheet();
 });

@@ -114,6 +114,12 @@ body{margin:0;background:light-dark(#f7f7f7,#161617)}
 #songfoliopreview .sheet:has(h2 .note) .sheetmenu .folioicon{margin-inline:11px}
 #songfoliopreview .sheetmenu .listitem>.folioicon:first-child{color:inherit}
 #songfoliopreview .sheetmenu .trash{color:light-dark(#8d342a,#ffa69a)}
+/* Long names end in an ellipsis after two lines. Delete shows them in full. */
+#songfoliopreview :is(.listrow b,.resume b,.failed b,.foliohead h1,.foliohead b,.listitem b){display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;overflow-wrap:anywhere}
+#songfoliopreview .sheet h2:has(.note){min-width:0}
+#songfoliopreview .sheet h2 .note+span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+/* Many failed files scroll inside the sheet, so its buttons stay in view. */
+#songfoliopreview .failedlist{max-height:max(120px,42dvh);overflow-y:auto;overscroll-behavior:contain}
 /* Behind an open sheet, so the black copy notice stays clear of it. */
 #songfoliopreview .main[inert] .solid{background:var(--soft);color:var(--sub)}
 #songfoliopreview .tinted{background:var(--mint);color:var(--green)}
