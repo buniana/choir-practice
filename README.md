@@ -34,6 +34,8 @@ A phone-first practice player for choir singers. Import a MuseScore or MusicXML 
 
 导入的谱连同原文件保存在当前浏览器里（IndexedDB）。换设备要重新导入，清除网站数据会丢失。请保留原文件。内置示例《晚风里的歌》使用独立编写的音符和歌词。真实测试谱、录音和部署配置不入库。
 
+网站用 Vercel Web Analytics 统计访问量，不用 Cookie。发送前会去掉分享链接的编号和登录信息，只区分「谱夹」（`/`）和「团员打开的分享链接」（`/shared`），不记录曲名、密码或邮箱。
+
 ### 支持的谱子
 
 | 内容 | 现在的处理 |
@@ -89,6 +91,7 @@ npm run storybook:build  # 生成可以部署的 storybook-static/
 | src/notation.js、src/player.* | 分谱、播放、变速、节拍器和手势 |
 | src/start.js、src/actions.js | 页面入口、本地存储和分享链接 |
 | src/sharing.js、supabase/migrations | 登录、谱夹分享链接和密码，团员打开链接的页面 |
+| src/analytics.js | 访问统计，只在 Vercel 上启用 |
 | tools、tests | 构建、预览、界面交互和数据库权限测试 |
 
 本地默认构建不带 Supabase 客户端，也没有分享按钮。设置 SUPABASE_URL 和 SUPABASE_PUBLISHABLE_KEY 后构建才会启用，见 docs/supabase.md。想不用账号试完整流程，可以运行 `node tests/fake-supabase.js`。
