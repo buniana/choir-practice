@@ -78,12 +78,15 @@ npm run storybook        # 本地打开 http://localhost:6006
 npm run storybook:build  # 生成可以部署的 storybook-static/
 ```
 
-组件的样式直接读取 `src/` 里的 CSS，结构由 `tools/story-fixtures.js` 从构建好的页面截取。改完页面后重新运行命令就会更新。「基础 / 待统一」记录了三处界面目前不一致的地方。
+组件的样式直接读取 `src/` 里的 CSS，结构由 `tools/story-fixtures.js` 从构建好的页面截取。改完页面后重新运行命令就会更新。颜色、字体和圆角的变量写在 `src/binders.html` 开头，「基础」里的数值也从那里读取。「原型 · 琴房」里是还没有做进网站的多个谱夹、底部导航和选封面。
+
+字体（思源黑体和 Instrument Sans）在构建时复制到 `dist/fonts/`，由我们自己的网站提供，手机只下载页面用到的那几份。
 
 | 目录 | 内容 |
 | --- | --- |
 | src/home.* | 导入、示例和继续练习 |
 | src/library.js、src/folder.* | 本机保存的多首乐谱和谱夹首页 |
+| src/covers | 谱夹封面的插画 |
 | src/versions.js | 历史版本，更新和恢复 |
 | src/sheets.js | 谱夹弹窗的按钮和报错 |
 | src/import.js | 文件解压、MuseScore 解析、标准乐谱和分行 |

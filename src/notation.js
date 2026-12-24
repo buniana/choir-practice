@@ -20,6 +20,14 @@ try {
 const voices = standardNames.map((name, j) =>
   typeof customNames[j] === "string" && customNames[j] ? customNames[j] : name,
 );
+// Beside a clef the letter is not needed: 女高声部 in lists, 女高 on the button.
+const spoken = (name) =>
+    isEnglish ? name : name.replace(/^[SATB](\S*) ([女男][高低]声部)$/, (_, n, voice) => voice + (n && " " + n)),
+  brief = (name) => (isEnglish ? name : spoken(name).replace(/^([女男][高低])声部/, "$1")),
+  clefIcon = (j) => {
+    const clef = frame.clefOf(j);
+    return iconLines(folderIcons[clef] ? clef : "note");
+  };
 function renameVoice(index, text) {
   const name = text.trim().slice(0, 20);
   if (name && name !== standardNames[index]) customNames[index] = name;

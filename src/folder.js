@@ -2,27 +2,34 @@
 // Styles come from binders.html.
 const folder = document.querySelector("#songfoliopreview"),
   part$ = (s) => folder.querySelector(s);
+// One line set: 24 × 24, stroke 1.5, round ends, drawn in the colour of the text.
 const folderIcons = {
-  back: "M15 6l-6 6 6 6",
-  next: "M9 6l6 6-6 6",
-  plus: "M12 5v14M5 12h14",
-  tick: "m5 12 5 5 9-10",
-  share: "M12 15V3m-4 4 4-4 4 4M6 10H5a2 2 0 0 0-2 2v7a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7a2 2 0 0 0-2-2h-1",
-  link: "M10 13l4-4m-6 6-2 2a3 3 0 0 1-4-4l4-4a3 3 0 0 1 4 0m4 0 2-2a3 3 0 0 1 4 4l-4 4a3 3 0 0 1-4 0",
-  lock: "M5 11h14v10H5zM8 11V7a4 4 0 0 1 8 0v4m-4 4v2",
-  eye: "M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12zm10-3a3 3 0 1 0 0 6 3 3 0 0 0 0-6",
-  out: "M10 4H5v16h5M15 8l4 4-4 4M9 12h10",
-  close: "M6 6l12 12M6 18L18 6",
-  rename: "M4 20h4L19 9l-4-4L4 16zM13 7l4 4",
-  trash: "M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13",
-  versions: "M4 4v5h5M4.6 9A8 8 0 1 1 4 13M12 8v4.5l3 1.8",
-  more: "M5 12h.01M12 12h.01M19 12h.01",
-  list: "M8 6h12M8 12h12M8 18h12M4 6h.1M4 12h.1M4 18h.1",
-  shelf: "M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z",
-  note: "M9 18V5l10-2v13M9 18a3 3 0 1 1-3-3c2 0 3 1 3 3zm10-2a3 3 0 1 1-3-3c2 0 3 1 3 3z",
+  back: '<path d="M15 5l-6.1 6.1q-.9.9 0 1.8L15 19"/>',
+  next: '<path d="M9.5 6l5.1 5.1q.9.9 0 1.8L9.5 18"/>',
+  plus: '<path d="M12 5v14M5 12h14"/>',
+  tick: '<path d="M5.5 12.5l4.2 4.2L18.5 8"/>',
+  share: '<path d="M12 15V4M8 7.5l3.3-3.2q.7-.65 1.4 0L16 7.5M6.7 11Q5 11 5 12.7V17.5q0 3 3 3h8q3 0 3-3v-4.8Q19 11 17.3 11"/>',
+  link: '<path d="M10 14a4 4 0 0 0 5.7 0l3-3A4 4 0 0 0 13 5.3l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3A4 4 0 0 0 11 18.7l1-1"/>',
+  lock: '<rect x="5" y="10.5" width="14" height="10" rx="3"/><path d="M8 10.5V7.5a4 4 0 0 1 8 0v3M12 14.3v2.4"/>',
+  eye: '<path d="M2.5 12C5 7.5 8.3 5.5 12 5.5s7 2 9.5 6.5c-2.5 4.5-5.8 6.5-9.5 6.5S5 16.5 2.5 12z"/><circle cx="12" cy="12" r="3"/>',
+  out: '<path d="M10 4.5H8q-3 0-3 3v9q0 3 3 3h2M9.5 12H19.5M16.3 8.7l2.6 2.6q.7.7 0 1.4l-2.6 2.6"/>',
+  close: '<path d="M6 6l12 12M18 6L6 18"/>',
+  trash: '<path d="M4.5 6.5h15M9 6.5V5.3q0-1.8 1.8-1.8h2.4Q15 3.5 15 5.3v1.2M6.5 6.5l.8 11.3q.2 2.7 2.8 2.7h3.8q2.6 0 2.8-2.7l.8-11.3M10.3 10.5v6M13.7 10.5v6"/>',
+  versions: '<path d="M4 12a8 8 0 1 0 2.5-5.8L4.5 8M4 4.5v2.5q0 1.5 1.5 1.5H8M12 8v3.8q0 .5.4.7l2.6 1.5"/>',
+  more: '<circle cx="5.5" cy="12" r="1.5" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="1.5" fill="currentColor" stroke="none"/><circle cx="18.5" cy="12" r="1.5" fill="currentColor" stroke="none"/>',
+  note: '<path d="M9 17V6.8q0-1 1-1.3l7.5-2q1.3-.3 1.3 1V14.8M9 9.7l9.8-2.6"/><ellipse cx="6.7" cy="17.3" rx="2.4" ry="2" transform="rotate(-18 6.7 17.3)" fill="currentColor"/><ellipse cx="16.5" cy="15.1" rx="2.4" ry="2" transform="rotate(-18 16.5 15.1)" fill="currentColor"/>',
+  play: '<path d="M8.3 6.3v11.4l9.4 -5.7z" fill="currentColor" stroke-width="3.6"/>',
+  treble: '<path d="M10.3 15.3c-1.5-1.2-1.3-3 .1-4 1.3-.9 3.2-.9 4.5 0 1.9 1.3 1.9 3.8.3 5.2-1.9 1.7-5.2 1.7-7.2 0-2.3-2-2-5.2.1-7.5 1.9-2.1 4.8-3.4 4.8-6 0-1.1-.5-1.7-1.1-1.7-1.3 0-2 2-1.6 4l2.3 14.2c.3 1.6-.6 2.6-1.9 2.6-1.1 0-1.8-.7-1.8-1.5"/>',
+  treble8: '<g transform="translate(2.2 0) scale(.82)"><path d="M10.3 15.3c-1.5-1.2-1.3-3 .1-4 1.3-.9 3.2-.9 4.5 0 1.9 1.3 1.9 3.8.3 5.2-1.9 1.7-5.2 1.7-7.2 0-2.3-2-2-5.2.1-7.5 1.9-2.1 4.8-3.4 4.8-6 0-1.1-.5-1.7-1.1-1.7-1.3 0-2 2-1.6 4l2.3 14.2c.3 1.6-.6 2.6-1.9 2.6-1.1 0-1.8-.7-1.8-1.5"/></g><circle cx="17.5" cy="16.7" r="1.45"/><circle cx="17.5" cy="20.2" r="1.8"/>',
+  bass: '<path d="M7.3 10.3C5.6 9.7 5 8.3 5.5 7c.7-2 2.8-3.2 5-3.2 3.5 0 5.5 2.3 5.5 5.4 0 5-4.6 8.8-11 11"/><circle cx="7.6" cy="9" r="1.7" fill="currentColor" stroke="none"/><circle cx="20" cy="7" r="1.2" fill="currentColor" stroke="none"/><circle cx="20" cy="11.6" r="1.2" fill="currentColor" stroke="none"/>',
+  rename: '<path d="M4.5 19.5h3.6L19 8.6q.9-.9 0-1.8L17.2 5q-.9-.9-1.8 0L4.5 15.9zM13 7.4l3.6 3.6"/>',
+  list: '<path d="M8.5 6.5h11M8.5 12h11M8.5 17.5h11"/><path d="M4.5 6.5h.01M4.5 12h.01M4.5 17.5h.01" stroke-width="2.2"/>',
+  shelf: '<rect x="4" y="4" width="6.5" height="6.5" rx="2"/><rect x="13.5" y="4" width="6.5" height="6.5" rx="2"/><rect x="4" y="13.5" width="6.5" height="6.5" rx="2"/><rect x="13.5" y="13.5" width="6.5" height="6.5" rx="2"/>',
 };
+const iconLines = (name) =>
+  `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round">${folderIcons[name]}</svg>`;
 const folderIcon = (name, size) =>
-  `<span class="folioicon" aria-hidden="true" style="width:${size}px;height:${size}px"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round"><path d="${folderIcons[name]}"/></svg></span>`;
+  `<span class="folioicon" aria-hidden="true" style="width:${size}px;height:${size}px">${iconLines(name)}</span>`;
 const plain = (text) =>
   text.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 let watching = false;
@@ -34,7 +41,7 @@ function watchAddress() {
 }
 function folderSheet(title, body) {
   const sheet = part$(".sheet");
-  sheet.innerHTML = `<div class="row"><h2 id="folder-title">${title}</h2><button type="button" class="close" aria-label="${uiText("关闭")}">${folderIcon("close", 22)}</button></div>${body}`;
+  sheet.innerHTML = `<div class="row"><h2 id="folder-title">${title}</h2><button type="button" class="close" aria-label="${uiText("关闭")}">${folderIcon("close", 24)}</button></div>${body}`;
   part$(".close").onclick = closeFolderSheet;
   part$(".veil").hidden = false;
   part$(".main").inert = true;
@@ -80,7 +87,7 @@ function showImported(entries, failed, updated) {
       : `<div class="failedlist" tabindex="0">${entries
           .map(
             (e, i) =>
-              `<button type="button" class="listitem" data-open="${i}"><span class="note">${folderIcon("note", 20)}</span><div class="grow"><b>${plain(e.song.title)}</b><small>${scoreFacts(e)}${accessNote(e)}</small></div>${folderIcon("next", 18)}</button>`,
+              `<button type="button" class="listitem" data-open="${i}"><span class="note">${folderIcon("note", 24)}</span><div class="grow"><b>${plain(e.song.title)}</b><small>${scoreFacts(e)}${accessNote(e)}</small></div>${folderIcon("next", 20)}</button>`,
           )
           .join("")}${
           failed.length
@@ -119,6 +126,18 @@ function barText({ id, song }) {
   } catch {}
   return isEnglish ? `Bar ${bar}` : `第 ${bar} 小节`;
 }
+// The voice last practised here, under the name its singer gave it.
+function voiceText({ id, song }) {
+  try {
+    const { part, voiced } = JSON.parse(localStorage.getItem("choir:state:" + id));
+    if (!voiced || song.parts.length < 2) return "";
+    const own = JSON.parse(localStorage.getItem("choir:names:" + id))?.[part],
+      [name, suffix] = song.names?.[part] || [["女高声部", "女低声部", "男高声部", "男低声部"][part], ""];
+    return " · " + plain(own || uiText(name) + suffix);
+  } catch {
+    return "";
+  }
+}
 const viewKey = "choir:view";
 // Many scores are quicker to scan as a list, unless someone prefers the shelf.
 let chosenView = null;
@@ -128,7 +147,7 @@ try {
 const moreButton = ({ song }, i) =>
   `<button type="button" class="more" data-more="${i}" aria-haspopup="dialog" aria-label="${uiText("更多操作：")}${plain(song.title)}">${folderIcon("more", 22)}</button>`;
 const listRow = (entry, i) =>
-  `<div class="swipeline"><div class="swipe"><div class="listrow"><button type="button" class="listitem" data-score="${i}"><span class="note">${folderIcon("note", 20)}</span><div class="grow"><b>${plain(entry.song.title)}</b><small>${scoreFacts(entry)}${accessNote(entry)}</small></div></button>${moreButton(entry, i)}</div><button type="button" class="swipe-remove" data-remove="${i}" tabindex="-1" aria-hidden="true">${uiText("删除")}</button></div></div>`;
+  `<div class="swipeline"><div class="swipe"><div class="listrow"><button type="button" class="listitem" data-score="${i}"><span class="note">${folderIcon("note", 24)}</span><div class="grow"><b>${plain(entry.song.title)}</b><small>${scoreFacts(entry)}${accessNote(entry)}</small></div></button>${moreButton(entry, i)}</div><button type="button" class="swipe-remove" data-remove="${i}" tabindex="-1" aria-hidden="true">${uiText("删除")}</button></div></div>`;
 const shelfTile = (entry, i) =>
   `<div class="tile"><button type="button" data-score="${i}"><span class="sheetcover" aria-hidden="true">${coverLines(entry.song)}</span><b>${plain(entry.song.title)}</b><small>${scoreFacts(entry)}${accessNote(entry)}</small></button>${moreButton(entry, i)}</div>`;
 async function showFolder({ added = [], failed = [], clashes = [], updated = [], decided = false } = {}) {
@@ -149,8 +168,8 @@ async function showFolder({ added = [], failed = [], clashes = [], updated = [],
   const cover = document.querySelector("#folder-cover").innerHTML;
   // A shortcut back to the last one. With a single score it would only repeat it.
   const last = list.length > 1 && local && list.find(({ id }) => id === songId(local));
-  part$(".content").innerHTML = `<div class="row"><h1>${uiText("谱夹")}</h1><button type="button" class="lang">${isEnglish ? "中文" : "EN"}</button>${db ? `<button type="button" class="share-all" aria-label="${uiText("分享")}">${folderIcon("share", 23)}</button>` : ""}<button type="button" class="round" aria-label="${uiText("导入乐谱")}">${folderIcon("plus", 23)}</button></div>
-${last ? `<button type="button" class="resume">${cover}<div class="grow"><small>${uiText("继续练习")}</small><b>${plain(last.song.title)}</b><small>${barText(last)}</small></div>${folderIcon("next", 18)}</button>` : ""}
+  part$(".content").innerHTML = `<div class="row"><h1>${uiText("谱夹")}</h1><button type="button" class="lang">${isEnglish ? "中文" : "EN"}</button>${db ? `<button type="button" class="share-all" aria-label="${uiText("分享")}">${folderIcon("share", 24)}</button>` : ""}<button type="button" class="round" aria-label="${uiText("导入乐谱")}">${folderIcon("plus", 24)}</button></div>
+${last ? `<button type="button" class="resume hero">${cover}<span class="hero-text"><span class="grow"><small>${uiText("继续练习")}</small><b>${plain(last.song.title)}</b><small>${barText(last)}${voiceText(last)}</small></span><span class="go">${folderIcon("play", 20)}</span></span></button>` : ""}
 <section class="library-group"><div class="row"><h2>${uiText("本机乐谱")}</h2>${many ? `<button type="button" class="mode">${folderIcon(asList ? "shelf" : "list", 17)}${uiText(asList ? "书架" : "列表")}</button>` : ""}</div><small>${uiText(privateBrowsing ? privateNote : "仅保存在此设备，清除浏览器数据后将丢失")}</small>
 ${asList ? list.map(listRow).join("") : `<div class="shelf">${list.map(shelfTile).join("")}</div>`}</section>
 <small class="folder-status" role="status"></small>`;
@@ -282,8 +301,8 @@ function scoreMenu(entry) {
     ["trash", uiText("删除"), () => deleteScore(entry), shared ? uiText("团员也将无法打开") : uiText("仅从此设备删除")],
   ];
   const sheet = folderSheet(
-    `<span class="note">${folderIcon("note", 22)}</span><span>${plain(entry.song.title)}</span>`,
-    `<div class="sheetmenu">${items.map(([icon, label, , note]) => `<button type="button" class="listitem ${icon}">${folderIcon(icon, 22)}<div class="grow"><b>${label}</b><small>${note}</small></div></button>`).join("")}</div>`,
+    `<span class="note">${folderIcon("note", 24)}</span><span>${plain(entry.song.title)}</span>`,
+    `<div class="sheetmenu">${items.map(([icon, label, , note]) => `<button type="button" class="listitem ${icon}">${folderIcon(icon, 24)}<div class="grow"><b>${label}</b><small>${note}</small></div></button>`).join("")}</div>`,
   );
   sheet.querySelectorAll(".sheetmenu button").forEach((button, i) => {
     button.onclick = items[i][2];

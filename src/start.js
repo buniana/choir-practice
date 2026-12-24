@@ -47,14 +47,14 @@ function openPlayer(song, shared = null) {
   root.hidden = false;
   const page = q(".score").getBoundingClientRect(),
     wide = roomy() && page.width > 20,
-    lineWidth = wide ? q(".live").getBoundingClientRect().width : page.width - 20,
+    lineWidth = wide ? q(".live").getBoundingClientRect().width : page.width - 52,
     // On a tablet the notes are about a tenth larger than on a phone.
     lineHeight = wide ? 121 * 1.1 : (lineWidth * 121) / 350,
     linesPerPage =
       page.width > 20
         ? Math.max(
             1,
-            Math.min(wide ? 8 : 4, Math.floor(page.height / (lineHeight * 0.91))),
+            Math.min(wide ? 8 : 5, Math.floor(page.height / (lineHeight * 0.91))),
           )
         : 4,
     // The width that fills the line exactly at the height each row gets.

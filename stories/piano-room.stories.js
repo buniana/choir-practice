@@ -1,4 +1,5 @@
-// The new design system, waiting for review. Nothing here is used by the app yet.
+// The draft of the design system. The look is in the app; several binders, the
+// bottom bar and the cover picker are still only here.
 import css from "./piano-room/room.css?raw";
 import { fonts } from "./piano-room/fonts.js";
 import { icon, icons } from "./piano-room/icons.js";
@@ -37,9 +38,9 @@ const doc = (title, note, html) => node(`<div class="rm-doc"><h1>${title}</h1><p
 const parts = (...list) => `<div class="parts">${list.map((x) => `<div class="w">${x}</div>`).join("")}</div>`;
 
 export const 说明 = () =>
-  doc("琴房", "新的设计系统，等 Lina 审核。数值和 Figma 里「新设计系统（琴房）」一致。现在的网站没有变。", `
-<h2>为什么现有的不够用</h2>
-<table><tr><th>地方</th><th>现在</th><th>琴房</th></tr>${[
+  doc("琴房", "颜色、字体、按钮和页面已经用到网站里，见「基础」和「完整页面」。多个谱夹、底部导航和选封面还是原型。数值和 Figma 里「新设计系统（琴房）」一致。", `
+<h2>为什么换掉原来的</h2>
+<table><tr><th>地方</th><th>原来</th><th>琴房</th></tr>${[
   ["颜色", "黑白灰，绿色表示播放和选中", "米白和鼠尾草绿。颜色只放在底上，选中用黑色，正在唱的用黄底深棕字"],
   ["字体", "系统字体", "中文思源黑体，英文和数字 Instrument Sans。标题细，按钮中等"],
   ["圆角", "12、14、24", "大卡片和弹窗 28，小卡片 20，密码格 18，歌的小方块 12，按钮全圆"],

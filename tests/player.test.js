@@ -21,7 +21,7 @@ test("四声部、速度、节拍器和本机读谱入口", () => {
   assert.equal(q(".menu [aria-pressed=true]").textContent, "突出我的");
   q(".part").click();
   q(".choices button:nth-child(3)").click();
-  assert.equal(q(".part span").textContent, "T 男高声部");
+  assert.equal(q(".part .mine").textContent, "男高");
   q(".speed").click();
   q(".plus").click();
   assert.equal(q(".bpm").value, "89");
@@ -37,7 +37,7 @@ test("四声部、速度、节拍器和本机读谱入口", () => {
 });
 test("逐个编辑声部名称，可取消或保存，刷新后保留，清空恢复原名", () => {
   const { w, q } = page();
-  assert.equal(q(".part span").textContent, "S 女高声部");
+  assert.equal(q(".part .mine").textContent, "女高");
   const edit = () => {
     q(".part").click();
     q(".choices .quiet").click();
@@ -51,21 +51,21 @@ test("逐个编辑声部名称，可取消或保存，刷新后保留，清空�
   edit();
   assert.equal(w.document.querySelectorAll(".voice-rename-row").length, 4);
   const firstInput = choose(0);
-  assert.match(firstInput.closest("label").textContent, /S 女高声部/);
+  assert.match(firstInput.closest("label").textContent, /女高声部/);
   firstInput.value = "未保存";
   q('.voice-name-actions button[type="button"]').click();
-  assert.equal(q(".part span").textContent, "S 女高声部");
+  assert.equal(q(".part .mine").textContent, "女高");
   assert.equal(w.localStorage.getItem("choir:names:demo"), null);
   choose(0).value = "<b>小鸟组</b>";
-  assert.equal(q(".part span").textContent, "S 女高声部");
+  assert.equal(q(".part .mine").textContent, "女高");
   saveName();
   choose(1).value = "第二组";
   saveName();
-  assert.equal(q(".part span").textContent, "<b>小鸟组</b>");
+  assert.equal(q(".part .mine").textContent, "<b>小鸟组</b>");
   assert.equal(q(".part b"), null);
   const saved = w.localStorage.getItem("choir:names:demo");
   assert.deepEqual(JSON.parse(saved), { 0: "<b>小鸟组</b>", 1: "第二组" });
-  assert.equal(q(".voice-rename-row small").textContent, "S 女高声部");
+  assert.equal(q(".voice-rename-row small").textContent, "女高声部");
   const { window: again } = new JSDOM(html, {
     url: "https://example.org/#id=demo",
     runScripts: "dangerously",
@@ -75,7 +75,7 @@ test("逐个编辑声部名称，可取消或保存，刷新后保留，清空�
     },
   });
   assert.equal(
-    again.document.querySelector(".part span").textContent,
+    again.document.querySelector(".part .mine").textContent,
     "<b>小鸟组</b>",
   );
   again.close();
@@ -83,7 +83,7 @@ test("逐个编辑声部名称，可取消或保存，刷新后保留，清空�
   saveName();
   choose(1).value = "";
   saveName();
-  assert.equal(q(".part span").textContent, "S 女高声部");
+  assert.equal(q(".part .mine").textContent, "女高");
   assert.equal(w.localStorage.getItem("choir:names:demo"), null);
   w.close();
 });
@@ -197,7 +197,7 @@ test("转调、变拍、三连音和任意声部数量保持正确时值", async
   assert.equal(rows[0].querySelector('text[y="57"]').textContent, "2");
   assert.equal(rows[1].querySelector('text[y="57"]').textContent, "6");
   assert.equal(rows[1].textContent.split("♯").length - 1, 3);
-  assert.equal(w.document.querySelector(".part span").textContent, "Solo");
+  assert.equal(w.document.querySelector(".part .mine").textContent, "Solo");
   w.close();
 });
 test("一行谱里的两个声部保持一个声部，两条线都画出，同音只发一次声", async () => {
@@ -362,13 +362,13 @@ test("主屏幕启动进入首页，调速操作占满实际按钮高度", () =>
   assert.equal(manifest.start_url, "./");
   assert.ok(fs.existsSync("dist/" + manifest.icons[0].src));
   q(".speed").click();
-  assert.equal(w.getComputedStyle(q(".tempo-actions")).gap, "14px");
+  assert.equal(w.getComputedStyle(q(".tempo-actions")).gap, "12px");
   assert.equal(
     w.getComputedStyle(q(".tempo-actions")).gridTemplateColumns,
     "minmax(0px, 1fr)",
   );
   for (const name of [".restore", ".done"])
-    assert.equal(w.getComputedStyle(q(name)).minHeight, "50px");
+    assert.equal(w.getComputedStyle(q(name)).minHeight, "54px");
   q(".done").click();
   assert.equal(q(".cover").hidden, true);
   w.close();
@@ -451,11 +451,11 @@ test("English link opens the portfolio view, translates controls and keeps lyric
   q(".example").click();
   assert.equal(q(".name").textContent, "Evening Breeze");
   assert.match(q(".live").textContent, /晚/);
-  assert.equal(q(".part span").textContent, "Soprano");
+  assert.equal(q(".part .mine").textContent, "Soprano");
   assert.equal(q(".play").getAttribute("aria-label"), "Play");
   q(".part").click();
   q(".choices button:nth-child(2)").click();
-  assert.equal(q(".part span").textContent, "Alto");
+  assert.equal(q(".part .mine").textContent, "Alto");
   q(".speed").click();
   q(".plus").click();
   assert.equal(q(".done").textContent, "Done");
@@ -500,7 +500,7 @@ test("第一次练习必须先选声部，之后按声部名字记住", () => {
   assert.equal(w.localStorage.getItem("choir:voice-name"), null);
   w.document.querySelectorAll(".choices button")[2].click();
   assert.equal(q(".cover").hidden, true);
-  assert.equal(q(".part span").textContent, "T 男高声部");
+  assert.equal(q(".part .mine").textContent, "男高");
   assert.equal(w.localStorage.getItem("choir:voice-name"), "T 男高声部");
   q(".part").click();
   assert.equal(q(".sheet strong").textContent, "我的声部");
@@ -509,7 +509,7 @@ test("第一次练习必须先选声部，之后按声部名字记住", () => {
   w.close();
   const known = page("#id=demo", "T 男高声部");
   assert.equal(known.q(".cover").hidden, true);
-  assert.equal(known.q(".part span").textContent, "T 男高声部");
+  assert.equal(known.q(".part .mine").textContent, "男高");
   known.w.close();
   const other = page("#id=demo", "Vp");
   assert.equal(other.q(".cover").hidden, false);

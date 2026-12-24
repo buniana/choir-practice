@@ -370,7 +370,7 @@ function watchCells(box, changed) {
 function setCode(what, share) {
   const text = !what
     ? say("更改后，这个链接的旧密码将失效，请重新分享。其他链接不受影响。", "The old passcode of this link stops working. Share the new one. Other links stay as they are.")
-    : mine && !what.whole
+    : !what.whole
       ? say(`团员输入密码后即可打开这 ${what.ids.length} 首乐谱。`, `Singers enter it to open ${what.ids.length === 1 ? "this score" : `these ${what.ids.length} scores`}.`)
       : say(`团员输入密码后即可打开「${plain(mine?.title || draftName)}」。`, `Singers enter it to open ${plain(mine?.title || draftName)}.`);
   const form = shareForm(
@@ -509,7 +509,7 @@ function showShare(share, bar) {
 }
 function manageShare(share) {
   const row = (name, icon, title, note, look = "") =>
-    `<button type="button" class="listitem ${look}" data-do="${name}">${folderIcon(icon, 22)}<div class="grow"><b>${title}</b><small>${note}</small></div></button>`;
+    `<button type="button" class="listitem ${look}" data-do="${name}">${folderIcon(icon, 24)}<div class="grow"><b>${title}</b><small>${note}</small></div></button>`;
   shareSheet(
     say("管理分享", "Manage sharing"),
     `<div class="sheetmenu">${row("copy", "link", say("复制链接和密码", "Copy link and passcode"), say("正在分享：", "Sharing: ") + (share.whole ? say("整个谱夹", "the whole binder") : plain(shareLabel(share))))}${row("code", "lock", say("更改密码", "Change passcode"), say("当前密码：", "Current passcode: ") + codeOf(share))}${row("view", "eye", say("预览", "Preview"), say("查看团员看到的页面", "See what singers see"))}${row("out", "out", say("退出登录", "Sign out"), plain(account?.email || ""))}${row("stop", "close", say("关闭分享", "Stop sharing"), say("链接将立即失效", "The link stops working at once"), "trash")}</div>${problem}`,
@@ -551,7 +551,7 @@ function showLinks() {
   if (shares.length === 1) return manageShare(shares[0]);
   const sheet = shareSheet(
     say("管理分享", "Manage sharing"),
-    `<div class="failedlist" tabindex="0">${shares.map((s, i) => `<button type="button" class="listitem" data-share="${i}"><span class="note">${folderIcon("link", 20)}</span><div class="grow"><b>${plain(shareLabel(s))}</b><small>${s.whole ? say(`整个谱夹 · ${listedCount()} 首`, `Whole binder · ${countText(listedCount())}`) : say("仅包含所选乐谱", "Only the chosen scores")}</small></div>${folderIcon("next", 18)}</button>`).join("")}</div>`,
+    `<div class="failedlist" tabindex="0">${shares.map((s, i) => `<button type="button" class="listitem" data-share="${i}"><span class="note">${folderIcon("link", 24)}</span><div class="grow"><b>${plain(shareLabel(s))}</b><small>${s.whole ? say(`整个谱夹 · ${listedCount()} 首`, `Whole binder · ${countText(listedCount())}`) : say("仅包含所选乐谱", "Only the chosen scores")}</small></div>${folderIcon("next", 20)}</button>`).join("")}</div>`,
   );
   for (const row of sheet.querySelectorAll("[data-share]")) row.onclick = () => manageShare(shares[row.dataset.share]);
 }
@@ -681,7 +681,7 @@ async function guestOpened(token, code, data, bar) {
   }
   const facts = (s) => scoreFacts({ song: { parts: Array(s.parts).fill(Array(s.bars)) } });
   guestPage(
-    `<div class="foliohead">${folderCover()}<div class="grow"><h1>${plain(shareTitle(data))}</h1><small>${countText(data.count)} · ${say("仅供查看和练习", "To view and practise")}</small></div></div>${data.scores.map((s) => `<button type="button" class="listitem" data-song="${s.id}"><span class="note">${folderIcon("note", 20)}</span><div class="grow"><b>${plain(s.title)}</b><small>${facts(s)}${s.updated ? " · " + say(`${dayText(s.updated)}更新`, `Updated ${dayText(s.updated)}`) : ""}</small></div>${folderIcon("next", 18)}</button>`).join("") || `<p class="plain">${say("谱夹里还没有乐谱。", "There are no scores yet.")}</p>`}`,
+    `<div class="foliohead">${folderCover()}<div class="grow"><h1>${plain(shareTitle(data))}</h1><small>${countText(data.count)} · ${say("仅供查看和练习", "To view and practise")}</small></div></div>${data.scores.map((s) => `<button type="button" class="listitem" data-song="${s.id}"><span class="note">${folderIcon("note", 24)}</span><div class="grow"><b>${plain(s.title)}</b><small>${facts(s)}${s.updated ? " · " + say(`${dayText(s.updated)}更新`, `Updated ${dayText(s.updated)}`) : ""}</small></div>${folderIcon("next", 20)}</button>`).join("") || `<p class="plain">${say("谱夹里还没有乐谱。", "There are no scores yet.")}</p>`}`,
   );
   for (const row of folder.querySelectorAll("[data-song]"))
     row.onclick = () => (location.hash = "song=" + row.dataset.song);

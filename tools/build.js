@@ -40,6 +40,8 @@ const source = [
     [read("notation.js"), read("player.js"), read("actions.js")].join("\n"),
   ),
 ].join("\n");
+// The binder cover is inlined once, so the single-file demo has it too.
+const piano = `:root{--piano:url(data:image/webp;base64,${readFileSync("src/covers/piano.webp", "base64")})}`;
 const { outputFiles } = await build({
   stdin: { contents: source, resolveDir: process.cwd() },
   bundle: true,
@@ -60,8 +62,8 @@ const html = `<!doctype html>
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="合唱练习">
 <link rel="apple-touch-icon" href="./choir.png"><link rel="manifest" href="./app.webmanifest">
-<meta name="color-scheme" content="light dark"><meta name="referrer" content="no-referrer">
-<title>合唱练习</title><style>${read("player.css") + read("home.css") + binderStyles}</style></head>
+<meta name="color-scheme" content="light"><meta name="referrer" content="no-referrer">
+<title>合唱练习</title><link rel="stylesheet" href="./fonts/room.css"><style>${piano + read("player.css") + read("home.css") + binderStyles}</style></head>
 <body>${read("home.html") + read("folder.html") + read("player.html")}<script>${outputFiles[0].text.replace(/<\/script/gi, "<\\/script")}</script>${statistics}</body></html>`;
 mkdirSync("dist", { recursive: true });
 if (portfolio) {
@@ -70,12 +72,28 @@ if (portfolio) {
     .replace(
       '<link rel="apple-touch-icon" href="./choir.png"><link rel="manifest" href="./app.webmanifest">',
       "",
-    );
+    )
+    .replace('<link rel="stylesheet" href="./fonts/room.css">', "");
   writeFileSync("dist/Choir-Practice-EN.html", standalone);
   console.log("English standalone demo");
   process.exit(0);
 }
 writeFileSync("dist/index.html", html);
 console.log(url ? "已启用 Supabase" : "本机练习模式");
+// Hosted by us, not Google Fonts, which is slow or blocked in China. Each file is
+// a slice of the characters, so a page only loads the ones it shows. Both fonts
+// get the same ascent and descent, so text sits in the middle of a button.
+mkdirSync("dist/fonts", { recursive: true });
+let faces = "";
+for (const [name, family] of [["Room Chinese", "noto-sans-sc"], ["Room Latin", "instrument-sans"]]) {
+  const from = `node_modules/@fontsource-variable/${family}/`;
+  faces += readFileSync(from + "index.css", "utf8")
+    .replace(/\/\*[^]*?\*\//g, "")
+    .replace(/font-family:[^;]+;/g, `font-family:"${name}";ascent-override:96.5%;descent-override:23.5%;line-gap-override:0%;`)
+    .replaceAll("./files/", "./");
+  for (const file of new Set(faces.match(new RegExp(family + "[\\w-]+\\.woff2", "g"))))
+    copyFileSync(from + "files/" + file, "dist/fonts/" + file);
+}
+writeFileSync("dist/fonts/room.css", faces.replace(/\n\s*/g, ""));
 for (const file of ["app.webmanifest", "choir.png", "binders.html"])
   copyFileSync("src/" + file, "dist/" + file);
