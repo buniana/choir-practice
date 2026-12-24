@@ -40,8 +40,32 @@
   font-size: 18px;
   font-weight: 500;
 }
-#desk .brand svg {
-  color: var(--green);
+#desk .brand .mark {
+  width: 36px;
+  height: 36px;
+  border-radius: var(--rm-r-paper);
+  background: var(--logo) center/cover;
+}
+.opening {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  display: grid;
+  place-items: center;
+  background: var(--rm-bg);
+  pointer-events: none;
+  animation: opened 0.3s ease 0.7s forwards;
+}
+.opening span {
+  width: 128px;
+  height: 128px;
+  border-radius: 28px;
+  background: var(--logo) center/cover;
+}
+@keyframes opened {
+  to {
+    opacity: 0;
+  }
 }
 #desk .example {
   border-radius: 30px;
@@ -412,12 +436,13 @@ html:lang(en) #desk section .intro {
     padding: 9px 12px;
     font-size: 14px;
   }
-  html:lang(en) #desk .brand svg {
-    width: 21px;
+  html:lang(en) #desk .brand .mark {
+    width: 28px;
+    height: 28px;
   }
 }
 @media (max-width: 350px) {
-  html:lang(en) #desk .brand svg {
+  html:lang(en) #desk .brand .mark {
     display: none;
   }
 }
