@@ -1,0 +1,95 @@
+# Choir Practice
+
+A phone-first practice player for choir singers. Catch up on a rehearsal you missed, learn your own part, or sing along with the full choir.
+
+[Open the app](https://choir-practice-rouge.vercel.app/?lang=en) · [中文 README](README.md) · [Original PRD](docs/PRD.md) (Chinese) · [Design and product decisions](docs/decisions.md) (Chinese) · [Sharing, sign-in and database setup](docs/supabase.md) (Chinese)
+
+Import a MuseScore or MusicXML file, choose a voice part and loop the hard bars. A leader can share a binder with a link and a 4-digit passcode. Singers need no account. Titles, lyrics and markings from an imported score stay in their original language.
+
+## Getting started
+
+1. Open the site and tap **Try demo**, or choose your own .mscz or MusicXML file. On a computer you can also drag files in. If the file is in WeChat, save it to the Files app on your iPhone first.
+2. After an import, the home page is your binder. You can pick several files at once, or tap **+** to add more later. Up to six scores show as a shelf, and more than six show as a list. The switch at the top right changes the view. The **⋯** menu on each score has sharing, versions, rename and delete.
+3. The first time you open a score, choose your part. Later scores remember it. Playback starts on **Boost mine**, and you can switch to **Full choir** or **Solo**. Tap a note to jump to it, swipe up or down to turn the page, and drag the short lines on the right to move quickly.
+4. To loop, tap the loop icon, drag across a few bars and tap **Start loop**. For a passage that runs over many pages, tap **Select bars** and type the first and last bar numbers. Tap the tempo at the bottom to set the BPM or follow the tempo changes in the score. The metronome only sounds during playback.
+5. To rename a part, tap your part at the top right, then **Rename parts** at the bottom of the list. This only changes the name on your device. Clear the name to go back to the original.
+
+### Share with your choir
+
+- Tap the share icon at the top right and tick scores on the shelf, or tap **All** to share the whole binder. The first time, you sign in, name the binder and set a 4-digit passcode. Then copy the link and passcode and send both to your group. Every link has its own passcode, and the passcode is never part of the link. Links you made earlier are in the same place, under **Manage sharing**.
+- Singers open the link without signing in. They can practise but not change anything.
+- While the whole binder is shared, a newly imported score asks first whether singers should see it. You can keep any score to yourself from its **⋯** menu.
+
+### When a score changes
+
+Choose the new file under **⋯** → **Versions**, or import a file with the same name and tap **Update it**. The name, link and passcode stay the same, and singers get the new version the next time they open it. Each score keeps up to 10 versions that you can view and restore. Earlier versions stay in the sharer's own browser. Singers only see the current one.
+
+### Add it to your Home Screen
+
+In Safari, tap **Share** → **Add to Home Screen** for more reading space. Email sign-in does not work from the Home Screen, because the link in the email opens in Safari. Sign in and share from Safari instead.
+
+## What happens to your files
+
+The browser unzips the .mscz or .mxl file and reads the score inside. It can also read .mscx and .musicxml directly. It then draws the staves and lyrics and plays them with a synthesised, piano-like sound. No AI is involved, you do not need MuseScore installed, and nothing is uploaded. A score only goes to Supabase when you choose to share it.
+
+Imported scores and their original files are kept in your current browser (IndexedDB). On a new device you import them again, and clearing the site data removes them, so keep your originals. The built-in demo, *Evening Breeze*, uses music and lyrics written for this project. Real test scores, recordings and deployment settings are not in the repository.
+
+### What it supports
+
+| Content | How it is handled today |
+| --- | --- |
+| Files | .mscz and .mscx from MuseScore 3 and 4, and MusicXML (.musicxml, .mxl). 1–1000 bars, with a limit of 12 MiB each for the file and the unzipped score |
+| Key, time and rhythm | Read from the score, including key changes, meter changes, pickup bars and tuplets |
+| Part list | Matches the score, with no splitting or merging. Staves with lyrics or a voice name count as voices, and the rest as accompaniment |
+| Two voices on one staff | Drawn on one staff and played together. They cannot be heard separately yet |
+| Lyrics | Up to two lines. Numbered notation appears in small type above the lyrics |
+| Percussion | Vocal percussion and beatbox count as one part. Other percussion is only heard |
+| Octave signs (8va, 8vb) | Played at the real pitch. Vocal staves are drawn there too |
+| Repeats | Played once from start to end for now, with a notice when you open the score |
+| Grace notes | Skipped for now, with a notice when you open the score |
+| Dynamics, hairpins, ritardando | Not shown for now, and they do not affect playback |
+| Sharing | All the formats above, up to 5 MB per score |
+| PDF, images, MuseScore 2 or earlier | Not supported |
+
+These rules are all in the code, so a new score needs no manual work. Unusual notation may still be incomplete, so listen through a score once before you share it.
+
+Every format is first turned into the same standard score (see the top of `src/import.js`) and then handed to the player. Adding a format means writing one reader function. The interface stays the same.
+
+## Development
+
+Node.js 24.15 or a later 24.x is recommended. Run these in the repository folder:
+
+```sh
+npm ci
+npm test
+npm start
+```
+
+Open the [local preview](http://127.0.0.1:4183) in your browser. After a change, run `npm run build` and refresh. The local server only listens on the loopback address. Merging to `main` makes Vercel build and update the site.
+
+`node tools/build.js --portfolio` writes `dist/Choir-Practice-EN.html`, a single-file English demo without accounts or sharing. You can also double-click the built `dist/index.html` to try a score quickly. There is no share button when it is opened this way.
+
+### Design system (Storybook)
+
+```sh
+npm run storybook        # opens http://localhost:6006
+npm run storybook:build  # writes a deployable storybook-static/
+```
+
+Components read their styles straight from the CSS in `src/`, and `tools/story-fixtures.js` takes their markup from the built pages. Run the command again after changing a page. The page 「基础 / 待统一」 lists three places where the interface is not consistent yet. Storybook is in Chinese.
+
+| Folder | What is in it |
+| --- | --- |
+| `src/home.*` | Import, demo and continue practising |
+| `src/library.js`, `src/folder.*` | Scores saved on the device and the binder home page |
+| `src/versions.js` | Earlier versions, updating and restoring |
+| `src/sheets.js` | Buttons and errors in the binder sheets |
+| `src/import.js` | Unzipping, reading MuseScore files, the standard score and line breaks |
+| `src/musicxml.js` | Reading MusicXML |
+| `src/notation.js`, `src/player.*` | Parts, playback, tempo, metronome and gestures |
+| `src/start.js`, `src/actions.js` | Page entry, local storage and share links |
+| `src/sharing.js`, `supabase/migrations` | Sign-in, binder links and passcodes, and the page singers open |
+| `src/analytics.js` | Visit statistics, only on Vercel |
+| `tools`, `tests` | Build, preview, and tests for the interface and database permissions |
+
+A default local build has no Supabase client and no share button. Both appear when you build with `SUPABASE_URL` and `SUPABASE_PUBLISHABLE_KEY` set (see [docs/supabase.md](docs/supabase.md)). To try the full flow without an account, run `node tests/fake-supabase.js`.
