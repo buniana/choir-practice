@@ -1,7 +1,7 @@
 export default {
   framework: "@storybook/html-vite",
   // Listed one by one: this is also the order in the sidebar.
-  stories: ["prototypes", "foundations", "player", "binders", "home", "screens"].map(
+  stories: ["piano-room", "prototypes", "foundations", "player", "binders", "home", "screens"].map(
     (name) => `../stories/${name}.stories.js`,
   ),
   addons: ["@storybook/addon-docs", "@storybook/addon-a11y"],
@@ -9,6 +9,8 @@ export default {
   staticDirs: [
     { from: "../dist", to: "/app" },
     { from: "../stories/generated/prototypes", to: "/prototypes" },
+    { from: "../node_modules/@fontsource-variable/noto-sans-sc/files", to: "/fonts/chinese" },
+    { from: "../node_modules/@fontsource-variable/instrument-sans/files", to: "/fonts/latin" },
   ],
   core: { disableTelemetry: true },
 };

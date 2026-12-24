@@ -1,0 +1,30 @@
+// One line set: 24 × 24, stroke 1.5, round ends. The parts are drawn in currentColor.
+export const icons = {
+  back: ["返回", '<path d="M15 5l-6.1 6.1q-.9.9 0 1.8L15 19"/>'],
+  forward: ["进入", '<path d="M9.5 6l5.1 5.1q.9.9 0 1.8L9.5 18"/>'],
+  add: ["添加", '<path d="M12 5v14M5 12h14"/>'],
+  share: ["分享", '<path d="M12 15V4M8 7.5l3.3-3.2q.7-.65 1.4 0L16 7.5M6.7 11Q5 11 5 12.7V17.5q0 3 3 3h8q3 0 3-3v-4.8Q19 11 17.3 11"/>'],
+  more: ["更多", '<circle cx="5.5" cy="12" r="1.5" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="1.5" fill="currentColor" stroke="none"/><circle cx="18.5" cy="12" r="1.5" fill="currentColor" stroke="none"/>'],
+  lock: ["密码", '<rect x="5" y="10.5" width="14" height="10" rx="3"/><path d="M8 10.5V7.5a4 4 0 0 1 8 0v3M12 14.3v2.4"/>'],
+  link: ["链接", '<path d="M10 14a4 4 0 0 0 5.7 0l3-3A4 4 0 0 0 13 5.3l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3A4 4 0 0 0 11 18.7l1-1"/>'],
+  history: ["版本", '<path d="M4 12a8 8 0 1 0 2.5-5.8L4.5 8M4 4.5v2.5q0 1.5 1.5 1.5H8M12 8v3.8q0 .5.4.7l2.6 1.5"/>'],
+  trash: ["删除", '<path d="M4.5 6.5h15M9 6.5V5.3q0-1.8 1.8-1.8h2.4Q15 3.5 15 5.3v1.2M6.5 6.5l.8 11.3q.2 2.7 2.8 2.7h3.8q2.6 0 2.8-2.7l.8-11.3M10.3 10.5v6M13.7 10.5v6"/>'],
+  signOut: ["退出", '<path d="M10 4.5H8q-3 0-3 3v9q0 3 3 3h2M9.5 12H19.5M16.3 8.7l2.6 2.6q.7.7 0 1.4l-2.6 2.6"/>'],
+  play: ["播放", '<path d="M8.3 6.3v11.4l9.4 -5.7z" fill="currentColor" stroke-width="3.6"/>'],
+  loop: ["循环", '<path d="M4 11.5V10q0-3.5 3.5-3.5h12M17 3.5l2.3 2.3q.7.7 0 1.4L17 9.5M20 12.5V14q0 3.5-3.5 3.5h-12M7 14.5l-2.3 2.3q-.7.7 0 1.4L7 20.5"/>'],
+  metronome: ["速度", '<path d="M10.6 3.5h2.8q1.5 0 1.9 1.5l3.1 13.2q.5 2.3-1.9 2.3H7.5q-2.4 0-1.9-2.3L8.7 5q.4-1.5 1.9-1.5zM6.4 15h11.2M12 15l5-9.5"/><circle cx="14.6" cy="10.1" r="1.3" fill="currentColor" stroke="none"/>'],
+  countIn: ["预备拍", '<path d="M4 20L18.5 5.5"/><path d="M4 20l3-3" stroke-width="4"/><path d="M12 4q3-2 6 0M20 10q2 3 0 6"/>'],
+  spotlight: ["突出我的", '<path d="M8.5 3v7a3.5 3.5 0 0 0 7 0V3M12 13.5V21"/><path d="M4.5 5q-1.3 2.5 0 5M19.5 5q1.3 2.5 0 5"/>'],
+  score: ["乐谱", '<path d="M6 4.4l12-.8q2-.1 2 1.8v6.3q0 1.8-1.9 1.9l-12.1.8q-2 .1-2-1.8V6.3q0-1.8 2-1.9zM12 14v6.5M8.3 21l2.9-2.3q.8-.6 1.6 0l2.9 2.3M7.7 8l8.6-.6M7.7 11l5.6-.4"/>'],
+  singers: ["团员", '<circle cx="8" cy="7.5" r="3"/><circle cx="16" cy="7.5" r="3"/><path d="M2.5 20v-2.5a5.5 5.5 0 0 1 11 0V20M10.5 20v-2.5a5.5 5.5 0 0 1 11 0V20"/>'],
+  binder: ["谱夹", '<rect x="3" y="5" width="18" height="13" rx="3"/><path d="M3 11h18M6.5 11v4M10 11v4M14 11v4M17.5 11v4M6 18v2.5M18 18v2.5"/>'],
+  preview: ["预览", '<path d="M2.5 12C5 7.5 8.3 5.5 12 5.5s7 2 9.5 6.5c-2.5 4.5-5.8 6.5-9.5 6.5S5 16.5 2.5 12z"/><circle cx="12" cy="12" r="3"/>'],
+  treble: ["高音谱号", '<path d="M10.3 15.3c-1.5-1.2-1.3-3 .1-4 1.3-.9 3.2-.9 4.5 0 1.9 1.3 1.9 3.8.3 5.2-1.9 1.7-5.2 1.7-7.2 0-2.3-2-2-5.2.1-7.5 1.9-2.1 4.8-3.4 4.8-6 0-1.1-.5-1.7-1.1-1.7-1.3 0-2 2-1.6 4l2.3 14.2c.3 1.6-.6 2.6-1.9 2.6-1.1 0-1.8-.7-1.8-1.5"/>'],
+  treble8: ["高音谱号 8", '<g transform="translate(2.2 0) scale(.82)"><path d="M10.3 15.3c-1.5-1.2-1.3-3 .1-4 1.3-.9 3.2-.9 4.5 0 1.9 1.3 1.9 3.8.3 5.2-1.9 1.7-5.2 1.7-7.2 0-2.3-2-2-5.2.1-7.5 1.9-2.1 4.8-3.4 4.8-6 0-1.1-.5-1.7-1.1-1.7-1.3 0-2 2-1.6 4l2.3 14.2c.3 1.6-.6 2.6-1.9 2.6-1.1 0-1.8-.7-1.8-1.5"/></g><circle cx="17.5" cy="16.7" r="1.45"/><circle cx="17.5" cy="20.2" r="1.8"/>'],
+  bass: ["低音谱号", '<path d="M7.3 10.3C5.6 9.7 5 8.3 5.5 7c.7-2 2.8-3.2 5-3.2 3.5 0 5.5 2.3 5.5 5.4 0 5-4.6 8.8-11 11"/><circle cx="7.6" cy="9" r="1.7" fill="currentColor" stroke="none"/><circle cx="20" cy="7" r="1.2" fill="currentColor" stroke="none"/><circle cx="20" cy="11.6" r="1.2" fill="currentColor" stroke="none"/>'],
+  close: ["关闭", '<path d="M6 6l12 12M18 6L6 18"/>'],
+  check: ["勾选", '<path d="M5.5 12.5l4.2 4.2L18.5 8"/>'],
+  expand: ["展开", '<path d="M6 9.5l5.1 5.1c.6.6 1.2.6 1.8 0L18 9.5"/>'],
+};
+export const icon = (name, size = 24) =>
+  `<svg class="rm-icon" width="${size}" height="${size}" viewBox="0 0 24 24" aria-hidden="true">${icons[name][1]}</svg>`;

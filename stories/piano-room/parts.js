@@ -1,0 +1,40 @@
+// The markup of each part, shared by the stories.
+import { icon } from "./icons.js";
+const scores = import.meta.glob("./scores/*.svg", { eager: true, query: "?url", import: "default" });
+const covers = import.meta.glob("./covers/*.webp", { eager: true, query: "?url", import: "default" });
+export const coverUrl = (id) => covers[`./covers/${id}.webp`];
+export const button = (text, kind = "") => `<button class="rm-button ${kind}">${text}</button>`;
+export const round = (name, label, kind = "") =>
+  `<button class="rm-round ${kind}" aria-label="${label}">${icon(name)}</button>`;
+export const play = (kind = "") =>
+  `<button class="rm-play ${kind}" aria-label="播放">${icon("play", kind ? 20 : 30)}</button>`;
+export const segments = (at = 1) =>
+  `<div class="rm-switch" style="--at:${at}">${["听合唱", "突出我的", "只听我的"].map((t, i) => `<button aria-pressed="${i === at}">${t}</button>`).join("")}</div>`;
+export const voice = (name = "女高", clef = "treble") =>
+  `<button class="rm-voice ${clef}">${icon(clef, 26)}${name}${icon("expand", 16)}</button>`;
+export const head = (title, note = "", lines = "one") =>
+  `<div class="rm-sheet-head"><h2>${title}</h2>${round("close", "关闭")}</div>${note ? `<p class="rm-caption ${lines}">${note}</p>` : ""}`;
+export const row = (name, title, note, kind = "") =>
+  `<button class="rm-row ${kind}">${icon(name)}<span>${title}<small>${note}</small></span></button>`;
+export const voiceRow = (name, clef, on) =>
+  `<button class="rm-voice-row" aria-pressed="${on}">${icon(clef, 28)}<span>${name}</span><i class="tick">${icon("check", 22)}</i></button>`;
+export const pageRow = (title, note) =>
+  `<button class="rm-page-row"><i>${icon("score")}</i><span><span>${title}<small>${note}</small></span>${icon("forward", 20)}</span></button>`;
+export const code = (value = "") =>
+  `<div class="rm-code"><input inputmode="numeric" maxlength="4" autocomplete="off" aria-label="4 位密码" value="${value}">${[0, 1, 2, 3].map((i) => `<i class="${i < value.length ? "filled" : i === value.length ? "next" : ""}">${value[i] ?? ""}</i>`).join("")}</div>`;
+export const score = (title, n, picked) => {
+  const body = `<i><img src="${scores[`./scores/${n}.svg`]}" alt=""></i><b>${title}</b><small>16 小节 · 4 个声部</small>`;
+  return picked === undefined
+    ? `<div class="rm-score">${body}<button class="more" aria-label="更多操作">${icon("more", 22)}</button></div>`
+    : `<button class="rm-score" aria-pressed="${picked}">${body}<span class="tick">${icon("check", 18)}</span></button>`;
+};
+export const cover = (id, name = "") => `<img class="rm-cover" src="${coverUrl(id)}" alt="${name}">`;
+export const coverGrid = (list, on) =>
+  `<div class="rm-covers">${list.map(([id, name]) => `<button data-cover="${id}" aria-pressed="${id === on}" aria-label="${name}">${cover(id)}<span class="tick">${icon("check", 16)}</span></button>`).join("")}</div>`;
+// The piano is shown from the top, so the lamp on it is not cut off.
+export const resume = (id = "07", title = "晚风里的歌") =>
+  `<button class="rm-resume"><img src="${coverUrl(id)}" alt=""${id === "07" ? ' style="object-position:top"' : ""}><span><span><small>继续练习</small><b>${title}</b><small>第 5 小节 · 女高声部</small></span><span class="rm-play small">${icon("play", 20)}</span></span></button>`;
+export const practiceHead = () =>
+  `<header class="rm-practice-head">${round("back", "返回")}<h1>晚风里的歌</h1>${round("share", "分享")}${voice()}</header>`;
+export const player = () =>
+  `<div class="rm-player"><button>♩ = 88</button>${play()}<button class="tool" aria-label="节拍器" aria-pressed="false">${icon("metronome", 30)}</button><button class="tool" aria-label="循环" aria-pressed="false">${icon("loop", 30)}</button></div>`;
