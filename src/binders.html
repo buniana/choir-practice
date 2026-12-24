@@ -236,47 +236,18 @@ body{margin:0;background:var(--rm-bg)}
 #songfoliopreview .reading-binder{margin-top:10px}
 #songfoliopreview .paper-screen{touch-action:pan-y pinch-zoom;user-select:none}
 #songfoliopreview :is(.binding,.sheetcover){
- --folio-paper:light-dark(#fffcf4,#e9e0cc);
- --folio-ink:light-dark(#302d27,#292821);
- --folio-cream:light-dark(#e7ddca,#bcb099);
+ --folio-paper:var(--rm-paper);
+ --folio-ink:var(--rm-ink);
+ --folio-cream:var(--rm-card);
 }
-#songfoliopreview .binding{
- background:light-dark(#275447,#1c4138);
- position:relative;padding:9px 13px 13px 29px;border-radius:7px 15px 15px 7px;
- background-image:linear-gradient(90deg,#fff1 11px,#0005 23px,#0002 34px,transparent 46px);
- box-shadow:0 6px 14px light-dark(#17302530,#0005),inset 4px 0 #0003;
- color:var(--folio-ink)
-}
-#songfoliopreview .binder-rings{
- position:absolute;left:8px;top:12%;bottom:15%;z-index:2;
- display:flex;flex-direction:column;justify-content:space-between;pointer-events:none
-}
-#songfoliopreview .binder-rings i{
- position:relative;width:33px;height:14px;border-radius:50%;
- border:3px solid #a4a8a5;border-top-color:#edf0ea;border-bottom-color:#686f68;
- box-shadow:0 2px 2px #0006,inset 0 1px #fff8;transform:rotate(-9deg)
-}
-#songfoliopreview .binder-rings i::before,#songfoliopreview .binder-rings i::after{
- content:"";position:absolute;width:8px;height:8px;top:0;border-radius:50%;background:#312f29;z-index:-1
-}
-#songfoliopreview .binder-rings i::before{left:-2px}
-#songfoliopreview .binder-rings i::after{right:-2px}
-#songfoliopreview .leaf-stack{
- position:relative;isolation:isolate;min-height:346px;aspect-ratio:3/3.7;
- border-radius:2px 8px 8px 2px;
- box-shadow:2px 2px var(--folio-cream),4px 4px 0 -1px var(--folio-paper);
- overflow:hidden
-}
-#songfoliopreview .leaf{
- position:absolute;inset:0;display:flex;flex-direction:column;
- padding:24px 23px 50px 26px;text-align:center;color:var(--folio-ink);
- background:linear-gradient(90deg,#59462421,transparent 7%),var(--folio-paper)
-}
-#songfoliopreview .leaf h2{
- min-height:2.15em;display:grid;place-content:center;font:600 clamp(21px,5.5vw,28px)/1.08 Georgia,serif;
- overflow-wrap:anywhere
-}
-#songfoliopreview .leaf small{color:#5d574a}
+/* An open binder: the paper lies on a card, held by three plain rings. */
+#songfoliopreview .binding{position:relative;padding:16px 16px 20px 32px;border-radius:var(--rm-r-card);background:var(--rm-sage-light);color:var(--folio-ink)}
+#songfoliopreview .binder-rings{position:absolute;left:18px;top:14%;bottom:14%;z-index:2;display:flex;flex-direction:column;justify-content:space-between;pointer-events:none}
+#songfoliopreview .binder-rings i{position:relative;width:28px;height:6px;border-radius:999px;background:var(--rm-ink)}
+#songfoliopreview .leaf-stack{position:relative;isolation:isolate;min-height:346px;aspect-ratio:3/3.7;border-radius:var(--rm-r-paper);box-shadow:4px 4px var(--rm-card);overflow:hidden}
+#songfoliopreview .leaf{position:absolute;inset:0;display:flex;flex-direction:column;padding:24px 20px 48px 28px;text-align:center;color:var(--folio-ink);background:var(--folio-paper)}
+#songfoliopreview .leaf h2{min-height:34px;display:grid;place-content:center;font-size:24px;line-height:34px;letter-spacing:-.01em;font-weight:300;overflow-wrap:anywhere}
+#songfoliopreview .leaf small{color:var(--sub)}
 #songfoliopreview .leaf-music{display:grid;flex:1;align-content:space-evenly;min-height:0}
 #songfoliopreview .leaf-music svg{display:block;width:100%;height:auto;color:var(--folio-ink)}
 #songfoliopreview .leaf-edge,#songfoliopreview .leaf-fold{position:absolute;inset:0;pointer-events:none}
@@ -293,7 +264,7 @@ body{margin:0;background:var(--rm-bg)}
 #songfoliopreview .page-corner::after{
  content:"";position:absolute;bottom:0;right:0;width:41px;height:41px;pointer-events:none;
  clip-path:polygon(100% 0,100% 100%,0 100%);
- background:linear-gradient(135deg,transparent 46%,#b4a483 50%,var(--folio-paper) 54%,var(--folio-cream) 75%,#97886e);
+ background:linear-gradient(135deg,transparent 49%,var(--rm-edge) 50%,var(--folio-cream) 52%);
  transition:width .25s,height .25s
 }
 #songfoliopreview .page-corner.prev::after{left:0;transform:scaleX(-1)}
@@ -331,6 +302,7 @@ body{margin:0;background:var(--rm-bg)}
 (()=>{
 const root=document.getElementById('songfoliopreview'),q=s=>root.querySelector(s),phone=q('.device'),stage=q('.content'),veil=q('.veil'),sheet=q('.sheet');
 const iconPaths = {
+ 'treble':'<path d="M10.3 15.3c-1.5-1.2-1.3-3 .1-4 1.3-.9 3.2-.9 4.5 0 1.9 1.3 1.9 3.8.3 5.2-1.9 1.7-5.2 1.7-7.2 0-2.3-2-2-5.2.1-7.5 1.9-2.1 4.8-3.4 4.8-6 0-1.1-.5-1.7-1.1-1.7-1.3 0-2 2-1.6 4l2.3 14.2c.3 1.6-.6 2.6-1.9 2.6-1.1 0-1.8-.7-1.8-1.5"/>',
  'chevron-left':'<path d="M15 5l-6.1 6.1q-.9.9 0 1.8L15 19"/>',
  'chevron-right':'<path d="M9.5 6l5.1 5.1q.9.9 0 1.8L9.5 18"/>',
  'plus':'<path d="M12 5v14M5 12h14"/>',
@@ -511,13 +483,14 @@ function render(){
 function paperLeaf(page){
  const staff=(line)=>{
  const notes=Array.from({length:6},(_,i)=>{
- const x=44+i*26;
- const y=37-4*((page+line+i*2+(i===4?1:0))%7);
- return '<ellipse cx="'+x+'" cy="'+y+'" rx="5.5" ry="3.6" transform="rotate(-16 '+x+' '+y+')" fill="currentColor"/><path d="M'+(x+5)+' '+y+'v-18" stroke="currentColor"/>';
+ const x=48+i*22+(i>2?16:0);
+ const y=37-3*((page+line+i*2+(i===4?1:0))%7);
+ const stem=y<25?'M'+(x-4.6)+' '+(y+1)+'v19':'M'+(x+4.6)+' '+(y-1)+'v-19';
+ return '<ellipse cx="'+x+'" cy="'+y+'" rx="4.6" ry="3.2" transform="rotate(-20 '+x+' '+y+')" fill="currentColor"/><path d="'+stem+'" stroke="currentColor"/>';
  }).join('');
- return '<svg viewBox="0 0 200 50" aria-hidden="true"><path d="M1 12H199M1 18H199M1 24H199M1 30H199M1 36H199M116 12V36M199 12V36" fill="none" stroke="currentColor" opacity=".65"/><text x="5" y="37" font-family="serif" font-size="30" fill="currentColor">𝄞</text>'+notes+'</svg>';
+ return '<svg viewBox="0 0 200 50" aria-hidden="true"><path d="M1 12.5H199M1 18.5H199M1 24.5H199M1 30.5H199M1 36.5H199" stroke="var(--rm-muted)" stroke-width=".6"/><path d="M116 12.5v24M198.5 12.5v24" stroke="currentColor" stroke-width=".8"/><g transform="translate(-2 4) scale(1.75)" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round">'+iconPaths.treble+'</g>'+notes+'</svg>';
  };
- return '<h2>'+winterScores[page]+'</h2><small>'+translate('谱面预览')+'</small><div class="leaf-music">'+[0,1,2].map(staff).join('')+'</div>';
+ return '<h2>'+translate(winterScores[page])+'</h2><small>'+translate('谱面预览')+'</small><div class="leaf-music">'+[0,1,2].map(staff).join('')+'</div>';
 }
 function paperView(){
  return '<section class="reading-binder">'
@@ -572,7 +545,7 @@ function paintFold(state,pull,lift){
  edge.style.clipPath=front;
  edge.style.background='linear-gradient('+angle+'deg,transparent '+stop(-28)+',#2f261b28 '+stop(0)+')';
  fold.style.clipPath=polygon(reflected);
- fold.style.background='linear-gradient('+angle+'deg,var(--folio-paper) '+stop(-66)+',var(--folio-cream) '+stop(-18)+',#9c8e74 '+stop(0)+')';
+ fold.style.background='linear-gradient('+angle+'deg,var(--folio-paper) '+stop(-66)+',var(--folio-cream) '+stop(-18)+',var(--rm-edge) '+stop(0)+')';
  edge.hidden=fold.hidden=false;
 }
 function beginTurn(dir){
@@ -659,6 +632,12 @@ function releaseSwipe(e){
  const fold=gesture.fold;
  const fast=e.timeStamp-gesture.start<220&&fold.pull>=32;
  finishTurn(fold,released&&(fast||fold.pull>=Math.min(64,fold.width*.22)));
+}
+// Phone keyboards cover the bottom of the page, so the sheet moves above them.
+if(window.visualViewport){
+ const lift=()=>{const {height,offsetTop}=visualViewport;veil.style.paddingBottom=Math.max(0,innerHeight-height-offsetTop)+'px'};
+ visualViewport.addEventListener('resize',lift);
+ visualViewport.addEventListener('scroll',lift);
 }
 let toastTimer;
 function close(){veil.hidden=true;q('.toast').classList.remove('visible');q('.main').inert=false}
