@@ -42,7 +42,7 @@ export const 说明 = () =>
 <table><tr><th>地方</th><th>现在</th><th>琴房</th></tr>${[
   ["颜色", "黑白灰，绿色表示播放和选中", "米白和鼠尾草绿。颜色只放在底上，选中用黑色，正在唱的用黄底深棕字"],
   ["字体", "系统字体", "中文思源黑体，英文和数字 Instrument Sans。标题细，按钮中等"],
-  ["圆角", "12、14、24", "大卡片和弹窗 28，小卡片 20，密码格 18，按钮全圆"],
+  ["圆角", "12、14、24", "大卡片和弹窗 28，小卡片 20，密码格 18，歌的小方块 12，按钮全圆"],
   ["间距", "没有统一", "只用 4、8、12、16、20、24、32"],
   ["图标", "几套线条混用", "一套 1.5 的圆角线条，声部用谱号"],
   ["谱夹封面", "纯色书本", "48 张插画，新建时选"],
@@ -78,7 +78,7 @@ export const 按钮和切换 = () =>
 <h2>已复制（没有变）</h2><span class="rm-toast-note">${icon("check", 18)}已复制</span>`);
 
 export const 弹窗和列表 = () =>
-  doc("弹窗和列表", "弹窗里的列表用单独的图标，对齐第一行字。页面上的列表用圆底图标，分隔线从文字开始。", `<h2>弹窗</h2>${parts(
+  doc("弹窗和列表", "弹窗里的列表用单独的图标，对齐第一行字。歌的列表用方块和音符，分隔线从文字开始。圆的是按钮，方的是内容。", `<h2>弹窗</h2>${parts(
     `<div class="framed"><div class="rm-sheet">${p.head("管理分享")}${p.row("link", "复制链接和密码", "正在分享：晚风里的歌 等 2 首")}${p.row("lock", "更改密码", "当前密码：1357")}${p.row("preview", "预览", "查看团员看到的页面")}${p.row("signOut", "退出登录", "lina@example.org")}${p.row("close", "关闭分享", "链接将立即失效", "danger")}</div></div>`,
     `<div class="framed"><div class="rm-sheet">${p.head("选择你的声部")}${p.voiceRow("女高声部", "treble", true)}${p.voiceRow("女低声部", "treble", false)}${p.voiceRow("男高声部", "treble8", false)}${p.voiceRow("男低声部", "bass", false)}</div></div>`,
     `<div class="framed"><div class="rm-sheet">${p.head("登录后开启分享", "登录后可以管理这个谱夹和它的分享链接。团员不用登录，只需要密码。", "two")}<div class="rm-stack">${p.button("用 Google 继续")}${p.button("用邮箱继续", "secondary")}</div></div></div>`)}
@@ -96,49 +96,82 @@ export const 封面 = () =>
 export const 练习页的栏 = () =>
   doc("练习页的栏", "底部的栏贴着屏幕边，所以没有圆角。节拍器和循环打开以后是黑底，可以点一下看。", `<h2>顶部和底部</h2><div class="parts"><div style="width:390px;max-width:100%">${p.practiceHead()}</div></div><div class="parts" style="margin-top:16px"><div style="width:390px;max-width:100%">${p.player()}</div></div>`);
 
-export const 可以点的新建谱夹 = () => {
+export const 底部导航 = () =>
+  doc("底部导航", "选中的用浅绿底加实心图标，字也变黑变粗，所以不只靠颜色。", `<h2>三个标签</h2><div class="parts">${[0, 1, 2].map((i) => `<div style="width:390px;max-width:100%">${p.nav(i)}</div>`).join("")}</div>`);
+
+// Several binders. Only this draft: the app still has one.
+export const 可以点的谱夹 = () => {
   const names = Object.fromEntries(themes.flatMap(([, list]) => list));
-  let picked = "07", title = "", made = null;
-  const box = node(`<div class="rm-phone"><div class="page"></div><div class="over"></div></div>`);
-  const page = box.querySelector(".page"), over = box.querySelector(".over");
-  const home = () => {
-    page.innerHTML = `<header><h1>谱夹</h1>${p.round("share", "分享")}<button class="rm-round filled" data-go="form" aria-label="新建谱夹">${icon("add")}</button></header>${p.resume(made?.cover)}
-${made ? `<h2>我的谱夹</h2><p>刚刚新建</p><div style="display:flex;gap:16px;align-items:center">${p.cover(made.cover, names[made.cover])}<span style="font:var(--rm-title)"></span></div>` : ""}
-<h2>本机乐谱</h2><p>仅保存在此设备，清除浏览器数据后将丢失</p><div class="rm-shelf">${["晚风里的歌", "清晨练声", "归途", "山谷回声"].map((t, i) => p.score(t, i + 1)).join("")}</div>`;
-    if (made) page.querySelector("h2 + p + div > span").textContent = made.title;
+  const songs = ["晚风里的歌", "清晨练声", "归途", "山谷回声", "星河渡口", "雪落无声"];
+  const binders = [
+    { title: "冬季音乐会", cover: "23", songs, note: "分享中 · 需要密码" },
+    { title: "日常练声", cover: "13", songs: songs.slice(1, 4), note: "仅自己可见" },
+    { title: "音乐剧选段", cover: "29", songs: songs.slice(0, 2), from: "Mia" },
+    { title: "春季专场", cover: "20", songs: songs.slice(2), from: "Alex" },
+  ];
+  let picked = "07", title = "", tab = 0, source = 0;
+  const box = node(`<div class="rm-phone"><div class="page"></div><div class="foot"></div><div class="over"></div></div>`);
+  const page = box.querySelector(".page"), foot = box.querySelector(".foot"), over = box.querySelector(".over");
+  const safe = (text) => Object.assign(document.createElement("i"), { textContent: text }).innerHTML;
+  const head = (text) => `<header><h1>${text}</h1><button class="rm-round filled" data-go="add" aria-label="添加">${icon("add")}</button></header>`;
+  const show = (html) => {
+    page.innerHTML = html;
+    page.scrollTop = 0;
+    foot.innerHTML = p.nav(tab);
+    over.innerHTML = "";
   };
+  const shelf = (shared) =>
+    `<div class="rm-binders">${binders.map((b, i) => (!b.from === !shared ? p.binder(b.cover, safe(b.title), `${b.songs.length} 首${b.from ? ` · 来自 ${b.from}` : b.note.startsWith("分享中") ? " · 分享中" : ""}`, i) : "")).join("")}</div>`;
+  const home = () => {
+    if (tab === 0)
+      show(`${head("谱夹")}${p.resume("23", "晚风里的歌", "冬季音乐会 · 第 5 小节")}<h2>我管理的谱夹</h2>${shelf(false)}<h2>别人分享的谱夹</h2>${shelf(true)}`);
+    if (tab === 1) {
+      const where = {};
+      binders.forEach((b) => !b.from === (source === 0) && b.songs.forEach((t) => (where[t] ??= []).push(safe(b.title))));
+      show(`${head("全部乐谱")}<div class="rm-switch" style="--at:${source};margin-bottom:12px">${["我管理的", "别人分享的", "本机乐谱"].map((t, i) => `<button data-source="${i}" aria-pressed="${i === source}">${t}</button>`).join("")}</div>${source === 2 ? '<p class="none">还没有本机乐谱</p>' : Object.entries(where).map(([t, w]) => p.pageRow(t, w.join("、"))).join("")}`);
+    }
+    if (tab === 2)
+      show(`${head("最近练习")}<h2>今天</h2>${p.pageRow("晚风里的歌", "冬季音乐会 · 第 5 小节")}${p.pageRow("归途", "春季专场 · 第 12 小节")}<h2>昨天</h2>${p.pageRow("清晨练声", "日常练声 · 第 1 小节")}`);
+  };
+  const open = (b) => {
+    const tools = b.from ? "" : `${b.songs.length ? p.round("add", "添加乐谱") + p.round("share", "分享") : ""}${p.round("more", "更多操作")}`;
+    show(`<div class="bar"><button class="rm-round" data-go="home" aria-label="返回">${icon("back")}</button><span></span>${tools}</div>
+<div class="inside">${p.cover(b.cover, names[b.cover])}<div><h1>${safe(b.title)}</h1><small>${b.songs.length} 首</small><small>${b.from ? `来自 ${b.from} · 仅供查看和练习` : b.note}</small></div></div>
+${b.songs.length ? b.songs.map((t) => p.pageRow(t, "16 小节 · 4 个声部")).join("") : `<p class="none">谱夹里还没有乐谱</p>${p.button("添加乐谱")}`}`);
+  };
+  const sheet = (html) => (over.innerHTML = `<div class="rm-veil"></div><div class="rm-sheet">${html}</div>`);
+  const top = (text) => `<div class="rm-sheet-head"><h2>${text}</h2><button class="rm-round" data-go="shut" aria-label="关闭">${icon("close")}</button></div>`;
+  const add = () =>
+    sheet(top("添加") + p.row("binder", "新建谱夹", "把一场演出的乐谱放在一起").replace("<button", '<button data-go="new"') + p.row("song", "导入乐谱", "选择 MuseScore 或 MusicXML 文件"));
   const form = () => {
     // The chosen cover comes first when it is not one of the usual eight.
     const eight = picks.includes(picked) ? picks : [picked, ...picks.slice(0, 7)];
-    over.innerHTML = `<div class="rm-veil"></div><div class="rm-sheet"><div class="rm-sheet-head"><h2>新建谱夹</h2><button class="rm-round" data-go="shut" aria-label="关闭">${icon("close")}</button></div>
-<div class="rm-label" style="padding-top:8px">谱夹名称</div><input class="rm-field" aria-label="谱夹名称" placeholder="例如：新春音乐会">
+    sheet(`${top("新建谱夹")}<div class="rm-label" style="padding-top:8px">谱夹名称</div><input class="rm-field" aria-label="谱夹名称" placeholder="例如：新春音乐会">
 <div class="rm-label" style="padding-top:20px"><span>封面</span><button data-go="all">查看全部${icon("forward", 16)}</button></div>${p.coverGrid(eight.map((id) => [id, names[id]]), picked)}
-<div style="height:24px;flex:none"></div><button class="rm-button" data-go="create" style="flex:none">创建谱夹</button></div>`;
+<div style="height:24px;flex:none"></div><button class="rm-button" data-go="create" style="flex:none">创建谱夹</button>`);
     over.querySelector("input").value = title;
   };
-  const all = () => {
-    over.innerHTML = `<div class="rm-veil"></div><div class="rm-sheet"><div class="rm-sheet-head back"><button class="rm-round" data-go="form" aria-label="返回">${icon("back")}</button><h2>选择封面</h2></div><div class="scroll">${themes.map(([t, list]) => `<section><div class="rm-label">${t}</div>${p.coverGrid(list, picked)}</section>`).join("")}</div></div>`;
+  const all = () =>
+    sheet(`<div class="rm-sheet-head back"><button class="rm-round" data-go="form" aria-label="返回">${icon("back")}</button><h2>选择封面</h2></div><div class="scroll">${themes.map(([t, list]) => `<section><div class="rm-label">${t}</div>${p.coverGrid(list, picked)}</section>`).join("")}</div>`);
+  const create = () => {
+    if (!title.trim()) return over.querySelector("input").focus();
+    const made = { title: title.trim(), cover: picked, songs: [], note: "仅自己可见" };
+    binders.splice(binders.findIndex((b) => b.from), 0, made);
+    tab = 0;
+    open(made);
   };
+  const go = { add, form, all, create, home, shut: () => (over.innerHTML = ""), new: () => ((title = ""), (picked = "07"), form()) };
   box.addEventListener("input", (e) => e.target.matches(".rm-field") && (title = e.target.value));
   box.addEventListener("click", (e) => {
-    const b = e.target.closest("[data-go], [data-cover]");
+    const b = e.target.closest("[data-go], [data-cover], [data-open], [data-tab], [data-source]");
     if (!b) return;
-    if (b.dataset.cover) {
-      picked = b.dataset.cover;
-      if (over.querySelector(".scroll")) return form();
-      return over.querySelectorAll("[data-cover]").forEach((x) => x.setAttribute("aria-pressed", String(x === b)));
-    }
-    if (b.dataset.go === "form") form();
-    if (b.dataset.go === "all") all();
-    if (b.dataset.go === "shut") over.innerHTML = "";
-    if (b.dataset.go === "create") {
-      if (!title.trim()) return over.querySelector("input").focus();
-      made = { title: title.trim(), cover: picked };
-      over.innerHTML = "";
-      title = "";
-      picked = "07";
-      home();
-    }
+    const d = b.dataset;
+    if (d.go) go[d.go]();
+    else if (d.open) open(binders[d.open]);
+    else if (d.tab) (tab = +d.tab), home();
+    else if (d.source) (source = +d.source), home();
+    else if (over.querySelector(".scroll")) (picked = d.cover), form();
+    else (picked = d.cover), over.querySelectorAll("[data-cover]").forEach((x) => x.setAttribute("aria-pressed", String(x === b)));
   });
   home();
   return box;

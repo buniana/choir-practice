@@ -19,7 +19,7 @@ export const row = (name, title, note, kind = "") =>
 export const voiceRow = (name, clef, on) =>
   `<button class="rm-voice-row" aria-pressed="${on}">${icon(clef, 28)}<span>${name}</span><i class="tick">${icon("check", 22)}</i></button>`;
 export const pageRow = (title, note) =>
-  `<button class="rm-page-row"><i>${icon("score")}</i><span><span>${title}<small>${note}</small></span>${icon("forward", 20)}</span></button>`;
+  `<button class="rm-page-row"><i>${icon("song")}</i><span><span>${title}<small>${note}</small></span>${icon("forward", 20)}</span></button>`;
 export const code = (value = "") =>
   `<div class="rm-code"><input inputmode="numeric" maxlength="4" autocomplete="off" aria-label="4 位密码" value="${value}">${[0, 1, 2, 3].map((i) => `<i class="${i < value.length ? "filled" : i === value.length ? "next" : ""}">${value[i] ?? ""}</i>`).join("")}</div>`;
 export const score = (title, n, picked) => {
@@ -32,9 +32,13 @@ export const cover = (id, name = "") => `<img class="rm-cover" src="${coverUrl(i
 export const coverGrid = (list, on) =>
   `<div class="rm-covers">${list.map(([id, name]) => `<button data-cover="${id}" aria-pressed="${id === on}" aria-label="${name}">${cover(id)}<span class="tick">${icon("check", 16)}</span></button>`).join("")}</div>`;
 // The piano is shown from the top, so the lamp on it is not cut off.
-export const resume = (id = "07", title = "晚风里的歌") =>
-  `<button class="rm-resume"><img src="${coverUrl(id)}" alt=""${id === "07" ? ' style="object-position:top"' : ""}><span><span><small>继续练习</small><b>${title}</b><small>第 5 小节 · 女高声部</small></span><span class="rm-play small">${icon("play", 20)}</span></span></button>`;
+export const resume = (id = "07", title = "晚风里的歌", note = "第 5 小节 · 女高声部") =>
+  `<button class="rm-resume"><img src="${coverUrl(id)}" alt=""${id === "07" ? ' style="object-position:top"' : ""}><span><span><small>继续练习</small><b>${title}</b><small>${note}</small></span><span class="rm-play small">${icon("play", 20)}</span></span></button>`;
 export const practiceHead = () =>
   `<header class="rm-practice-head">${round("back", "返回")}<h1>晚风里的歌</h1>${round("share", "分享")}${voice()}</header>`;
 export const player = () =>
   `<div class="rm-player"><button>♩ = 88</button>${play()}<button class="tool" aria-label="节拍器" aria-pressed="false">${icon("metronome", 30)}</button><button class="tool" aria-label="循环" aria-pressed="false">${icon("loop", 30)}</button></div>`;
+export const binder = (id, title, note, at = "") =>
+  `<button class="rm-binder" data-open="${at}">${cover(id)}<b>${title}</b><small>${note}</small></button>`;
+export const nav = (at = 0) =>
+  `<nav class="rm-nav" aria-label="主导航">${[["binder", "谱夹"], ["song", "全部乐谱"], ["history", "最近练习"]].map(([name, text], i) => `<button data-tab="${i}"${i === at ? ' aria-current="page"' : ""}><i>${icon(i === at ? name + "On" : name)}</i>${text}</button>`).join("")}</nav>`;

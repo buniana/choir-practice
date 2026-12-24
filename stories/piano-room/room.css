@@ -16,10 +16,12 @@
   --rm-line: #ebe3d3;
   --rm-edge: #ddd2bc;
   --rm-danger: #a8413a;
+  --rm-knock: var(--rm-bg); /* cut-outs in a solid icon */
 
   --rm-r-card: 28px;
   --rm-r-small: 20px;
   --rm-r-cell: 18px;
+  --rm-r-tile: 12px;
   --rm-r-paper: 8px;
   --rm-r-full: 999px;
 
@@ -92,9 +94,9 @@
 .rm-voice-row .tick { visibility: hidden; }
 .rm-voice-row[aria-pressed="true"] .tick { visibility: visible; }
 .rm-row:last-child, .rm-voice-row:last-child { border-bottom: 0; }
-/* Lists on pages: round base, and the line starts at the text. */
+/* Lists of songs: a square with a note. Round is for buttons, square is for content. */
 .rm-page-row { display: flex; align-items: center; gap: 12px; width: 100%; height: 72px; padding-left: 4px; font: var(--rm-list); }
-.rm-page-row > i { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 50%; background: var(--rm-card); flex: none; }
+.rm-page-row > i { display: grid; place-items: center; width: 44px; height: 44px; border-radius: var(--rm-r-tile); background: var(--rm-card); flex: none; }
 .rm-page-row > span { display: flex; align-items: center; justify-content: space-between; flex: 1; height: 100%; padding-right: 8px; border-bottom: 1px solid var(--rm-line); }
 .rm-page-row > span > svg { color: var(--rm-muted); }
 .rm-page-row:last-child > span { border-bottom: 0; }
@@ -136,6 +138,17 @@
 .rm-resume small { display: block; font: var(--rm-small); color: var(--rm-muted); }
 .rm-resume b { display: block; font: var(--rm-card-title); letter-spacing: -0.01em; }
 
+/* Binders on the home page, and the bottom bar */
+.rm-binders { display: grid; grid-template-columns: 1fr 1fr; gap: 20px 12px; }
+.rm-binder .rm-cover { width: 100%; }
+.rm-binder b { display: block; padding: 8px 8px 0; font: var(--rm-button); }
+.rm-binder small { display: block; padding: 0 8px; font: var(--rm-small); color: var(--rm-muted); }
+.rm-nav { display: grid; grid-template-columns: repeat(3, 1fr); height: 84px; background: var(--rm-bg); border-top: 1px solid var(--rm-line); }
+.rm-nav button { display: grid; justify-items: center; align-content: start; gap: 4px; padding-top: 8px; font: var(--rm-small); color: var(--rm-muted); }
+.rm-nav i { display: grid; place-items: center; width: 56px; height: 32px; border-radius: var(--rm-r-full); }
+.rm-nav [aria-current="page"] { color: var(--rm-ink); font-weight: 500; }
+.rm-nav [aria-current="page"] i { background: var(--rm-sage-pale); --rm-knock: var(--rm-sage-pale); }
+
 /* Practice page bars. The bottom bar touches the edges, so no corners. */
 .rm-practice-head { display: flex; align-items: center; height: 54px; padding: 0 14px 0 10px; }
 .rm-practice-head h1 { flex: 1; font: var(--rm-card-title); letter-spacing: -0.01em; }
@@ -146,11 +159,19 @@
 
 /* Phone frame for the clickable draft */
 .rm-phone { position: relative; width: 390px; max-width: 100%; height: 780px; margin: 24px auto; border-radius: 28px; overflow: hidden; outline: 1px solid var(--rm-edge); }
-.rm-phone .page { height: 100%; padding: 20px 16px; overflow: auto; }
+.rm-phone { display: flex; flex-direction: column; }
+.rm-phone .page { flex: 1; min-height: 0; padding: 20px 16px; overflow: auto; }
+.rm-phone .bar { display: flex; align-items: center; margin: 0 -6px 8px; }
+.rm-phone .bar span { flex: 1; }
+.rm-phone .inside { display: flex; align-items: center; gap: 16px; padding: 0 4px 20px; }
+.rm-phone .inside h1 { font: var(--rm-title); letter-spacing: -0.01em; }
+.rm-phone .inside small { display: block; font: var(--rm-small); color: var(--rm-muted); }
+.rm-phone .none { padding: 24px 8px 20px; text-align: center; color: var(--rm-muted); }
 .rm-phone .page > header { display: flex; align-items: center; padding: 0 4px 12px; }
 .rm-phone .page > header h1 { flex: 1; font: var(--rm-large); letter-spacing: -0.02em; }
-.rm-phone .page > h2 { padding: 20px 6px 0; font: var(--rm-heading); }
-.rm-phone .page > p { padding: 0 6px 12px; font: var(--rm-small); color: var(--rm-muted); }
+.rm-phone .page > h2 { padding: 20px 6px 12px; font: var(--rm-heading); }
+.rm-phone .page > header + h2 { padding-top: 0; }
+.rm-phone .page > h2:has(+ .rm-page-row) { padding-bottom: 4px; }
 .rm-veil { position: absolute; inset: 0; background: #22201b66; }
 .rm-phone .rm-sheet { position: absolute; left: 12px; right: 12px; bottom: 12px; width: auto; max-width: none; max-height: calc(100% - 60px); display: flex; flex-direction: column; }
 .rm-phone .scroll { overflow: auto; margin: 0 -16px -16px; padding: 8px 16px 16px; border-radius: 0 0 var(--rm-r-card) var(--rm-r-card); }
