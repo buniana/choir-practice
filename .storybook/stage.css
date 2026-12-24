@@ -27,4 +27,4 @@
 /* The frame is as narrow as a phone, however wide the window is. */
 #ch-phone .sb-part .library { flex: 1; width: auto; }
 #ch-phone .sb-part .menu { position: relative; top: 0; left: 0; width: auto; }
-#ch-phone .sb-part > :is(.controls, .loopEditor) { margin-inline: 0; border-radius: 8px; }
+#ch-phone .sb-part > :is(.controls, .loopEditor) { margin-inline: 0; }

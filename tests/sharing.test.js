@@ -30,7 +30,12 @@ async function database(last = "004") {
     );
   const call = async (name, ...args) =>
     (await pg.query(`select public.${name}(${args.map((_, i) => "$" + (i + 1)).join()}) r`, args)).rows[0].r;
-  const add = (id, listed = true) => call("add_choir_score", id, id, id + ".mscz", 8, 4, btoa(id), listed);
+  // The clock in here only moves every few milliseconds, and scores are listed in
+  // the order they were added, so two must not share a moment.
+  const add = async (id, listed = true) => {
+    await new Promise((next) => setTimeout(next, 20));
+    return call("add_choir_score", id, id, id + ".mscz", 8, 4, btoa(id), listed);
+  };
   return { pg, as, call, add };
 }
 test("团员凭链接和密码只能看到分享的乐谱，关闭或删除后立即失效", async () => {

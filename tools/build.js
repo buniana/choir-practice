@@ -95,5 +95,8 @@ for (const [name, family] of [["Room Chinese", "noto-sans-sc"], ["Room Latin", "
     copyFileSync(from + "files/" + file, "dist/fonts/" + file);
 }
 writeFileSync("dist/fonts/room.css", faces.replace(/\n\s*/g, ""));
+mkdirSync("dist/covers", { recursive: true });
+for (const name of ["snow", "theatre", "metronome", "blossom", "piano"])
+  copyFileSync(`src/covers/${name}.webp`, `dist/covers/${name}.webp`);
 for (const file of ["app.webmanifest", "choir.png", "binders.html"])
   copyFileSync("src/" + file, "dist/" + file);

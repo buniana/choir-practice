@@ -95,7 +95,8 @@ mkdirSync("stories/generated", { recursive: true });
 writeFileSync("stories/generated/fixtures.json", JSON.stringify(out, null, 1));
 // Prototypes borrow the real styles and cover art instead of copying them.
 const styles = readFileSync("src/binders.html", "utf8").match(/<style>[\s\S]*?<\/style>/)[0];
-const cover = out.binderHead.match(/<div aria-hidden="true" class="book[\s\S]*?<\/svg>[\s\S]*?<\/div>/)[0];
+const cover = out.binderHead.match(/<div aria-hidden="true" class="book[\s\S]*?<\/div>/)[0]
+  .replace("./covers/", "../covers/");
 mkdirSync("stories/generated/prototypes", { recursive: true });
 writeFileSync(
   "stories/generated/prototypes/share-flow.html",
