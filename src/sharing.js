@@ -471,7 +471,7 @@ async function finishCopy(work, id, bar) {
 let toastTimer;
 function copiedToast() {
   const toast = part$(".toast");
-  toast.innerHTML = folderIcon("tick", 17) + `<span>${uiText("已复制")}</span>`;
+  toast.innerHTML = folderIcon("tick", 20) + `<span>${uiText("已复制")}</span>`;
   toast.classList.add("visible");
   clearTimeout(toastTimer);
   toastTimer = setTimeout(() => toast.classList.remove("visible"), 1600);

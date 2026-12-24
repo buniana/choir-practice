@@ -1060,7 +1060,7 @@ function showNotice(message, warning = false) {
       "d",
       warning
         ? "M12 8v5m0 3v.1M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0"
-        : "m5 12 5 5 9-10",
+        : "M5.5 12.5l4.2 4.2L18.5 8",
     );
   toast.classList.toggle("warning", warning);
   toast.querySelector("span").textContent = message;

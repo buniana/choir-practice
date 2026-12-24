@@ -134,8 +134,8 @@ body{margin:0;background:var(--rm-bg)}
 #songfoliopreview .nav button[aria-current=true]{font-weight:500;color:var(--ink)}
 #songfoliopreview .nav button[aria-current=true] svg{stroke-width:2.3}
 #songfoliopreview .veil{position:fixed;inset:0;background:var(--rm-veil);display:flex;flex-direction:column;align-items:center;justify-content:flex-end;z-index:5}
-#songfoliopreview .toast{display:flex;align-items:center;gap:6px;flex:none;margin-bottom:12px;padding:9px 16px;border-radius:999px;background:#191919;color:#fff;font-size:14px;line-height:20px;font-weight:550;opacity:0;transform:translateY(6px) scale(.96);transition:opacity .15s,transform .21s cubic-bezier(.22,1,.32,1);pointer-events:none}
-#songfoliopreview .toast .folioicon svg{stroke-width:2.3;color:#98ddc2}
+#songfoliopreview .toast{display:flex;align-items:center;gap:8px;flex:none;margin-bottom:12px;padding:8px 16px 8px 12px;border-radius:999px;background:var(--rm-sage-pale);color:var(--rm-ink);font-size:15px;line-height:24px;font-weight:500;opacity:0;transform:translateY(6px) scale(.96);transition:opacity .15s,transform .21s cubic-bezier(.22,1,.32,1);pointer-events:none}
+#songfoliopreview .toast .folioicon svg{stroke-width:1.8}
 #songfoliopreview .toast.visible{opacity:1;transform:none}
 #songfoliopreview .veil[hidden]{display:none}
 #songfoliopreview .sheet{width:min(100% - 24px,520px);max-height:calc(100dvh - 24px);margin-bottom:max(12px,env(safe-area-inset-bottom));flex:0 1 auto;overflow-y:auto;background:var(--paper);border-radius:var(--rm-r-card);padding:12px 16px 16px;animation:folioRise .32s cubic-bezier(.2,.75,.25,1)}
