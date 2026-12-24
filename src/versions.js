@@ -104,10 +104,10 @@ const sharedNow = (entry) => !!db && isShared(entry.id);
 function showVersions(entry) {
   const old = entry.versions || [];
   const row = (v, i) =>
-    `<button type="button" class="listitem" data-version="${i}"><span class="note">${folderIcon("note", 20)}</span><div class="grow"><b>${momentText(v.saved)}</b><small>${barsText(v.bars)}</small></div>${folderIcon("next", 18)}</button>`;
+    `<button type="button" class="listitem" data-version="${i}"><span class="note">${folderIcon("note", 24)}</span><div class="grow"><b>${momentText(v.saved)}</b><small>${barsText(v.bars)}</small></div>${folderIcon("next", 20)}</button>`;
   const sheet = shareSheet(
     uiText("版本管理"),
-    `<div class="failedlist" tabindex="0"><div class="listitem"><span class="note">${folderIcon("tick", 20)}</span><div class="grow"><b>${momentText(entry.saved || entry.added)}</b><small>${say("当前版本", "Current")} · ${barsText(entry.song.parts[0].length)}</small></div></div>${old.map(row).join("")}</div>${sharedNow(entry) ? `<p>${say("更新或恢复版本后，分享链接和密码不变。", "Links and the passcode stay the same when the version changes.")}</p>` : ""}${button("new", say("更新版本", "Update"), "solid")}<input type="file" hidden>${problem}`,
+    `<div class="failedlist" tabindex="0"><div class="listitem"><span class="note">${folderIcon("tick", 24)}</span><div class="grow"><b>${momentText(entry.saved || entry.added)}</b><small>${say("当前版本", "Current")} · ${barsText(entry.song.parts[0].length)}</small></div></div>${old.map(row).join("")}</div>${sharedNow(entry) ? `<p>${say("更新或恢复版本后，分享链接和密码不变。", "Links and the passcode stay the same when the version changes.")}</p>` : ""}${button("new", say("更新版本", "Update"), "solid")}<input type="file" hidden>${problem}`,
   );
   for (const target of sheet.querySelectorAll("[data-version]"))
     target.onclick = () => busy(target, () => showOld(entry, old[target.dataset.version]));

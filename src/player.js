@@ -212,7 +212,16 @@ function draw() {
         ? uiText("完成")
         : uiText("退出循环");
   }
-  q(".part span").textContent = voices[part];
+  q(".part .mine").textContent = brief(voices[part]);
+  if (q(".part").dataset.clef !== frame.clefOf(part)) {
+    q(".part").dataset.clef = frame.clefOf(part);
+    q(".part .clef").innerHTML = clefIcon(part);
+  }
+  // The band behind the line being sung slides from line to line.
+  const lit = selection || loop || pg !== currentPage() ? -1 : line - page;
+  live.classList.toggle("lit", lit >= 0);
+  live.classList.toggle("still", prevView !== key || !live.style.getPropertyValue("--line"));
+  if (lit >= 0) live.style.setProperty("--line", lit);
   q(".menu").style.setProperty("--slide", mix * 100 + "%");
   mixes.forEach((b, i) => b.setAttribute("aria-pressed", i === mix));
   const pageLabel = pg + 1 + " / " + pages + uiText(" 页");
@@ -238,8 +247,8 @@ function draw() {
     q(".play").innerHTML =
       '<svg viewBox="0 0 24 24">' +
       (playing
-        ? '<path d="M5 5h5v14H5zM14 5h5v14h-5z"/>'
-        : '<path d="M6 4Q6 2 8 3L21 11Q22 12 21 13L8 21Q6 22 6 20Z"/>') +
+        ? '<rect x="6" y="5" width="4" height="14" rx="1.5"/><rect x="14" y="5" width="4" height="14" rx="1.5"/>'
+        : '<path d="M8.3 6.3v11.4l9.4 -5.7z" stroke="currentColor" stroke-width="3.6" stroke-linejoin="round"/>') +
       "</svg>";
     if (lastPlaying !== null)
       motion(
@@ -1051,7 +1060,7 @@ function showNotice(message, warning = false) {
       "d",
       warning
         ? "M12 8v5m0 3v.1M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0"
-        : "m5 12 5 5 9-10",
+        : "M5.5 12.5l4.2 4.2L18.5 8",
     );
   toast.classList.toggle("warning", warning);
   toast.querySelector("span").textContent = message;
@@ -1133,12 +1142,15 @@ function menu(from, title, options, selected, action) {
   options.forEach((o, i) => {
     const b = document.createElement("button");
     const label = document.createElement("span");
-    label.textContent = o;
+    label.textContent = spoken(o);
+    b.className = "voice-row";
+    b.innerHTML = `<span class="clef" aria-hidden="true">${clefIcon(i)}</span>`;
     b.append(label);
     b.setAttribute("aria-pressed", selected === i);
     if (i === selected) {
       let m = document.createElement("span");
-      m.textContent = "✓";
+      m.className = "tick";
+      m.innerHTML = iconLines("tick");
       b.append(m);
     }
     b.onclick = () => {
@@ -1184,18 +1196,19 @@ function editVoices(focusIndex = part) {
   q(".sheet strong").textContent = uiText("选择要改名的声部");
   choices.replaceChildren();
   const items = voices.map((name, index) => {
-    const button = action(name, () => editVoiceName(index));
+    const button = action(spoken(name), () => editVoiceName(index));
     button.classList.add("voice-rename-row");
     const names = document.createElement("span");
-    names.textContent = name;
+    names.textContent = spoken(name);
     if (name !== standardNames[index]) {
       const original = document.createElement("small");
-      original.textContent = standardNames[index];
+      original.textContent = spoken(standardNames[index]);
       names.append(original);
     }
     const arrow = document.createElement("span");
     arrow.setAttribute("aria-hidden", "true");
-    arrow.textContent = "›";
+    arrow.className = "arrow";
+    arrow.innerHTML = iconLines("next");
     button.replaceChildren(names, arrow);
     return button;
   });
@@ -1218,12 +1231,12 @@ function editVoiceName(index) {
   form.className = "voice-names";
   const field = document.createElement("label");
   const label = document.createElement("span");
-  label.textContent = standardNames[index];
+  label.textContent = spoken(standardNames[index]);
   const input = document.createElement("input");
   input.type = "text";
   input.autocomplete = "off";
   input.enterKeyHint = "done";
-  input.placeholder = standardNames[index];
+  input.placeholder = spoken(standardNames[index]);
   input.value = customNames[index] || "";
   input.maxLength = 20;
   input.setAttribute("aria-describedby", "voice-name-help");

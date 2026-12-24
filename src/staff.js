@@ -323,7 +323,7 @@ function drawLine(frame, part, n, plainStaff = false) {
             (acc ? -3 : 0) +
             '" y="' +
             (both ? (voice ? 121 : 108) : lyricY) +
-            '" font-family="Georgia,serif" text-anchor="middle" font-size="14"' +
+            '" font-family="var(--rm-font)" text-anchor="middle" font-size="14"' +
             (word.length >= 3
               ? ' textLength="' + lim + '" lengthAdjust="spacingAndGlyphs"'
               : "") +
@@ -337,7 +337,7 @@ function drawLine(frame, part, n, plainStaff = false) {
             (acc && !drums ? -3 : 0) +
             '" y="' +
             (second[1] ? 105 : 121) +
-            '" font-family="Georgia,serif" text-anchor="middle" font-size="' +
+            '" font-family="var(--rm-font)" text-anchor="middle" font-size="' +
             (second[1] ? 11 : 14) +
             '"' +
             (second[1] ? ' fill="var(--hint)"' : "") +

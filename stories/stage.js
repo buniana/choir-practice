@@ -37,7 +37,5 @@ export function screen(path) {
   frame.className = "sb-phone";
   frame.title = "完整页面";
   frame.src = "./app/" + path;
-  const theme = document.documentElement.style.colorScheme;
-  frame.onload = () => (frame.contentDocument.documentElement.style.colorScheme = theme);
   return frame;
 }
