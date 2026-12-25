@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>下载乐谱的画面</title>
-<meta name="claude:search" content="合唱练习的下载画面原型：在新设备登录后下载乐谱时显示。唱片机的唱片转动，唱臂落下，下面是丝印质感的进度条，音符在上面跳，还有百分比和正在做的事。可以比较米白、浅绿、奶黄、墨绿、砖红五种颜色，以及五线谱和跳着走两种进度条，也可以切换下载中、网络中断和完成。">
+<meta name="claude:search" content="合唱练习的下载画面原型：在新设备登录后下载乐谱时显示。唱片转动，下面一根丝印质感的指挥棒指着进度。可以比较三种做法（在空中画线、点出五线谱上的音符、指着进度条）、米白和浅绿两种底色，以及下载中、网络中断和完成三种状态。">
 <!-- FONTS -->
 <style>
 /* A new part, waiting for approval: nothing there showed a wait with a known
@@ -18,10 +18,7 @@ body{font:400 15px/23px var(--font);min-height:100dvh;display:flex;flex-directio
 /* The logo's own colours, to choose from. Without the tile the page is the player. */
 body{--page:var(--rm-bg);--ink:var(--rm-ink);--sub:var(--rm-muted);--soft:var(--rm-card);--on:var(--rm-bg);background:var(--page);color:var(--ink);transition:background .3s}
 [data-c=sage]{--page:#a9bf9e;--sub:var(--rm-ink);--soft:#c6d4bc}
-[data-c=yellow]{--page:#e8c272;--sub:var(--rm-ink);--soft:#f3d9a0}
-[data-c=night]{--page:#35574a;--ink:#f8f0dc;--sub:#d9dccb;--soft:#4a6c5e;--on:#22201b}
-[data-c=red]{--page:#d8694a;--sub:var(--rm-ink);--soft:#e58e74}
-body:not([data-c=cream]) .logo{width:232px;height:232px;background:none;border-radius:0;overflow:visible;margin:-20px 0 -8px}
+[data-c=sage] .logo{width:216px;height:216px;background:none;border-radius:0;overflow:visible;margin:-20px 0 -10px}
 .logo img{position:absolute;display:block;user-select:none;-webkit-user-drag:none}
 .logo .full{inset:0;width:100%;height:100%}
 .logo .disc{left:3.516%;top:8.984%;width:85.938%;height:85.938%}
@@ -29,111 +26,116 @@ body:not([data-c=cream]) .logo{width:232px;height:232px;background:none;border-r
 .playing .arm{transform:none}
 h1{font-weight:300;font-size:24px;line-height:34px;letter-spacing:-.01em;margin-top:24px}
 /* Printed like the logo. One unit is 1/512 of the width, as in the drawing. */
-.bar{container-type:inline-size;width:100%;margin-top:16px;--u:calc(100cqw/512)}
-.bar>div{position:relative}
+.bar{container-type:inline-size;width:100%;margin-top:4px}
+.bar>div{position:relative;--u:calc(100cqw/512);height:calc(300*var(--u))}
 .bar img{position:absolute;display:block;user-select:none;-webkit-user-drag:none}
-.line{height:calc(114*var(--u))}
-.line .strip{left:0;bottom:0;width:100%}
-.staff{height:calc(150*var(--u))}
-.staff .strip{left:0;top:calc(28*var(--u));width:100%}
-.staff .put{opacity:0;transform-origin:35% 78%}
-.staff .on{opacity:1;animation:land .32s cubic-bezier(.3,1.6,.5,1)}
-@keyframes land{from{transform:scale(1.18,.78)}}
-.note{will-change:transform}
-.now{width:100%;display:flex;justify-content:space-between;gap:12px;margin-top:10px;font-size:13px;line-height:19px;color:var(--sub)}
+.bar .strip,.bar svg{position:absolute;left:0;top:calc(var(--y)*var(--u));width:100%;display:block}
+.put{opacity:0;transform-origin:35% 78%}
+.put.on{opacity:1;animation:land .3s cubic-bezier(.3,1.6,.5,1)}
+@keyframes land{from{transform:scale(1.2,.75)}}
+.baton{left:0;top:0;width:calc(38*var(--u));transform-origin:42.1% 2.97%;will-change:transform}
+.now{width:100%;display:flex;justify-content:space-between;gap:12px;margin-top:16px;font-size:13px;line-height:19px;color:var(--sub)}
 .now span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .now b{font-weight:400;font-variant-numeric:tabular-nums}
 .pill{width:100%;min-height:54px;border:0;border-radius:99px;background:var(--soft);color:var(--ink);font:500 17px/24px var(--font);cursor:pointer}
 .solid{background:var(--ink);color:var(--on)}
-.act{display:grid;gap:12px;width:100%;margin-top:24px}
+.act{display:grid;gap:12px;width:100%;margin-top:4px}
 [hidden]{display:none!important}
-nav{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;padding:12px 16px 20px;border-top:1px solid var(--soft);width:100%}
-nav button{min-height:44px;padding:0 16px;border:0;border-radius:99px;background:var(--soft);color:var(--ink);font:inherit;cursor:pointer}
+html,body{overflow-x:clip}
+nav{display:flex;flex-wrap:wrap;justify-content:center;gap:6px;padding:4px 12px;width:100%}
+nav:first-of-type{border-top:1px solid var(--soft);padding-top:12px}nav:last-of-type{padding-bottom:20px}
+nav button{min-height:44px;padding:0 14px;border:0;border-radius:99px;background:var(--soft);color:var(--ink);font:inherit;cursor:pointer}
 nav [aria-pressed=true]{background:var(--ink);color:var(--on)}
 button:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
-nav+nav{border:0;padding-top:0}nav:has(+nav){padding-bottom:8px}nav{gap:6px}nav button{padding:0 14px}
-@media(prefers-reduced-motion:reduce){.logo .arm{transition:none}.staff .on{animation:none}}
+@media(prefers-reduced-motion:reduce){.logo .arm{transition:none}.put.on{animation:none}}
 </style>
 </head>
 <body data-c="cream">
 <main class="phone"><div class="load">
 <div class="logo" aria-hidden="true"><img class="full" data-p="shade" alt=""><img class="disc" src="./loading/disc.webp" alt=""><img class="full" data-p="pivot" alt=""><img class="full arm" data-p="arm" alt=""></div>
 <h1>正在下载乐谱</h1>
-<div class="bar" role="progressbar" aria-label="下载进度" aria-valuemin="0" aria-valuemax="100">
-<div class="staff"><img class="strip" data-p="staff" alt=""></div>
-<div class="line" hidden><img class="strip" data-p="track" alt=""><img class="strip fill" data-p="fill" alt=""></div></div>
 <div class="now"><span role="status"></span><b></b></div>
+<div class="bar" role="progressbar" aria-label="下载进度" aria-valuemin="0" aria-valuemax="100">
+<div id="stage-draw"><svg style="--y:14" viewBox="0 10 512 112" aria-hidden="true"><mask id="done-so-far" maskUnits="userSpaceOnUse" x="0" y="0" width="512" height="130"><path id="loops" d="M30.0 64.0L32.0 64.9L34.2 65.7L36.6 66.4L39.3 66.9L42.1 67.2L45.1 67.2L48.1 66.9L51.1 66.3L54.0 65.3L56.7 64.0L59.3 62.4L61.6 60.5L63.6 58.4L65.2 56.2L66.4 53.9L67.2 51.6L67.6 49.4L67.7 47.4L67.3 45.7L66.7 44.4L65.7 43.6L64.6 43.3L63.4 43.6L62.2 44.6L61.0 46.3L60.0 48.6L59.3 51.6L59.0 55.3L59.1 59.4L59.8 64.0L61.9 68.8L64.7 73.5L68.0 77.9L71.9 82.1L76.3 85.8L81.2 89.0L86.4 91.5L91.9 93.4L97.6 94.6L103.3 95.0L109.1 94.6L114.8 93.5L120.3 91.6L125.5 89.1L130.3 85.9L134.7 82.2L138.6 78.0L142.0 73.5L144.7 68.8L146.9 64.0L148.4 59.2L149.3 54.5L149.6 50.1L149.4 46.1L148.7 42.5L147.5 39.5L145.9 37.1L144.1 35.4L142.1 34.4L140.0 34.1L137.9 34.6L135.9 35.8L134.1 37.7L132.5 40.2L131.3 43.3L130.6 46.9L130.4 50.9L130.7 55.1L131.6 59.5L133.1 64.0L135.3 68.4L138.0 72.7L141.4 76.7L145.3 80.3L149.7 83.5L154.5 86.2L159.7 88.3L165.2 89.7L170.9 90.6L176.7 90.7L182.4 90.2L188.1 89.0L193.6 87.3L198.8 85.0L203.7 82.2L208.1 79.0L212.0 75.5L215.3 71.8L218.1 67.9L220.2 64.0L221.7 60.1L222.6 56.4L223.0 53.0L222.7 49.8L222.0 47.1L220.8 44.8L219.3 43.0L217.5 41.7L215.4 41.0L213.3 40.9L211.2 41.3L209.2 42.3L207.4 43.8L205.9 45.7L204.7 48.1L203.9 50.9L203.7 53.9L204.0 57.2L204.9 60.6L206.5 64.0L208.6 67.4L211.4 70.7L214.7 73.8L218.6 76.6L223.0 79.1L227.9 81.3L233.1 82.9L238.5 84.2L244.2 84.9L250.0 85.1L255.8 84.8L261.5 84.0L266.9 82.7L272.1 81.0L277.0 78.9L281.4 76.3L285.3 73.5L288.6 70.5L291.4 67.3L293.5 64.0L295.1 60.7L296.0 57.5L296.3 54.4L296.1 51.5L295.3 48.9L294.1 46.7L292.6 44.9L290.8 43.5L288.8 42.7L286.7 42.3L284.6 42.5L282.5 43.2L280.7 44.4L279.2 46.1L278.0 48.3L277.3 50.8L277.0 53.8L277.4 57.0L278.3 60.4L279.8 64.0L281.9 67.6L284.7 71.2L288.0 74.6L291.9 77.9L296.3 80.8L301.2 83.3L306.4 85.4L311.9 87.1L317.6 88.1L323.3 88.6L329.1 88.5L334.8 87.7L340.3 86.4L345.5 84.5L350.3 82.0L354.7 79.1L358.6 75.8L362.0 72.1L364.7 68.1L366.9 64.0L368.4 59.8L369.3 55.7L369.6 51.7L369.4 48.0L368.7 44.6L367.5 41.7L365.9 39.3L364.1 37.5L362.1 36.3L360.0 35.7L357.9 35.9L355.9 36.8L354.1 38.4L352.5 40.6L351.3 43.5L350.6 46.8L350.4 50.7L350.7 54.9L351.6 59.4L353.1 64.0L355.3 68.7L358.0 73.3L361.4 77.7L365.3 81.7L369.7 85.4L374.5 88.6L379.7 91.1L385.2 93.1L390.9 94.2L396.7 94.7L402.4 94.4L408.1 93.3L413.6 91.5L418.8 89.0L423.7 85.9L428.1 82.2L432.0 78.1L435.3 73.6L438.1 68.8L440.2 64.0L440.9 59.3L441.0 55.1L440.7 51.4L440.0 48.2L439.0 45.8L437.8 44.0L436.6 43.0L435.4 42.6L434.3 42.8L433.3 43.6L432.7 44.9L432.3 46.6L432.4 48.7L432.8 50.9L433.6 53.3L434.8 55.8L436.4 58.1L438.4 60.3L440.7 62.3L443.3 64.0L446.0 65.4L448.9 66.4L451.9 67.1L454.9 67.4L457.9 67.4L460.7 67.1L463.4 66.5L465.8 65.8L468.0 64.9L470.0 64.0" fill="none" stroke="#fff" stroke-width="19" stroke-linejoin="round"/></mask><image data-p="loopoff" y="10" width="512" height="112"/><g mask="url(#done-so-far)"><image data-p="loopon" y="10" width="512" height="112"/></g></svg></div>
+<div id="stage-notes" hidden><img class="strip" style="--y:14" data-p="staff" alt=""></div>
+<div id="stage-point" hidden><img class="strip" style="--y:44" data-p="track" alt=""><img class="strip fill" style="--y:44" data-p="fill" alt=""></div>
+</div>
 <div class="act" hidden><button class="pill solid" id="retry">重试</button><button class="pill" id="later">稍后下载</button></div>
 </div></main>
-<nav aria-label="选择颜色"><button id="cream" aria-pressed="true">米白</button><button id="sage" aria-pressed="false">浅绿</button><button id="yellow" aria-pressed="false">奶黄</button><button id="night" aria-pressed="false">墨绿</button><button id="red" aria-pressed="false">砖红</button></nav>
-<nav aria-label="选择进度条"><button id="staff" aria-pressed="true">五线谱</button><button id="line" aria-pressed="false">跳着走</button></nav>
-<nav aria-label="查看不同状态"><button id="play" aria-pressed="true">下载中</button><button id="fail" aria-pressed="false">网络中断</button><button id="done" aria-pressed="false">完成</button></nav>
+<nav aria-label="选择进度条"><button id="draw">在空中画线</button><button id="notes">点出音符</button><button id="point">指着进度条</button></nav>
+<nav aria-label="选择底色"><button id="cream">米白</button><button id="sage">浅绿</button></nav>
+<nav aria-label="查看不同状态"><button id="play">下载中</button><button id="fail">网络中断</button><button id="done">完成</button></nav>
 <script>
 {
 const $=s=>document.querySelector(s),songs=["晚风里的歌","清晨练声","归途","山谷回声","星河渡口","雪落无声"];
 const calm=matchMedia("(prefers-reduced-motion:reduce)").matches;
-const files={"cream-shade":"./loading/cream-shade.webp","cream-arm":"./loading/cream-arm.webp","cream-pivot":"./loading/cream-pivot.webp","cream-track":"./loading/cream-track.webp","cream-fill":"./loading/cream-fill.webp","cream-staff":"./loading/cream-staff.webp","cream-quarter":"./loading/cream-quarter.webp","cream-eighth":"./loading/cream-eighth.webp","cream-pair":"./loading/cream-pair.webp","sage-shade":"./loading/sage-shade.webp","sage-arm":"./loading/sage-arm.webp","sage-pivot":"./loading/sage-pivot.webp","sage-track":"./loading/sage-track.webp","sage-fill":"./loading/sage-fill.webp","sage-staff":"./loading/sage-staff.webp","sage-quarter":"./loading/sage-quarter.webp","sage-eighth":"./loading/sage-eighth.webp","sage-pair":"./loading/sage-pair.webp","yellow-shade":"./loading/yellow-shade.webp","yellow-arm":"./loading/yellow-arm.webp","yellow-pivot":"./loading/yellow-pivot.webp","yellow-track":"./loading/yellow-track.webp","yellow-fill":"./loading/yellow-fill.webp","yellow-staff":"./loading/yellow-staff.webp","yellow-quarter":"./loading/yellow-quarter.webp","yellow-eighth":"./loading/yellow-eighth.webp","yellow-pair":"./loading/yellow-pair.webp","night-shade":"./loading/night-shade.webp","night-arm":"./loading/night-arm.webp","night-pivot":"./loading/night-pivot.webp","night-track":"./loading/night-track.webp","night-fill":"./loading/night-fill.webp","night-staff":"./loading/night-staff.webp","night-quarter":"./loading/night-quarter.webp","night-eighth":"./loading/night-eighth.webp","night-pair":"./loading/night-pair.webp","red-shade":"./loading/red-shade.webp","red-arm":"./loading/red-arm.webp","red-pivot":"./loading/red-pivot.webp","red-track":"./loading/red-track.webp","red-fill":"./loading/red-fill.webp","red-staff":"./loading/red-staff.webp","red-quarter":"./loading/red-quarter.webp","red-eighth":"./loading/red-eighth.webp","red-pair":"./loading/red-pair.webp"};
-function paint(c){document.body.dataset.c=c;for(const i of document.querySelectorAll("[data-p]"))i.src=files[c+"-"+i.dataset.p]}
-// Heads sit on the staff: x, half steps above the bottom line, which picture.
-// size and head are where the picture's (first) note head is, in units.
-const art={quarter:{w:60,h:86,x:20,y:66},eighth:{w:60,h:86,x:20,y:66},pair:{w:94,h:98,x:18.8,y:76.4}};
-const slots=[[112,2,"quarter"],[172,3,"eighth"],[234,1,"pair"],[330,4,"quarter"],[388,2,"eighth"],[444,3,"pair"]];
-const units=n=>`calc(${n}*var(--u))`,level=step=>28+105.8-8.5*step;
-function add(box,kind,name){const i=new Image(),a=art[kind];i.dataset.p=kind;i.alt="";i.className=name;i.style.width=units(a.w);i.style.left=i.style.top=0;box.append(i);return i}
-const put=slots.map(([x,step,kind])=>{const i=add($(".staff"),kind,"put");i.style.left=units(x-art[kind].x);i.style.top=units(level(step)-art[kind].y);return i});
-const hopper=add($(".staff"),"eighth","note"),walker=add($(".line"),"eighth","note");
-const place=(i,x,y,turn=0)=>{const a=art.eighth;i.style.transformOrigin=`${a.x/a.w*100}% ${a.y/a.h*100}%`;i.style.transform=`translate(${units(x-a.x)},${units(y-a.y)}) rotate(${turn}deg)`};
-let look="staff",beat=0;
+const files={"cream-shade":"./loading/cream-shade.webp","cream-arm":"./loading/cream-arm.webp","cream-pivot":"./loading/cream-pivot.webp","cream-track":"./loading/cream-track.webp","cream-fill":"./loading/cream-fill.webp","cream-staff":"./loading/cream-staff.webp","cream-quarter":"./loading/cream-quarter.webp","cream-eighth":"./loading/cream-eighth.webp","cream-pair":"./loading/cream-pair.webp","cream-baton":"./loading/cream-baton.webp","cream-loopoff":"./loading/cream-loopoff.webp","cream-loopon":"./loading/cream-loopon.webp","sage-shade":"./loading/sage-shade.webp","sage-arm":"./loading/sage-arm.webp","sage-pivot":"./loading/sage-pivot.webp","sage-track":"./loading/sage-track.webp","sage-fill":"./loading/sage-fill.webp","sage-staff":"./loading/sage-staff.webp","sage-quarter":"./loading/sage-quarter.webp","sage-eighth":"./loading/sage-eighth.webp","sage-pair":"./loading/sage-pair.webp","sage-baton":"./loading/sage-baton.webp","sage-loopoff":"./loading/sage-loopoff.webp","sage-loopon":"./loading/sage-loopon.webp"};
+const choose=(id,...all)=>{for(const k of all)$("#"+k).setAttribute("aria-pressed",k==id)};
+function paint(c){document.body.dataset.c=c;choose(c,"cream","sage");for(const i of document.querySelectorAll("[data-p]"))i.setAttribute(i.tagName=="IMG"?"src":"href",files[c+"-"+i.dataset.p])}
+const units=n=>`calc(${n}*var(--u))`,picture=(box,kind,name)=>{const i=new Image();i.dataset.p=kind;i.alt="";i.className=name;$("#stage-"+box).append(i);return i};
+// Notes on the staff: x of the first head, half steps above the bottom line, and
+// the width of each picture with where its head is in it.
+const art={quarter:[60,20,66],eighth:[60,20,66],pair:[94,18.8,76.4]};
+const slots=[[112,2,"quarter"],[172,3,"eighth"],[234,1,"pair"],[330,4,"quarter"],[388,2,"eighth"],[444,3,"pair"]],level=step=>14+105.8-8.5*step;
+const put=slots.map(([x,step,kind])=>{const [w,hx,hy]=art[kind],i=picture("notes",kind,"put");i.style.width=units(w);i.style.left=units(x-hx);i.style.top=units(level(step)-hy);return i});
+const baton={draw:picture("draw","baton","baton"),notes:picture("notes","baton","baton"),point:picture("point","baton","baton")};
+// The baton is held at its handle, so it stands up as the tip gets further right.
+const hold=(x,y,sway)=>baton[look].style.transform=`translate(${units(x-16)},${units(y-6)}) rotate(${-(47-34*Math.min(1,x/500))+sway}deg)`;
+const loops=$("#loops"),whole=loops.getTotalLength();loops.style.strokeDasharray=whole;
+let look="draw",at=0,speed=0,angle=0,last=0,mode="play",started=0,beat=0,down=0;
 function bar(moving,dt){
-  if(look=="line"){
-    // The note hops along the end of what is done.
-    beat=moving?beat+dt*1.7:Math.ceil(beat-.02)-beat>.02?Math.min(Math.ceil(beat),beat+dt*2.2):Math.round(beat);
-    const up=calm?0:Math.sin(beat%1*Math.PI),x=16+at/100*478;
-    place(walker,x,76-up*22,calm?0:(Math.floor(beat)%2?-1:1)*up*9);
-    $(".fill").style.clipPath=`inset(0 ${100-x/512*100}% 0 0)`;
-    return;
+  if(moving)beat+=dt*1.6;
+  // The hand sinks while nothing happens, and lifts at the end.
+  const rest=mode=="fail"?1:at>=100?-1:0;down+=(rest-down)*Math.min(1,dt*5);
+  const low=down>0?down*30:down*14,sway=calm?0:(moving?Math.sin(beat*Math.PI)*4:0)+down*(down>0?-10:14);
+  if(look=="draw"){
+    const p=loops.getPointAtLength(whole*at/100);
+    loops.style.strokeDashoffset=whole*(1-at/100);
+    return hold(p.x+2,p.y+6+low,sway);
   }
-  // One hop to each place on the staff; where it lands, the note stays.
-  const u=at/100*slots.length,n=Math.min(slots.length,Math.floor(u+.0001)),f=u-n,ease=f*f*(3-2*f);
+  if(look=="point"){
+    const x=10+at/100*492,up=calm?0:Math.abs(Math.sin(beat*Math.PI))*13;
+    $(".fill").style.clipPath=`inset(0 ${100-x/512*100}% 0 0)`;
+    return hold(x-2,72+(moving?up:0)+low,sway);
+  }
+  // Every beat of the baton brings out one note.
+  const u=at/100*slots.length,n=Math.min(slots.length,Math.floor(u+.0001)),f=n<slots.length?u-n:0,ease=f*f*(3-2*f);
   put.forEach((i,k)=>i.classList.toggle("on",k<n));
-  hopper.hidden=n>=slots.length;
-  if(hopper.hidden)return;
-  const from=n?slots[n-1]:[86,9],to=slots[n],x0=from[0]+(n&&from[2]=="pair"?50:0);
-  place(hopper,x0+(to[0]-x0)*ease,level(from[1]+(to[1]-from[1])*ease)-(calm?0:4*ease*(1-ease)*30),calm?0:Math.sin(ease*Math.PI)*12);
+  const spot=k=>k<0?[84,9]:[slots[k][0]+(slots[k][2]=="pair"?50:0),slots[k][1]+(slots[k][2]=="pair"?1:0)];
+  const a=spot(n-1),b=n<slots.length?[slots[n][0],slots[n][1]]:a,x=a[0]+(b[0]-a[0])*ease,step=a[1]+(b[1]-a[1])*ease;
+  hold(x+8,level(step)+12+(calm?0:4*ease*(1-ease)*26)+low,sway);
 }
-let at=0,goal=0,speed=0,angle=0,last=0,mode="play",started=0;
 function show(){
-  const p=Math.min(100,Math.round(at)),n=Math.min(songs.length,Math.floor((at-6)/86*songs.length)+1);
-  $(".bar").setAttribute("aria-valuenow",p);
-  $(".now b").textContent=p+"%";
+  const p=Math.min(100,Math.round(at)),n=Math.min(songs.length,Math.max(1,Math.floor((at-6)/86*songs.length)+1));
+  $(".bar").setAttribute("aria-valuenow",p);$(".now b").textContent=p+"%";
   const text=mode=="fail"?"请检查网络后重试":at<6?"正在查找你的乐谱":at<92?`${songs[n-1]} · ${n} / ${songs.length} 首`:at<100?"正在整理谱夹":`共 ${songs.length} 首`;
   if($(".now span").textContent!==text)$(".now span").textContent=text;
   $("h1").textContent=mode=="fail"?"下载中断":at>=100?"下载完成":"正在下载乐谱";
 }
 function tick(t){
   const dt=Math.min(.05,(t-last)/1000||0);last=t;
-  const on=mode=="play"&&at<100;
+  const on=mode=="play"&&at<100,moving=on&&t-started>650;
   // The arm comes down first, then the record gets up to speed.
-  if(on&&t-started>650){const pace=13+9*Math.sin(at/5);at=Math.min(goal,at+pace*dt)}
+  if(moving)at=Math.min(100,at+(12+8*Math.sin(at/5))*dt);
   speed+=((on&&t-started>500?120:0)-speed)*Math.min(1,dt*(on?2.2:3));
   if(!calm){angle=(angle+speed*dt)%360;$(".disc").style.transform=`rotate(${angle}deg)`}
   $(".logo").classList.toggle("playing",on);
-  bar(on&&speed>8,dt);show();requestAnimationFrame(tick);
+  bar(moving,dt);show();requestAnimationFrame(tick);
 }
 function go(m){
-  mode=m=="done"?"play":m;$(".act").hidden=m!="fail";
-  if(m=="play"){at=0;goal=100;started=performance.now()}
-  if(m=="fail"&&(at<8||at>90))at=52;
-  if(m=="done"){at=goal=100}
-  for(const b of document.querySelectorAll("nav:last-of-type button"))b.setAttribute("aria-pressed",b.id==m);
+  choose(m,"play","fail","done");$(".act").hidden=m!="fail";$(".bar").hidden=false;
+  if(m=="play"){at=0;beat=0;started=performance.now()}
+  if(m=="fail"&&(at<12||at>88))at=52;
+  if(m=="done")at=100;
+  mode=m=="fail"?"fail":"play";
 }
-for(const id of ["staff","line"])$("#"+id).onclick=()=>{look=id;for(const k of ["staff","line"]){$("."+k).hidden=k!=id;$("#"+k).setAttribute("aria-pressed",k==id)}go("play")};
-$("#play").onclick=()=>go("play");$("#fail").onclick=()=>go("fail");$("#done").onclick=()=>go("done");
-$("#retry").onclick=()=>{mode="play";goal=100;started=performance.now();$(".act").hidden=true;for(const b of document.querySelectorAll("nav:last-of-type button"))b.setAttribute("aria-pressed",b.id=="play")};
+for(const m of ["play","fail","done"])$("#"+m).onclick=()=>go(m);
+$("#retry").onclick=()=>{mode="play";started=performance.now();$(".act").hidden=true;choose("play","play","fail","done")};
 $("#later").onclick=()=>go("play");
-const colours=["cream","sage","yellow","night","red"];
-for(const id of colours)$("#"+id).onclick=()=>{paint(id);for(const k of colours)$("#"+k).setAttribute("aria-pressed",k==id)};
-paint("cream");go("play");requestAnimationFrame(tick);
+for(const c of ["cream","sage"])$("#"+c).onclick=()=>paint(c);
+function pick(k){look=k;choose(k,"draw","notes","point");for(const o of ["draw","notes","point"])$("#stage-"+o).hidden=o!=k}
+for(const k of ["draw","notes","point"])$("#"+k).onclick=()=>{pick(k);go("play")};
+paint("cream");pick("draw");go("play");requestAnimationFrame(tick);
 }
 </script>
 </body>
