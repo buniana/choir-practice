@@ -167,8 +167,10 @@ try {
 const moreButton = ({ song }, i) =>
   `<button type="button" class="more" data-more="${i}" aria-haspopup="dialog" aria-label="${uiText("更多操作：")}${plain(song.title)}">${folderIcon("more", 22)}</button>`;
 const factsNote = (entry) => scoreFacts(entry) + accessNote(entry);
+const scoreRow = (entry, i, note) =>
+  `<div class="listrow"><button type="button" class="listitem" data-score="${i}"><span class="note">${folderIcon("note", 24)}</span><div class="grow"><b>${plain(entry.song.title)}</b><small>${note(entry)}</small></div></button>${moreButton(entry, i)}</div>`;
 const listRow = (entry, i, note = factsNote) =>
-  `<div class="swipeline"><div class="swipe"><div class="listrow"><button type="button" class="listitem" data-score="${i}"><span class="note">${folderIcon("note", 24)}</span><div class="grow"><b>${plain(entry.song.title)}</b><small>${note(entry)}</small></div></button>${moreButton(entry, i)}</div><button type="button" class="swipe-remove" data-remove="${i}" tabindex="-1" aria-hidden="true">${uiText("删除")}</button></div></div>`;
+  `<div class="swipeline"><div class="swipe">${scoreRow(entry, i, note)}<button type="button" class="swipe-remove" data-remove="${i}" tabindex="-1" aria-hidden="true">${uiText("删除")}</button></div></div>`;
 const shelfTile = (entry, i, note = factsNote) =>
   `<div class="tile"><button type="button" data-score="${i}"><span class="sheetcover" aria-hidden="true">${coverLines(entry.song)}</span><b>${plain(entry.song.title)}</b><small>${note(entry)}</small></button>${moreButton(entry, i)}</div>`;
 async function showFolder({ added = [], failed = [], clashes = [], updated = [], decided = false } = {}) {
@@ -183,9 +185,11 @@ async function showFolder({ added = [], failed = [], clashes = [], updated = [],
   const { binder, tab } = placeNow(binders),
     list = binder ? everything.filter(({ id }) => binder.scores.includes(id)) : everything,
     listing = !!binder || tab === 1;
-  // A list, unless someone prefers the shelf. One score needs no switch.
-  const many = listing && list.length > 1,
-    asList = listing && chosenView !== "shelf";
+  // A few scores stand on a shelf, more than six are a list, until someone
+  // picks either. One score needs no switch.
+  const shown = listing ? list.length : tab === 2 ? practised(list).length : 0,
+    many = shown > 1,
+    asList = chosenView ? chosenView === "list" : shown > 6;
   desk.hidden = true;
   folder.hidden = false;
   closeFolderSheet();
@@ -202,13 +206,16 @@ async function showFolder({ added = [], failed = [], clashes = [], updated = [],
   const names = (entry) => placeText(entry.id) || say("未放入谱夹", "Not in a binder");
   // Under Scores the binder tells two scores apart better than their bars do.
   const note = tab === 1 && binders.length > 1 ? names : factsNote;
+  const viewSwitch = many
+    ? `<button type="button" class="mode">${folderIcon(asList ? "shelf" : "list", 20)}${uiText(asList ? "书架" : "列表")}</button>`
+    : "";
   const body = listing
     ? list.length
-      ? `<section class="library-group"><div class="row"><h2>${binder ? say("乐谱", "Scores") : uiText("本机乐谱")}</h2>${many ? `<button type="button" class="mode">${folderIcon(asList ? "shelf" : "list", 20)}${uiText(asList ? "书架" : "列表")}</button>` : ""}</div>${kept}
+      ? `<section class="library-group"><div class="row"><h2>${binder ? say("乐谱", "Scores") : uiText("本机乐谱")}</h2>${viewSwitch}</div>${kept}
 ${asList ? list.map((e, i) => listRow(e, i, note)).join("") : `<div class="shelf">${list.map((e, i) => shelfTile(e, i, note)).join("")}</div>`}</section>`
       : `<small class="empty-binder">${say("谱夹里还没有乐谱", "There are no scores yet")}</small><button type="button" class="pill solid add-scores">${say("添加乐谱", "Add scores")}</button>`
     : tab === 2
-      ? recentGroups(list) || `<small class="library-empty">${say("还没有练习记录", "Nothing practised yet")}</small>`
+      ? recentGroups(list, asList, viewSwitch) || `<small class="library-empty">${say("还没有练习记录", "Nothing practised yet")}</small>`
       : `${last ? `<button type="button" class="resume hero">${coverOf(holders(last.id)[0])}<span class="hero-text"><span class="grow"><small>${uiText("继续练习")}</small><b>${plain(last.song.title)}</b><small>${barText(last)}${voiceText(last)}</small></span><span class="go">${folderIcon("play", 20)}</span></span></button>` : ""}
 <section class="library-group"><div class="row"><h2>${say("我管理的谱夹", "My binders")}</h2></div>${kept}<div class="shelf">${binders.map((b) => binderTile({ ...b, scores: b.scores.filter((id) => everything.some((e) => e.id === id)) })).join("")}</div></section>`;
   part$(".content").innerHTML = `${top}

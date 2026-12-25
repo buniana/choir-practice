@@ -72,7 +72,8 @@ body{margin:0;background:var(--rm-bg)}
 #songfoliopreview .shelf small{display:flex;gap:4px;align-items:center;flex-wrap:wrap;padding-inline:8px}
 /* A score on the shelf: its own first lines as the cover, then name and menu. */
 #songfoliopreview .library-group>.row:has(+small){min-height:44px;margin-block:-9px -7px;padding-inline:6px}
-#songfoliopreview .library-group>:is(small,h2){padding-inline:6px}
+#songfoliopreview .library-group>small{padding-inline:6px}
+#songfoliopreview .library-group>.row:not(:has(+small)){min-height:44px;margin-block:-9px 0;padding-inline:6px}
 #songfoliopreview .library-group>small+.shelf{margin-top:12px}
 #songfoliopreview .tile{position:relative;min-width:0;container-type:inline-size}
 #songfoliopreview .tile>[data-score]{width:100%}

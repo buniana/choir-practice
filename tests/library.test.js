@@ -115,7 +115,7 @@ test("无痕浏览时说明乐谱不会保留，平时不提示，检查后不�
   }
   IDBObjectStore.prototype.put = put;
 });
-test("默认列表，可切换成书架并记住", async () => {
+test("六首以内默认书架，更多时默认列表，切换后记住", async () => {
   const put = IDBObjectStore.prototype.put;
   IDBObjectStore.prototype.put = function (value) {
     return put.call(this, { ...JSON.parse(JSON.stringify(value)), file: null });
@@ -124,10 +124,14 @@ test("默认列表，可切换成书架并记住", async () => {
   const file = (i) => [`${i}.musicxml`, score("CDEFGAB"[i]).replace("<octave>4", `<octave>${i % 2 ? 4 : 5}`)];
   choose("#ch-phone .file", [0, 1, 2, 3, 4, 5].map(file));
   await wait(() => titles(w).length === 6);
+  assert.equal(w.document.querySelectorAll(".shelf .tile .sheetcover svg").length, 6);
+  q("#songfoliopreview .confirm").click();
+  choose("#songfoliopreview .folder-file", [file(6)]);
+  await wait(() => titles(w).length === 7);
   assert.equal(q("#songfoliopreview .library-group .shelf"), null);
+  assert.equal(w.localStorage.getItem("choir:view"), null);
   q("#songfoliopreview .mode").click();
   await wait(() => q("#songfoliopreview .shelf"));
-  assert.equal(w.document.querySelectorAll(".shelf .tile .sheetcover svg").length, 6);
   assert.equal(w.localStorage.getItem("choir:view"), "shelf");
   w.close();
   IDBObjectStore.prototype.put = put;
