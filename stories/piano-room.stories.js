@@ -114,7 +114,7 @@ export const 可以点的谱夹 = () => {
   const box = node(`<div class="rm-phone"><div class="page"></div><div class="foot"></div><div class="over"></div></div>`);
   const page = box.querySelector(".page"), foot = box.querySelector(".foot"), over = box.querySelector(".over");
   const safe = (text) => Object.assign(document.createElement("i"), { textContent: text }).innerHTML;
-  const head = (text) => `<header><h1>${text}</h1></header>`;
+  const head = (text) => `<header><h1>${text}</h1>${text === "谱夹" ? p.round("share", "分享") : ""}${p.round("language", "Switch to English")}</header>`;
   const show = (html) => {
     page.innerHTML = html;
     page.scrollTop = 0;
@@ -135,7 +135,7 @@ export const 可以点的谱夹 = () => {
       show(`${head("最近练习")}<h2>今天</h2>${p.pageRow("晚风里的歌", "冬季音乐会 · 第 5 小节")}${p.pageRow("归途", "春季专场 · 第 12 小节")}<h2>昨天</h2>${p.pageRow("清晨练声", "日常练声 · 第 1 小节")}`);
   };
   const open = (b) => {
-    const tools = b.from ? "" : `${b.songs.length ? p.round("add", "添加乐谱") + p.round("share", "分享") : ""}${p.round("more", "更多操作")}`;
+    const tools = b.from ? "" : `${b.songs.length ? p.round("share", "分享") : ""}${p.round("more", "更多操作")}`;
     show(`<div class="bar"><button class="rm-round" data-go="home" aria-label="返回">${icon("back")}</button><span></span>${tools}</div>
 <div class="inside">${p.cover(b.cover, names[b.cover])}<div><h1>${safe(b.title)}</h1><small>${b.songs.length} 首</small><small>${b.from ? `来自 ${b.from} · 仅供查看和练习` : b.note}</small></div></div>
 ${b.songs.length ? b.songs.map((t) => p.pageRow(t, "16 小节 · 4 个声部")).join("") : `<p class="none">谱夹里还没有乐谱</p>${p.button("添加乐谱")}`}`);

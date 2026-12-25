@@ -227,7 +227,8 @@ test("可以新建谱夹、放入乐谱、换封面和删除，乐谱始终保�
   // Files chosen here go here.
   choose(p + ".folder-file", []);
   assert.equal(kept()[1].cover, "33");
-  q(p + ".add-scores").click();
+  assert.equal(q(p + ".nav .add").getAttribute("aria-label"), "添加乐谱");
+  q(p + ".nav .add").click();
   act("file");
   choose(p + ".folder-file", [["丙.musicxml", score("E")]]);
   await wait(() => titles(w).length === 2);

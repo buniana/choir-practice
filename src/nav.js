@@ -29,6 +29,7 @@ function floatingNav(nav, { label, items, at, pick, add }) {
     b.onclick = () => pick(i);
   });
   plus.hidden = !add;
+  plus.disabled = false;
   if (add) plus.setAttribute("aria-label", add);
   const edge = 5,
     // Where every tab starts and how wide it is with this one open.
