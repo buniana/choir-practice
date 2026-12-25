@@ -177,6 +177,13 @@ const shelfTile = (entry, i, note = factsNote) =>
 async function showFolder({ added = [], failed = [], clashes = [], updated = [], decided = false } = {}) {
   watchAddress();
   if (db && !account) await findAccount();
+  if (db && location.hash === "#me") {
+    desk.hidden = true;
+    folder.hidden = false;
+    closeFolderSheet();
+    part$(".device").lang = document.documentElement.lang;
+    return showMe();
+  }
   const everything = await shelfList(),
     binders = bindersFor(everything);
   if (!everything.length && binders.length < 2) {
@@ -195,7 +202,6 @@ async function showFolder({ added = [], failed = [], clashes = [], updated = [],
   folder.hidden = false;
   closeFolderSheet();
   part$(".device").lang = document.documentElement.lang;
-  if (db && !binder && location.hash === "#me") return showMe();
   drawNav(tab, binder ? say("添加乐谱", "Add scores") : tab ? uiText("导入乐谱") : say("添加", "Add"));
   const last = !listing && !tab && local && list.find(({ id }) => id === songId(local));
   const top = binder
@@ -228,7 +234,7 @@ ${body}
     for (const b of folder.querySelectorAll(".nav .add, .add-scores")) b.onclick = () => addScores(binder, everything);
   } else {
     // Without sharing there is no account, so only the language is left.
-    if (db) part$(".account").onclick = () => (location.hash = "me");
+    if (db) part$(".account").onclick = openMe;
     else part$(".lang").onclick = switchLanguage;
   }
   for (const button of part$(".content").querySelectorAll("[data-binder]"))

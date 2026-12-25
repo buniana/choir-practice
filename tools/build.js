@@ -102,4 +102,8 @@ rmSync("dist/covers", { recursive: true, force: true });
 cpSync("src/covers", "dist/covers", { recursive: true });
 for (const file of ["app.webmanifest", "choir.png"])
   copyFileSync("src/" + file, "dist/" + file);
-writeFileSync("dist/binders.html", read("binders.html").replace("// INSERT_NAV", () => read("nav.js")));
+// The sample binders are only in Storybook now. Old addresses lead home.
+writeFileSync(
+  "dist/binders.html",
+  '<!doctype html><meta charset="utf-8"><meta http-equiv="refresh" content="0;url=./"><title>合唱练习</title><a href="./">合唱练习</a>\n',
+);

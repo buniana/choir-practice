@@ -37,18 +37,51 @@ async function refreshMine() {
   if (error?.code === "PGRST202") return keepMine(await rpc("my_choir_binder"));
   if (error) throw error;
   keepMine(data);
+  return adoptLooks();
+}
+// A name or cover changed on another device comes here too. What the server said
+// last time is kept, so a change made here that has not reached it yet stays.
+const looksKey = "choir:binder-looks";
+function adoptLooks() {
+  if (!mine || !account || !allBinders()) return false;
+  const usual = { title: ["我的乐谱", "My scores"], cover: ["07"] },
+    looks = {};
+  let kept, changed = false;
+  try {
+    kept = JSON.parse(localStorage.getItem(looksKey));
+  } catch {}
+  const seen = (kept?.user === account.id && kept.looks) || {};
+  changeBinders((list) => {
+    for (const cloud of [{ local_id: mainBinder, title: mine.title, cover: mine.cover }, ...(mine.binders || [])]) {
+      looks[cloud.local_id] = { title: cloud.title, cover: cloud.cover };
+      const here = list.find((b) => b.id === cloud.local_id),
+        before = seen[cloud.local_id];
+      if (!here) continue;
+      for (const part of ["title", "cover"]) {
+        const isNews = before ? cloud[part] !== before[part] : !usual[part].includes(cloud[part]);
+        if (!cloud[part] || !isNews || here[part] === cloud[part]) continue;
+        here[part] = cloud[part];
+        changed = true;
+      }
+    }
+  }, true);
+  try {
+    localStorage.setItem(looksKey, JSON.stringify({ user: account.id, looks }));
+  } catch {}
+  return changed;
 }
 // Once per visit, after the page is already there.
 async function refreshOnce() {
   if (asked || !account) return;
   asked = true;
   const before = JSON.stringify(mine);
+  let changed;
   try {
-    await refreshMine();
+    changed = await refreshMine();
   } catch {
     return;
   }
-  if (before !== JSON.stringify(mine) && part$(".veil").hidden && !folder.hidden && !part$(".pickhead")) showFolder();
+  if ((changed || before !== JSON.stringify(mine)) && part$(".veil").hidden && !folder.hidden && !part$(".pickhead")) showFolder();
 }
 const wholeShare = (binder = mainBinder) => mine?.shares.find((s) => s.whole && (s.binder || mainBinder) === binder);
 const cloudGroup = (binder) => mine?.binders?.find((b) => b.local_id === binder);
@@ -350,8 +383,7 @@ async function signedIn(what) {
   asked = true;
   if (!what.me) return create(what);
   closeFolderSheet();
-  if (location.hash === "#me") await showFolder();
-  else location.hash = "me";
+  await openMe();
 }
 let draftName = "";
 const sharedTitle = (what) =>
@@ -628,6 +660,10 @@ function showLinks(shares = mine.shares) {
 // The account ------------------------------------------------------------------
 // What belongs to the account and not to one link: who is signed in, everything
 // that is shared, the language and signing out.
+async function openMe() {
+  if (location.hash !== "#me") history.pushState(null, "", "#me");
+  await showFolder();
+}
 function showMe() {
   part$(".nav").hidden = true;
   const row = (name, icon, title, note, look = "") =>
@@ -753,10 +789,12 @@ async function finishLogin(code) {
     failed = !!error;
   }
   await findAccount();
-  await showFolder();
+  // Without scores here there is no binder page to show the outcome on.
+  if (failed && !account && what?.me) await openMe();
+  else await showFolder();
   if (failed && !account)
     return folderSheet(say("未能登录", "Not signed in"), `<p>${say("登录链接已失效，或打开的浏览器不同。请重新登录。", "The link has expired or opened in another browser. Please sign in again.")}</p>`);
-  if ((what?.ids || what?.me) && !folder.hidden)
+  if (account && (what?.me || (what?.ids && !folder.hidden)))
     try {
       await signedIn(what);
     } catch (error) {

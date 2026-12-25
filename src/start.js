@@ -17,20 +17,6 @@ function leavePreview() {
   location.assign(previewing.from);
 }
 const trialId = params.get("id");
-const binderTrial =
-  !standalone &&
-  pageParams.has("fromBinder") &&
-  (trialId === "demo" || trialId === "warmup-demo");
-function returnToBinder() {
-  const url = new URL("./binders.html", location.href);
-  url.searchParams.set("binder", pageParams.get("fromBinder"));
-  url.searchParams.set("lang", isEnglish ? "en" : "zh");
-  for (const name of ["binderView", "paperPage"]) {
-    if (pageParams.has(name))
-      url.searchParams.set(name === "binderView" ? "view" : name, pageParams.get(name));
-  }
-  location.assign(url);
-}
 const localKey = "choir:score";
 let local;
 try {
@@ -147,11 +133,6 @@ function openPlayer(song, shared = null) {
     q(".library").onclick = () => {
       location.hash = shared ? "" : wayBack();
     };
-  }
-  if (binderTrial) {
-    q(".sub").textContent = "";
-    leadsBack();
-    q(".library").onclick = returnToBinder;
   }
 }
 async function start() {

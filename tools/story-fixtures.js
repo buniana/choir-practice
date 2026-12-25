@@ -3,6 +3,11 @@
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { JSDOM } from "jsdom";
 import { IDBFactory } from "fake-indexeddb";
+// The first design of the binders, kept in the archive. The app does not ship it.
+writeFileSync(
+  "dist/sample-binders.html",
+  readFileSync("src/binders.html", "utf8").replace("// INSERT_NAV", () => readFileSync("src/nav.js", "utf8")),
+);
 function open(file, tail = "") {
   const { window } = new JSDOM(readFileSync("dist/" + file, "utf8"), {
     url: "https://example.org/" + tail,
@@ -73,45 +78,81 @@ for (const [name, button] of [
   window.close();
 }
 {
-  const { q, html, window } = open("binders.html");
+  const { q, html, window } = open("sample-binders.html");
   const p = "#songfoliopreview ";
-  for (const [name, s] of Object.entries({
-    resume: ".resume",
-    shelf: ".shelf",
-  }))
-    out[name] = html(p + s);
   q("[data-go=tab1]").click();
   out.sourceTabs = html(p + ".source-row");
-  out.listItem = html(p + ".listitem");
-  q("[data-go=tab0]").click();
-  q("[data-go=add]").click();
-  out.addSheet = html(p + ".sheet");
   window.close();
 }
 {
-  const { q, html, window } = open("binders.html", "binders.html?binder=0");
+  const { q, html, window } = open("sample-binders.html", "sample-binders.html?binder=0");
   const p = "#songfoliopreview ";
-  out.binderHead = html(p + ".foliohead");
   out.binderActions = html(p + ".binder-actions");
   q("[data-go=paperOpen]").click();
   out.paper = html(p + ".reading-binder");
   window.close();
 }
 {
-  // Two binders of someone's own, without scores: enough for their sheets.
-  const { window } = new JSDOM(readFileSync("dist/index.html", "utf8"), {
-    url: "https://example.org/#binder=b",
-    runScripts: "dangerously",
-    beforeParse(w) {
-      w.TextDecoder = TextDecoder;
-      w.indexedDB = new IDBFactory();
-      const binder = (id, title, cover) => ({ id, title, cover, scores: [] });
-      w.localStorage.setItem("choir:binders", JSON.stringify([binder("main", "", "07"), binder("b", "冬季音乐会", "23")]));
-    },
-  });
+  // Two binders of someone's own, with two scores in the first.
+  const device = new IDBFactory(),
+    binder = (id, title, cover) => ({ id, title, cover, scores: [] }),
+    visit = (kept) =>
+      new JSDOM(readFileSync("dist/index.html", "utf8"), {
+        url: "https://example.org/#binder=b",
+        runScripts: "dangerously",
+        beforeParse(w) {
+          w.TextDecoder = TextDecoder;
+          w.indexedDB = device;
+          for (const [key, value] of Object.entries(kept)) w.localStorage.setItem(key, value);
+        },
+      }).window;
+  let window = visit({ "choir:binders": JSON.stringify([binder("main", "我的乐谱", "07"), binder("b", "冬季音乐会", "23")]) });
   const p = "#songfoliopreview ",
-    find = (s) => window.document.querySelector(p + s);
-  for (let i = 0; i < 200 && !find(".binder-more"); i++) await new Promise((r) => setTimeout(r, 10));
+    find = (s) => window.document.querySelector(p + s),
+    until = async (check) => {
+      for (let i = 0; i < 300 && !check(); i++) await new Promise((r) => setTimeout(r, 10));
+      if (!check()) throw Error("谱夹页没有画出来：" + check);
+    },
+    go = async (hash, check) => {
+      window.location.hash = hash;
+      await until(check);
+    };
+  const bar = (n) =>
+    `<measure number="${n}">${n === 1 ? "<attributes><divisions>1</divisions><time><beats>4</beats><beat-type>4</beat-type></time></attributes>" : ""}${["C", "E", "G", "E"].map((step) => `<note><pitch><step>${step}</step><octave>4</octave></pitch><duration>1</duration><type>quarter</type><lyric number="1"><text>啦</text></lyric></note>`).join("")}</measure>`;
+  const score = (n) =>
+    `<score-partwise><part-list><score-part id="P1"><part-name>Soprano</part-name></score-part></part-list><part id="P1">${Array.from({ length: n }, (_, i) => bar(i + 1)).join("")}</part></score-partwise>`;
+  await until(() => find(".binder-more"));
+  await go("binder=main", () => find("h1")?.textContent === "我的乐谱");
+  find(".nav .add").click();
+  const picker = find(".folder-file");
+  Object.defineProperty(picker, "files", {
+    value: [["晚风里的歌", 16], ["清晨练声", 8]].map(([name, n]) => ({
+      name: name + ".musicxml",
+      size: score(n).length,
+      text: async () => score(n),
+      arrayBuffer: async () => new TextEncoder().encode(score(n)).buffer,
+    })),
+  });
+  await picker.onchange();
+  await until(() => window.document.querySelectorAll(p + "[data-score]").length > 1);
+  find(".close")?.click();
+  out.binderHead = find(".foliohead").outerHTML;
+  // The last score is offered from the next visit on.
+  const kept = { ...window.localStorage };
+  window.close();
+  window = visit(kept);
+  await until(() => find(".binder-more"));
+  await go("tab=scores", () => find(".mode"));
+  find(".mode").click();
+  await until(() => find(".listrow"));
+  out.listItem = find(".listrow").outerHTML;
+  await go("", () => find("[data-binder]"));
+  out.shelf = find(".shelf").outerHTML;
+  out.resume = find(".resume").outerHTML;
+  find(".nav .add").click();
+  out.addSheet = find(".sheet").outerHTML;
+  find(".close").click();
+  await go("binder=b", () => find(".binder-more"));
   find(".binder-more").click();
   out.binderMenu = find(".sheet").outerHTML;
   find("[data-do=cover]").click();
