@@ -7,6 +7,7 @@ function showDesk() {
   if (db) {
     find(".account").hidden = false;
     find(".account").onclick = openMe;
+    fillEmptyShelf();
   }
   if (privateBrowsing) find(".private").lastChild.textContent = uiText(privateNote);
   for (const question of desk.querySelectorAll(".faq button")) {

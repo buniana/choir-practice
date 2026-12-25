@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { PGlite } from "@electric-sql/pglite";
 // The real migrations on a real Postgres, with only Supabase's own schemas faked.
-async function database(last = "006") {
+async function database(last = "007") {
   const pg = new PGlite();
   await pg.exec(`
  create role anon; create role authenticated;
@@ -16,7 +16,7 @@ async function database(last = "006") {
  -- Supabase opens whatever is created later to both roles.
  alter default privileges in schema public grant all on tables to anon,authenticated;
  alter default privileges in schema public grant execute on functions to anon,authenticated;`);
-  for (const name of ["001_choir", "002_sharing", "003_versions", "004_link_passcodes", "005_binders", "006_delete_account"].filter((n) => n.slice(0, 3) <= last))
+  for (const name of ["001_choir", "002_sharing", "003_versions", "004_link_passcodes", "005_binders", "006_delete_account", "007_own_scores"].filter((n) => n.slice(0, 3) <= last))
     await pg.exec(readFileSync(`supabase/migrations/${name}.sql`, "utf8"));
   const users = [crypto.randomUUID(), crypto.randomUUID()];
   for (const id of users) await pg.query("insert into auth.users values($1,$2,now())", [id, id + "@example.org"]);
@@ -393,5 +393,28 @@ test("删除账号会清掉服务器上的全部内容，链接失效，别人�
   assert.equal(await count("public.choir_binder_scores"), 2);
   assert.equal(await count("public.choir_groups"), 1);
   assert.equal(await count("public.choir_shares"), 3);
+  await pg.close();
+});
+test("自己的乐谱可以在另一台设备上取回，别人取不到", async () => {
+  const { pg, as, call, add } = await database();
+  await as(0);
+  assert.deepEqual(await call("my_choir_scores"), []);
+  await call("save_choir_binder", "谱夹", "2468");
+  await add("a");
+  // Hidden from singers, but still the owner's.
+  await add("b", false);
+  const list = await call("my_choir_scores"),
+    [{ key }] = list;
+  assert.deepEqual(list.map((s) => s.local_id), ["a", "b"]);
+  assert.deepEqual(await call("my_choir_score", key), { local_id: "a", title: "a", filename: "a.mscz", content: btoa("a") });
+  // A new version keeps its key.
+  await call("replace_choir_score", "a", "a2", "a2.mscz", 8, 4, btoa("a2"));
+  assert.equal((await call("my_choir_scores")).find((s) => s.key === key).local_id, "a2");
+  await as(1);
+  assert.deepEqual(await call("my_choir_scores"), []);
+  assert.equal(await call("my_choir_score", key), null);
+  await as("singer");
+  await assert.rejects(call("my_choir_scores"), /permission denied/);
+  await assert.rejects(call("my_choir_score", key), /permission denied/);
   await pg.close();
 });

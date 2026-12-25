@@ -28,6 +28,7 @@ export const icons = {
   bass: ["低音谱号", '<path d="M7.3 10.3C5.6 9.7 5 8.3 5.5 7c.7-2 2.8-3.2 5-3.2 3.5 0 5.5 2.3 5.5 5.4 0 5-4.6 8.8-11 11"/><circle cx="7.6" cy="9" r="1.7" fill="currentColor" stroke="none"/><circle cx="20" cy="7" r="1.2" fill="currentColor" stroke="none"/><circle cx="20" cy="11.6" r="1.2" fill="currentColor" stroke="none"/>'],
   close: ["关闭", '<path d="M6 6l12 12M18 6L6 18"/>'],
   check: ["勾选", '<path d="M5.3 12.1l2.9 2.9q1.5 1.5 3 0L18.7 7.5"/>'],
+  download: ["下载", '<path d="M12 4v11M8 11.5l3.300 3.200q.7.65 1.400 0L16 11.500M5 16v1.500q0 3 3 3h8q3 0 3-3V16"/>'],
   account: ["我的", '<circle cx="12" cy="8" r="3.7"/><path d="M5 19.5q0-5.6 7-5.6t7 5.6z"/>'],
   language: ["切换语言", '<path d="M2.8 6.3h9.4M7.5 3.9v2.4M10.3 6.3q-1.3 4.9-6.9 7.5M4.9 6.3q1.3 4.3 5.2 6.3M11.9 20.3l4.5-10 4.5 10M13.4 17h6"/>'],
   shelf: ["书架", '<rect x="4" y="4" width="6.5" height="6.5" rx="2"/><rect x="13.5" y="4" width="6.5" height="6.5" rx="2"/><rect x="4" y="13.5" width="6.5" height="6.5" rx="2"/><rect x="13.5" y="13.5" width="6.5" height="6.5" rx="2"/>'],

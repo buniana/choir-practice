@@ -1,0 +1,196 @@
+/* One unit is 1/512 of the staff on a phone, as in the drawings. */
+.loading {
+  --u: calc(280px / 512);
+  --logo-size: 160px;
+  position: fixed;
+  inset: 0;
+  z-index: 90;
+  overflow: hidden auto;
+  display: grid;
+  place-items: center;
+  padding: max(24px, env(safe-area-inset-top)) 20px max(24px, env(safe-area-inset-bottom));
+  background: var(--rm-bg);
+  color: var(--rm-ink);
+  font: 400 15px/23px var(--rm-font);
+  -webkit-font-smoothing: antialiased;
+  transition: opacity 0.28s;
+}
+.loading.gone {
+  opacity: 0;
+}
+.loading-box {
+  width: calc(512 * var(--u));
+  display: grid;
+  justify-items: center;
+}
+.loading img {
+  position: absolute;
+  display: block;
+  user-select: none;
+  -webkit-user-drag: none;
+}
+.loading-logo {
+  position: relative;
+  width: var(--logo-size);
+  height: var(--logo-size);
+  margin-bottom: 24px;
+  border-radius: var(--rm-r-card);
+  overflow: hidden;
+}
+.loading-logo img {
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+/* The record's own square, so that it turns around its middle. */
+.loading-logo .disc {
+  inset: 8.984% auto auto 3.516%;
+  width: 85.938%;
+  height: 85.938%;
+}
+.loading-logo .arm {
+  transform-origin: 87.5% 15.234%;
+  transform: rotate(-13deg);
+  transition: transform 0.7s cubic-bezier(0.4, 0, 0.2, 1);
+}
+.loading-logo.playing .arm {
+  transform: none;
+}
+.loading-bar {
+  position: relative;
+  width: 100%;
+  height: calc(205 * var(--u));
+  margin-top: 32px;
+}
+.loading-bar .staff {
+  left: 0;
+  top: calc(14 * var(--u));
+  width: 100%;
+}
+.loading-bar .note {
+  opacity: 0;
+  transform-origin: 35% 78%;
+}
+.loading-bar .note.on {
+  opacity: 1;
+  animation: noted 0.3s cubic-bezier(0.3, 1.6, 0.5, 1);
+}
+.loading-bar .line {
+  position: absolute;
+  left: 0;
+  top: calc(132 * var(--u));
+  width: 100%;
+  height: 8px;
+  border-radius: 99px;
+  background: var(--rm-card);
+  overflow: hidden;
+}
+.loading-bar .line i {
+  display: block;
+  height: 100%;
+  border-radius: 99px;
+  background: var(--rm-ink);
+  transform: translateX(-100%);
+}
+/* Out of the bar, a little too high, and down onto its place. */
+.plain .loading-bar .note.on {
+  animation: hopped 0.5s cubic-bezier(0.3, 0.7, 0.4, 1);
+}
+@keyframes hopped {
+  0% {
+    opacity: 0;
+    transform: translateY(calc(34 * var(--u))) scale(0.4);
+  }
+  45% {
+    opacity: 1;
+    transform: translateY(calc(-26 * var(--u))) rotate(-10deg) scale(1.08);
+  }
+  75% {
+    transform: translateY(calc(4 * var(--u))) rotate(3deg) scale(1.06, 0.9);
+  }
+}
+.plain .loading-bar {
+  height: calc(235 * var(--u));
+}
+@keyframes noted {
+  from {
+    transform: scale(1.2, 0.75);
+  }
+}
+.loading-bar .baton {
+  left: 0;
+  top: 0;
+  width: calc(38 * var(--u));
+  transform-origin: 42.1% 5.77%;
+  will-change: transform;
+}
+.loading p {
+  display: flex;
+  justify-content: center;
+  gap: 12px;
+  max-width: 100%;
+  margin: 0;
+}
+.loading p span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.loading p b {
+  color: var(--rm-muted);
+  font-weight: 400;
+  font-variant-numeric: tabular-nums;
+}
+.loading-act {
+  display: grid;
+  gap: 12px;
+  width: min(100%, 360px);
+  margin-top: 24px;
+}
+.loading [hidden] {
+  display: none;
+}
+.loading-act button {
+  min-height: 54px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--rm-card);
+  color: var(--rm-ink);
+  font: 500 17px/24px var(--rm-font);
+  cursor: pointer;
+}
+.loading-act .solid {
+  background: var(--rm-ink);
+  color: var(--rm-bg);
+}
+/* Tablets and computers get a longer staff with more notes. */
+@media (min-width: 700px) {
+  .loading {
+    --u: 0.62px;
+    --logo-size: 200px;
+  }
+  .loading-box {
+    width: calc(880 * var(--u));
+  }
+}
+@media (max-height: 560px) {
+  .loading {
+    --logo-size: 112px;
+  }
+  .loading-logo {
+    margin-bottom: 0;
+  }
+  .loading-bar {
+    margin-top: 12px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .loading,
+  .loading-logo .arm {
+    transition: none;
+  }
+  .loading-bar .note.on,
+  .plain .loading-bar .note.on {
+    animation: none;
+  }
+}

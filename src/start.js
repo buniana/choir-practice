@@ -24,6 +24,7 @@ try {
 } catch {}
 const fallback = local?.parts?.length ? local : demo();
 function songId(song) {
+  if (song.savedAs) return song.savedAs;
   if (song.demo) return "demo";
   if (song.demoId === "warmup-demo") return song.demoId;
   // Only a version label for matching local files, never an access credential.
