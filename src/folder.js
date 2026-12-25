@@ -85,7 +85,8 @@ function practise({ id, song }) {
 const importedCard = (entry) =>
   `<div class="imported"><span class="sheetcover" aria-hidden="true">${coverLines(entry.song)}</span><div class="grow"><b>${plain(entry.song.title)}</b><small>${scoreFacts(entry)}${accessNote(entry)}</small></div></div>`;
 // While the binder is shared: whether singers see this one.
-const accessNote = ({ id }) => (db ? accessText(id) : "");
+const pageBinder = () => new URLSearchParams(location.hash.slice(1)).get("binder") || undefined;
+const accessNote = ({ id }) => (db ? accessText(id, pageBinder()) : "");
 // Straight after an import the new scores can be opened, without looking for them.
 function showImported(entries, failed, updated) {
   const [entry] = entries,
@@ -189,7 +190,7 @@ async function showFolder({ added = [], failed = [], clashes = [], updated = [],
   const add = `<button type="button" class="round" aria-label="${tab ? uiText("导入乐谱") : say("添加", "Add")}">${folderIcon("plus", 24)}</button>`;
   const top = binder
     ? `<div class="row"><button type="button" class="page-tool back" aria-label="${say("返回", "Back")}">${folderIcon("back", 24)}</button><span class="grow"></span>${list.length ? `<button type="button" class="page-tool add-scores" aria-label="${say("添加乐谱", "Add scores")}">${folderIcon("plus", 24)}</button>${db ? `<button type="button" class="page-tool share-all" aria-label="${uiText("分享")}">${folderIcon("share", 24)}</button>` : ""}` : ""}<button type="button" class="page-tool binder-more" aria-haspopup="dialog" aria-label="${uiText("更多操作：")}${plain(binderTitle(binder))}">${folderIcon("more", 24)}</button></div>
-<div class="foliohead">${coverOf(binder)}<div class="grow"><h1>${plain(binderTitle(binder))}</h1><small>${countText(list.length)}</small>${db ? `<small>${binder.id === mainBinder && wholeShare() ? say("分享中 · 需要密码", "Shared · Passcode on") : list.some(({ id }) => isShared(id)) ? say("部分乐谱已分享", "Some scores are shared") : say("仅自己可见", "Only you")}</small>` : ""}</div></div>`
+<div class="foliohead">${coverOf(binder)}<div class="grow"><h1>${plain(binderTitle(binder))}</h1><small>${countText(list.length)}</small>${db ? `<small>${wholeShare(binder.id) ? say("分享中 · 需要密码", "Shared · Passcode on") : list.some(({ id }) => isShared(id)) ? say("部分乐谱已分享", "Some scores are shared") : say("仅自己可见", "Only you")}</small>` : ""}</div></div>`
     : `<div class="row"><h1>${say(tabs[tab][2], tabs[tab][3])}</h1><button type="button" class="lang">${isEnglish ? "中文" : "EN"}</button>${add}</div>`;
   const kept = `<small>${uiText(privateBrowsing ? privateNote : "仅保存在此设备，清除浏览器数据后将丢失")}</small>`;
   const names = (entry) => placeText(entry.id) || say("未放入谱夹", "Not in a binder");
@@ -210,7 +211,7 @@ ${body}
   if (binder) {
     part$(".back").onclick = () => (location.hash = "");
     part$(".binder-more").onclick = () => binderMenu(binder);
-    if (part$(".share-all")) part$(".share-all").onclick = () => startSharing(list, binder.id === mainBinder);
+    if (part$(".share-all")) part$(".share-all").onclick = () => startSharing(list, binder.id);
     part$(".add-scores").onclick = () => addScores(binder, everything);
   } else part$(".lang").onclick = switchLanguage;
   for (const button of part$(".content").querySelectorAll("[data-binder]"))
@@ -275,9 +276,11 @@ ${body}
   const entries = added.map((id) => everything.find((e) => e.id === id)).filter(Boolean);
   // In a shared binder the owner decides first whether singers see the new ones.
   const undecided =
-    db && !decided && wholeShare() ? entries.filter((e) => inMain(e.id) && !isListed(e.id) && !updated.includes(e.id)) : [];
+    db && !decided && binder && wholeShare(binder.id)
+      ? entries.filter((e) => !isListed(e.id, binder.id) && !updated.includes(e.id))
+      : [];
   if (undecided.length)
-    askAccess(undecided, () => showFolder({ added, failed, updated, decided: true }));
+    askAccess(undecided, () => showFolder({ added, failed, updated, decided: true }), binder.id);
   else if (entries.length) showImported(entries, failed, updated);
   else showFailed(failed);
   if (db) refreshOnce();
@@ -324,7 +327,10 @@ function watchSwipes() {
 // Each choice replaces the sheet's content, so the sheet stays where it is.
 function scoreMenu(entry) {
   const shared = db && isShared(entry.id),
-    listed = db && isListed(entry.id);
+    // The binder on the page, or the only one with a link that has this score.
+    linked = db ? openHolders(entry.id) : [],
+    place = pageBinder() ? linked.find((b) => b.id === pageBinder()) : linked.length === 1 && linked[0],
+    listed = place && isListed(entry.id, place.id);
   const items = [
     ...(db
       ? [["share", uiText("分享"), () => shareScore(entry.id, entry.song.title), uiText("仅分享这首乐谱")]]
@@ -334,12 +340,12 @@ function scoreMenu(entry) {
     ...(allBinders()?.length > 1
       ? [["binder", say("放入谱夹", "Put in binders"), () => placeScore(entry), placeText(entry.id) || say("未放入谱夹", "Not in a binder")]]
       : []),
-    ...(db && wholeShare() && inMain(entry.id)
+    ...(place
       ? [
           [
             "eye",
             listed ? uiText("设为仅自己可见") : uiText("允许团员查看"),
-            () => changeAccess(entry, !listed),
+            () => changeAccess(entry, !listed, place.id),
             listed ? uiText("团员将无法在谱夹中看到") : uiText("有链接和密码的团员都能看到"),
           ],
         ]
@@ -355,11 +361,11 @@ function scoreMenu(entry) {
   });
 }
 // Said once more before it happens, since it changes what others see.
-function changeAccess(entry, visible) {
+function changeAccess(entry, visible, binder) {
   shareSheet(
     visible ? uiText("允许团员查看？") : uiText("设为仅自己可见？"),
     `${importedCard(entry)}${button("yes", visible ? uiText("允许团员查看") : uiText("设为仅自己可见"), "solid")}${button("no", uiText("取消"))}${problem}`,
-    { yes: () => setListed(entry, visible), no: closeFolderSheet },
+    { yes: () => setListed(entry, visible, binder), no: closeFolderSheet },
   );
 }
 // Online first: if that fails, both copies stay and nothing is half removed.
