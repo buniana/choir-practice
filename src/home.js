@@ -3,6 +3,11 @@ const desk = document.querySelector("#desk"),
 function showDesk() {
   watchAddress();
   desk.hidden = false;
+  // The way in for someone who has shared before and has no scores here yet.
+  if (db) {
+    find(".account").hidden = false;
+    find(".account").onclick = openMe;
+  }
   if (privateBrowsing) find(".private").lastChild.textContent = uiText(privateNote);
   for (const question of desk.querySelectorAll(".faq button")) {
     const answer = document.getElementById(

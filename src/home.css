@@ -386,13 +386,18 @@
 }
 #desk .language {
   margin-left: auto;
+}
+#desk .account[hidden] {
+  display: none;
+}
+#desk :is(.language, .account:not([hidden])) {
   display: grid;
   place-items: center;
   min-height: 44px;
   min-width: 44px;
   border-radius: 24px;
 }
-#desk .language:hover {
+#desk :is(.language, .account):hover {
   color: var(--green);
   background: var(--pale);
 }
@@ -426,6 +431,16 @@ html:lang(en) #desk section .intro {
 }
 @media (max-width: 350px) {
   html:lang(en) #desk .brand .mark {
+    display: none;
+  }
+  html:lang(en) #desk :is(.brand, .example) {
+    font-size: 14px;
+    white-space: nowrap;
+  }
+  html:lang(en) #desk .example {
+    padding-inline: 10px;
+  }
+  #desk .example span {
     display: none;
   }
 }
