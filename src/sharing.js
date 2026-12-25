@@ -31,7 +31,13 @@ async function findAccount() {
     if (kept.user === account.id) mine = kept.mine;
   } catch {}
 }
-const refreshMine = async () => keepMine(await rpc("my_choir_binder"));
+async function refreshMine() {
+  const { data, error } = await db.rpc("my_choir_binders");
+  // Before 005_binders.sql has run there is only the first binder to know about.
+  if (error?.code === "PGRST202") return keepMine(await rpc("my_choir_binder"));
+  if (error) throw error;
+  keepMine(data);
+}
 // Once per visit, after the page is already there.
 async function refreshOnce() {
   if (asked || !account) return;
@@ -44,23 +50,31 @@ async function refreshOnce() {
   }
   if (before !== JSON.stringify(mine) && part$(".veil").hidden && !folder.hidden && !part$(".pickhead")) showFolder();
 }
-const wholeShare = () => mine?.shares.find((s) => s.whole);
+const wholeShare = (binder = mainBinder) => mine?.shares.find((s) => s.whole && (s.binder || mainBinder) === binder);
+const cloudGroup = (binder) => mine?.binders?.find((b) => b.local_id === binder);
+const localBinder = (id) => allBinders()?.find((b) => b.id === id);
+// The binders of a score that singers have a link to.
+const openHolders = (id) => holders(id).filter((b) => wholeShare(b.id));
 // A binder kept from before links had their own still has the one for all.
 const codeOf = (share) => share.passcode || mine.passcode;
 const cloudScore = (id) => mine?.scores.find((s) => s.local_id === id);
-const isListed = (id) => !!cloudScore(id)?.listed;
+// What the link to a binder shows of it.
+const isListed = (id, binder = mainBinder) =>
+  binder === mainBinder ? !!cloudScore(id)?.listed : !!cloudGroup(binder)?.scores.includes(id);
 const isShared = (id) =>
-  (!!wholeShare() && isListed(id)) || !!mine?.shares.some((s) => s.scores.includes(id));
-const accessText = (id) =>
-  !wholeShare() || !inMain(id)
+  !!mine?.shares.some((s) => (s.whole ? isListed(id, s.binder) : s.scores.includes(id)));
+const accessText = (id, binder = holders(id).length > 1 ? "" : holders(id)[0]?.id || "") =>
+  !binder || !wholeShare(binder)
     ? isShared(id)
       ? ` · <span class="access">${say("已分享", "Shared")}</span>`
       : ""
-    : ` · <span class="access">${isListed(id) ? say("团员可见", "Shared") : say("仅自己可见", "Only you")}</span>`;
+    : ` · <span class="access">${isListed(id, binder) ? say("团员可见", "Shared") : say("仅自己可见", "Only you")}</span>`;
 const titleOf = (id) => cloudScore(id)?.title || "";
-const listedCount = () => mine.scores.filter((s) => s.listed).length;
+const listedCount = (binder = mainBinder) =>
+  binder === mainBinder ? mine.scores.filter((s) => s.listed).length : cloudGroup(binder).scores.length;
+const cloudTitle = (binder = mainBinder) => (binder === mainBinder ? mine.title : cloudGroup(binder).title);
 function shareLabel(share) {
-  if (share.whole) return mine.title;
+  if (share.whole) return cloudTitle(share.binder);
   const [first] = share.scores,
     n = share.scores.length;
   return n === 1 ? titleOf(first) : say(`${titleOf(first)} 等 ${n} 首`, `${titleOf(first)} and ${n - 1} more`);
@@ -114,26 +128,44 @@ async function replaceInCloud(entry, next) {
   });
 }
 
+// What singers see of a binder, from now on: the scores go up first if they have to.
+async function saveGroup(binder, scores, changes = {}) {
+  const { title, cover } = { title: binderTitle(binder), cover: knownCover(binder), ...changes };
+  await rpc("save_choir_group", { group_local_id: binder.id, new_title: title, new_cover: cover, score_local_ids: scores });
+}
+async function setVisible(id, entries, visible) {
+  const ids = entries.map((e) => e.id);
+  if (id === mainBinder) {
+    if (visible) await upload(entries, true);
+    else
+      for (const one of ids)
+        if (isListed(one)) await rpc("list_choir_score", { score_local_id: one, visible: false });
+  } else {
+    if (visible) await upload(entries, false);
+    const others = cloudGroup(id).scores.filter((one) => !ids.includes(one));
+    await saveGroup(localBinder(id), visible ? [...others, ...ids] : others);
+  }
+  await refreshMine();
+}
+
 // Sharing --------------------------------------------------------------------
-// What is being shared: { ids, whole, bar }.
-async function startSharing(list, main) {
-  if (list.length > 1) return pickScores(list, main);
+// What is being shared: { ids, whole, binder, bar }.
+async function startSharing(list, binder) {
+  if (list.length > 1) return pickScores(list, binder);
   // With one score there is nothing to pick.
   const [{ id, song }] = list,
-    shares = mine?.shares || [];
+    shares = (mine?.shares || []).filter((s) => (s.whole ? (s.binder || mainBinder) === binder : s.scores.includes(id)));
   if (!shares.length) return shareScore(id, song.title);
   if (shares.length === 1) return showShare(shares[0]);
-  showLinks();
+  showLinks(shares);
 }
 // Picking happens on the shelf itself, so nobody has to match names to covers.
-// Only the first binder has a link of its own to all of it; from another binder
-// the chosen scores are shared.
-function pickScores(list, main) {
+function pickScores(list, binder) {
   const chosen = new Set(),
     // Scores kept private are only shared when picked one by one.
-    open = list.filter(({ id }) => !main || !wholeShare() || isListed(id)).map(({ id }) => id),
+    open = list.filter(({ id }) => !wholeShare(binder) || isListed(id, binder)).map(({ id }) => id),
     has = (ids) => ids.length > 0 && ids.every((id) => chosen.has(id)),
-    isWhole = () => main && (chosen.size === list.length || (chosen.size === open.length && has(open))),
+    isWhole = () => chosen.size === list.length || (chosen.size === open.length && has(open)),
     links = mine?.shares.length;
   const content = part$(".content"),
     top = content.querySelector(".row");
@@ -192,13 +224,13 @@ function pickScores(list, main) {
     alert.textContent = "";
     go.disabled = true;
     try {
-      await signThen({ ids: [...chosen], whole: isWhole() });
+      await signThen({ ids: [...chosen], whole: isWhole(), binder });
     } catch (error) {
       alert.textContent = friendly(error);
     }
     go.disabled = !chosen.size;
   };
-  if (links) content.querySelector("[data-do=links]").onclick = showLinks;
+  if (links) content.querySelector("[data-do=links]").onclick = () => showLinks();
   draw();
   content.querySelector("h1").focus({ preventScroll: true });
 }
@@ -310,16 +342,18 @@ async function signedIn(what) {
   return create(what);
 }
 let draftName = "";
+const sharedTitle = (what) =>
+  (what.binder || mainBinder) === mainBinder ? draftName.trim() || mine?.title : binderTitle(localBinder(what.binder));
 async function create(what) {
   if (!mine) await refreshMine();
+  // A binder that has a name already is not asked for one. The first may have come
+  // to the server without one, because another was shared before it.
+  const main = localBinder(mainBinder),
+    unnamed = !main?.title && (!mine || ["我的乐谱", "My scores"].includes(mine.title));
+  if (unnamed && (what.binder || mainBinder) === mainBinder && (what.whole || !mine)) return nameBinder(what);
   if (mine) return confirmShare(what);
-  // A binder that has a name already is not asked for one.
-  const [main] = allBinders() || [];
-  if (main?.title) {
-    draftName = main.title;
-    return setCode(what);
-  }
-  nameBinder(what);
+  draftName = main?.title || say("我的乐谱", "My scores");
+  setCode(what);
 }
 function nameBinder(what) {
   const form = shareForm(
@@ -379,7 +413,7 @@ function setCode(what, share) {
     ? say("更改后，这个链接的旧密码将失效，请重新分享。其他链接不受影响。", "The old passcode of this link stops working. Share the new one. Other links stay as they are.")
     : !what.whole
       ? say(`团员输入密码后即可打开这 ${what.ids.length} 首乐谱。`, `Singers enter it to open ${what.ids.length === 1 ? "this score" : `these ${what.ids.length} scores`}.`)
-      : say(`团员输入密码后即可打开「${plain(mine?.title || draftName)}」。`, `Singers enter it to open ${plain(mine?.title || draftName)}.`);
+      : say(`团员输入密码后即可打开「${plain(sharedTitle(what))}」。`, `Singers enter it to open ${plain(sharedTitle(what))}.`);
   const form = shareForm(
     what ? say("设置密码", "Set a passcode") : say("更改密码", "Change passcode"),
     `<p>${text}</p><div class="row coderow"><span>${what ? say("4 位密码", "4 digits") : say("新密码", "New passcode")}</span><button type="button" class="mode again" hidden>${say("重新生成", "Regenerate")}</button></div>${codeCells}<button class="pill solid"></button>`,
@@ -392,9 +426,9 @@ function setCode(what, share) {
         throw shownError(say("请输入 4 位密码。", "Enter 4 digits."));
       }
       const code = input.value;
-      if (what) return publish(what, { title: mine ? "" : draftName.trim(), code }, main);
-      const change = rpc("set_choir_passcode", { share: share.id, new_passcode: code }).then((binder) => {
-        keepMine(binder);
+      if (what) return publish(what, { title: draftName.trim(), code }, main);
+      const change = rpc("set_choir_passcode", { share: share.id, new_passcode: code }).then(async () => {
+        await refreshMine();
         return shareMessage(mine.shares.find((s) => s.id === share.id));
       });
       await finishCopy(change, () => share.id);
@@ -423,7 +457,7 @@ function setCode(what, share) {
 }
 const sameShare = (what) =>
   mine.shares.find((s) =>
-    what.whole ? s.whole : !s.whole && s.scores.length === what.ids.length && s.scores.every((id) => what.ids.includes(id)),
+    what.whole ? s === wholeShare(what.binder) : !s.whole && s.scores.length === what.ids.length && s.scores.every((id) => what.ids.includes(id)),
   );
 // A link to just this is out already: it keeps its passcode, and one tap uploads
 // what is new and copies it.
@@ -432,20 +466,43 @@ function confirmShare(what) {
   if (!share) return setCode(what);
   shareSheet(
     what.whole ? say("分享谱夹", "Share binder") : say("分享乐谱", "Share score"),
-    `<div class="row"><b>${say("密码", "Passcode")}</b><b>${codeOf(share)}</b></div><p>${what.whole ? plain(mine.title) + " · " : ""}${countText(what.ids.length)}${what.bar ? " · " + say(`从第 ${what.bar} 小节开始`, `from bar ${what.bar}`) : ""}</p>${button("go", say("复制链接和密码", "Copy link and passcode"), "solid")}${problem}`,
+    `<div class="row"><b>${say("密码", "Passcode")}</b><b>${codeOf(share)}</b></div><p>${what.whole ? plain(shareLabel(share)) + " · " : ""}${countText(what.ids.length)}${what.bar ? " · " + say(`从第 ${what.bar} 小节开始`, `from bar ${what.bar}`) : ""}</p>${button("go", say("复制链接和密码", "Copy link and passcode"), "solid")}${problem}`,
     { go: () => publish(what, null, part$("[data-do=go]")) },
   );
+}
+async function saveCover(main) {
+  if (main && mine?.cover && mine.cover !== knownCover(main)) await rpc("save_choir_cover", { new_cover: knownCover(main) });
 }
 async function publish(what, setup, main) {
   let made;
   const label = main.textContent;
   const work = (async () => {
-    if (setup?.title) keepMine(await rpc("save_choir_binder", { new_title: setup.title, new_passcode: setup.code }));
+    // An account that is there keeps its passcode: a new one here would change
+    // every link.
+    if (setup?.title && setup.title !== mine?.title)
+      await rpc("save_choir_binder", { new_title: setup.title, new_passcode: mine?.passcode || setup.code });
+    draftName = "";
+    const binder = (what.whole && what.binder) || mainBinder,
+      first = binder === mainBinder,
+      isNew = what.whole && !wholeShare(binder);
     const entries = (await shelfList()).filter((e) => what.ids.includes(e.id));
-    await upload(entries, !!what.whole, (i, n) => {
+    await upload(entries, !!what.whole && first, (i, n) => {
       main.textContent = say(`正在上传 ${i} / ${n}…`, `Uploading ${i} of ${n}…`);
     });
-    made = await rpc("create_choir_share", { score_local_ids: what.whole ? null : what.ids, link_passcode: setup?.code || null });
+    if (what.whole && first) {
+      // Left over from an earlier link: what has gone from the binder stays out.
+      if (isNew && mine)
+        for (const { local_id: id } of mine.scores)
+          if (isListed(id) && !what.ids.includes(id)) await rpc("list_choir_score", { score_local_id: id, visible: false });
+      await saveCover(localBinder(mainBinder));
+    } else if (what.whole) {
+      const shown = isNew ? [] : cloudGroup(binder).scores.filter((id) => !what.ids.includes(id));
+      await saveGroup(localBinder(binder), [...shown, ...what.ids]);
+    }
+    const code = { link_passcode: setup?.code || null };
+    made = await (what.whole && !first
+      ? rpc("share_choir_group", { group_local_id: binder, ...code })
+      : rpc("create_choir_share", { score_local_ids: what.whole ? null : what.ids, ...code }));
     await refreshMine();
     return shareMessage(mine.shares.find((s) => s.id === made), what.bar);
   })();
@@ -502,7 +559,7 @@ async function copyShare(share, bar) {
   throw shownError(say("无法复制，请检查浏览器设置。", "Copying was blocked by the browser."));
 }
 function showShare(share, bar) {
-  const n = share.whole ? listedCount() : share.scores.length,
+  const n = share.whole ? listedCount(share.binder) : share.scores.length,
     scope = share.whole
       ? say(`${n} 首 · 之后添加的可单独设置`, `${countText(n)} · you decide for new ones`)
       : n === 1
@@ -510,7 +567,7 @@ function showShare(share, bar) {
         : say(`仅所选的 ${n} 首`, `Only these ${n}`);
   shareSheet(
     share.whole ? say("分享谱夹", "Share binder") : say("分享乐谱", "Share score"),
-    `<div class="foliohead">${document.querySelector("#folder-cover").innerHTML}<div class="grow"><b>${plain(shareLabel(share))}</b><small>${scope}</small>${bar > 1 ? `<small>${say(`从第 ${bar} 小节开始`, `From bar ${bar}`)}</small>` : ""}</div></div><div class="row"><b>${say("密码", "Passcode")}</b><b>${codeOf(share)}</b></div>${button("copy", say("复制链接和密码", "Copy link and passcode"), "solid")}${button("manage", say("管理分享", "Manage sharing"))}${problem}`,
+    `<div class="foliohead">${share.whole ? coverOf(localBinder(share.binder || mainBinder)) : folderCover()}<div class="grow"><b>${plain(shareLabel(share))}</b><small>${scope}</small>${bar > 1 ? `<small>${say(`从第 ${bar} 小节开始`, `From bar ${bar}`)}</small>` : ""}</div></div><div class="row"><b>${say("密码", "Passcode")}</b><b>${codeOf(share)}</b></div>${button("copy", say("复制链接和密码", "Copy link and passcode"), "solid")}${button("manage", say("管理分享", "Manage sharing"))}${problem}`,
     { copy: () => copyShare(share, bar), manage: () => manageShare(share) },
   );
 }
@@ -519,7 +576,7 @@ function manageShare(share) {
     `<button type="button" class="listitem ${look}" data-do="${name}">${folderIcon(icon, 24)}<div class="grow"><b>${title}</b><small>${note}</small></div></button>`;
   shareSheet(
     say("管理分享", "Manage sharing"),
-    `<div class="sheetmenu">${row("copy", "link", say("复制链接和密码", "Copy link and passcode"), say("正在分享：", "Sharing: ") + (share.whole ? say("整个谱夹", "the whole binder") : plain(shareLabel(share))))}${row("code", "lock", say("更改密码", "Change passcode"), say("当前密码：", "Current passcode: ") + codeOf(share))}${row("view", "eye", say("预览", "Preview"), say("查看团员看到的页面", "See what singers see"))}${row("out", "out", say("退出登录", "Sign out"), plain(account?.email || ""))}${row("stop", "close", say("关闭分享", "Stop sharing"), say("链接将立即失效", "The link stops working at once"), "trash")}</div>${problem}`,
+    `<div class="sheetmenu">${row("copy", "link", say("复制链接和密码", "Copy link and passcode"), say("正在分享：", "Sharing: ") + (plain(shareLabel(share))))}${row("code", "lock", say("更改密码", "Change passcode"), say("当前密码：", "Current passcode: ") + codeOf(share))}${row("view", "eye", say("预览", "Preview"), say("查看团员看到的页面", "See what singers see"))}${row("out", "out", say("退出登录", "Sign out"), plain(account?.email || ""))}${row("stop", "close", say("关闭分享", "Stop sharing"), say("链接将立即失效", "The link stops working at once"), "trash")}</div>${problem}`,
     {
       copy: () => copyShare(share),
       code: () => setCode(null, share),
@@ -553,23 +610,24 @@ function manageShare(share) {
 }
 const afterSharing = () => (folder.classList.contains("over") ? closeFolderSheet() : showFolder());
 // Every link handed out so far. With a single one its own page opens straight away.
-function showLinks() {
-  const { shares } = mine;
+function showLinks(shares = mine.shares) {
   if (shares.length === 1) return manageShare(shares[0]);
   const sheet = shareSheet(
     say("管理分享", "Manage sharing"),
-    `<div class="failedlist" tabindex="0">${shares.map((s, i) => `<button type="button" class="listitem" data-share="${i}"><span class="note">${folderIcon("link", 24)}</span><div class="grow"><b>${plain(shareLabel(s))}</b><small>${s.whole ? say(`整个谱夹 · ${listedCount()} 首`, `Whole binder · ${countText(listedCount())}`) : say("仅包含所选乐谱", "Only the chosen scores")}</small></div>${folderIcon("next", 20)}</button>`).join("")}</div>`,
+    `<div class="failedlist" tabindex="0">${shares.map((s, i) => `<button type="button" class="listitem" data-share="${i}"><span class="note">${folderIcon("link", 24)}</span><div class="grow"><b>${plain(shareLabel(s))}</b><small>${s.whole ? say(`整个谱夹 · ${listedCount(s.binder)} 首`, `Whole binder · ${countText(listedCount(s.binder))}`) : say("仅包含所选乐谱", "Only the chosen scores")}</small></div>${folderIcon("next", 20)}</button>`).join("")}</div>`,
   );
   for (const row of sheet.querySelectorAll("[data-share]")) row.onclick = () => manageShare(shares[row.dataset.share]);
 }
 
 // Who sees a new score ---------------------------------------------------------
 // Nothing is uploaded before the owner says so; closing the sheet keeps it private.
-function askAccess(entries, done) {
+function askAccess(entries, done, binder = mainBinder) {
+  const name = plain(cloudTitle(binder)),
+    several = allBinders()?.length > 1,
+    where = several ? say(`「${name}」`, name + " ") : say("这个谱夹", "This binder ");
   const finish = async (allowed) => {
     if (allowed.length) {
-      await upload(entries.filter((e) => allowed.includes(e.id)), true);
-      await refreshMine();
+      await setVisible(binder, entries.filter((e) => allowed.includes(e.id)), true);
     }
     await done();
   };
@@ -577,13 +635,13 @@ function askAccess(entries, done) {
     const [entry] = entries;
     return shareSheet(
       say("允许团员查看？", "Let singers see it?"),
-      `${importedCard(entry)}<p>${say("这个谱夹正在分享。允许后，有链接和密码的团员都能看到这首乐谱。", "This binder is shared. Everyone with the link and passcode would see this score.")}</p>${button("yes", say("允许团员查看", "Let singers see it"), "solid")}${button("no", say("仅自己可见", "Only me"))}${problem}`,
+      `${importedCard(entry)}<p>${say(where + "正在分享。允许后，有链接和密码的团员都能看到这首乐谱。", where + "is shared. Everyone with the link and passcode would see this score.")}</p>${button("yes", say("允许团员查看", "Let singers see it"), "solid")}${button("no", say("仅自己可见", "Only me"))}${problem}`,
       { yes: () => finish([entry.id]), no: () => finish([]) },
     );
   }
   const sheet = shareSheet(
     say("允许团员查看哪些？", "Which can singers see?"),
-    `<p>${say("这个谱夹正在分享。请选择团员可以看到的乐谱。", "This binder is shared. Choose what singers can see.")}</p><div class="failedlist" tabindex="0">${entries.map((e) => pickRow(e.id, e.song.title, false)).join("")}</div>${button("yes", "", "solid")}${button("no", say("全部仅自己可见", "Keep all to myself"))}${problem}`,
+    `<p>${say(where + "正在分享。请选择团员可以看到的乐谱。", where + "is shared. Choose what singers can see.")}</p><div class="failedlist" tabindex="0">${entries.map((e) => pickRow(e.id, e.song.title, false)).join("")}</div>${button("yes", "", "solid")}${button("no", say("全部仅自己可见", "Keep all to myself"))}${problem}`,
     { yes: () => finish(picked()), no: () => finish([]) },
   );
   const yes = sheet.querySelector("[data-do=yes]");
@@ -595,10 +653,8 @@ function askAccess(entries, done) {
   for (const row of sheet.querySelectorAll(".pick")) row.onclick = () => (flipPick(row), draw());
   draw();
 }
-async function setListed(entry, visible) {
-  if (visible) await upload([entry], true);
-  else await rpc("list_choir_score", { score_local_id: entry.id, visible: false });
-  await refreshMine();
+async function setListed(entry, visible, binder) {
+  await setVisible(binder, [entry], visible);
   await showFolder();
 }
 
@@ -638,7 +694,7 @@ function guestPage(html) {
 }
 const shareTitle = (d) =>
   d.whole ? d.title : d.count === 1 ? d.first : say(`${d.first} 等 ${d.count} 首`, `${d.first} and ${d.count - 1} more`);
-const folderCover = () => document.querySelector("#folder-cover").innerHTML;
+const folderCover = (cover) => (cover ? coverOf({ cover }) : document.querySelector("#folder-cover").innerHTML);
 function guestMessage(title, text, retry) {
   guestPage(`<div class="unlock">${folderCover()}<h1>${title}</h1><p class="plain">${text}</p>${retry ? `<button type="button" class="pill solid retry">${say("重试", "Try again")}</button>` : ""}</div>`);
   if (retry) part$(".retry").onclick = () => location.reload();
@@ -688,7 +744,7 @@ async function guestOpened(token, code, data, bar) {
   }
   const facts = (s) => scoreFacts({ song: { parts: Array(s.parts).fill(Array(s.bars)) } });
   guestPage(
-    `<div class="foliohead">${folderCover()}<div class="grow"><h1>${plain(shareTitle(data))}</h1><small>${countText(data.count)} · ${say("仅供查看和练习", "To view and practise")}</small></div></div>${data.scores.map((s) => `<button type="button" class="listitem" data-song="${s.id}"><span class="note">${folderIcon("note", 24)}</span><div class="grow"><b>${plain(s.title)}</b><small>${facts(s)}${s.updated ? " · " + say(`${dayText(s.updated)}更新`, `Updated ${dayText(s.updated)}`) : ""}</small></div>${folderIcon("next", 20)}</button>`).join("") || `<p class="plain">${say("谱夹里还没有乐谱。", "There are no scores yet.")}</p>`}`,
+    `<div class="foliohead">${folderCover(data.cover)}<div class="grow"><h1>${plain(shareTitle(data))}</h1><small>${countText(data.count)} · ${say("仅供查看和练习", "To view and practise")}</small></div></div>${data.scores.map((s) => `<button type="button" class="listitem" data-song="${s.id}"><span class="note">${folderIcon("note", 24)}</span><div class="grow"><b>${plain(s.title)}</b><small>${facts(s)}${s.updated ? " · " + say(`${dayText(s.updated)}更新`, `Updated ${dayText(s.updated)}`) : ""}</small></div>${folderIcon("next", 20)}</button>`).join("") || `<p class="plain">${say("谱夹里还没有乐谱。", "There are no scores yet.")}</p>`}`,
   );
   for (const row of folder.querySelectorAll("[data-song]"))
     row.onclick = () => (location.hash = "song=" + row.dataset.song);
@@ -716,7 +772,7 @@ async function openGuestScore(token, code, id, options) {
 }
 function askPasscode(token, data, sent, bar, note = "") {
   guestPage(
-    `<div class="unlock">${folderCover()}<h1>${plain(shareTitle(data))}</h1><p class="plain">${countText(data.count)}${say("乐谱 · 请输入密码", " · Enter the passcode")}</p><form class="binder-form" novalidate>${codeCells}<button class="pill solid">${say("打开", "Open")}</button></form><p class="plain ask">${say("没有密码？请联系分享者。", "No passcode? Ask whoever shared this.")}</p></div>`,
+    `<div class="unlock">${folderCover(data.cover)}<h1>${plain(shareTitle(data))}</h1><p class="plain">${countText(data.count)}${say("乐谱 · 请输入密码", " · Enter the passcode")}</p><form class="binder-form" novalidate>${codeCells}<button class="pill solid">${say("打开", "Open")}</button></form><p class="plain ask">${say("没有密码？请联系分享者。", "No passcode? Ask whoever shared this.")}</p></div>`,
   );
   const page = part$(".unlock"),
     alert = page.querySelector("[role=alert]"),

@@ -6,8 +6,7 @@ import { picks as coverPicks, themes as coverThemes } from "./src/covers.js";
 const bindersKey = "choir:binders",
   recentKey = "choir:recent";
 const coverList = coverThemes.flatMap(([, , list]) => list);
-// The first binder is the one that was there before there were several. The
-// link to a whole binder belongs to it.
+// The first binder is the one that was there before there were several.
 const mainBinder = "main";
 const storedList = (key) => {
   try {
@@ -45,8 +44,8 @@ async function openBinders() {
 const bindersFor = (list) =>
   allBinders() || [{ id: mainBinder, title: "", cover: "07", scores: list.map(({ id }) => id) }];
 const binderTitle = (b) => b.title || (b.id === mainBinder && db && mine?.title) || say("我的乐谱", "My scores");
-const holders = (id) => (allBinders() || []).filter((b) => b.scores.includes(id));
-const inMain = (id) => (allBinders() ? holders(id).some((b) => b.id === mainBinder) : true);
+const holders = (id) =>
+  allBinders()?.filter((b) => b.scores.includes(id)) || [{ id: mainBinder, title: "", cover: "07", scores: [id] }];
 const knownCover = (b) => (coverList.some(([id]) => id === b?.cover) ? b.cover : "07");
 // The piano is part of the page itself, so the first binder never waits for it.
 const coverOf = (b, look = "") => {
@@ -123,7 +122,7 @@ function drawNav(tab) {
 const binderRow = (b, extra = "") =>
   `<button type="button" class="listitem" data-binder="${plain(b.id)}">${coverOf(b, "mini ")}<div class="grow"><b>${plain(binderTitle(b))}</b><small>${countText(b.scores.length)}${extra}</small></div>${folderIcon("next", 20)}</button>`;
 const binderTile = (b) =>
-  `<button type="button" data-binder="${plain(b.id)}">${coverOf(b)}<b>${plain(binderTitle(b))}</b><small>${countText(b.scores.length)}${b.id === mainBinder && db && wholeShare() ? " · " + say("分享中", "Shared") : ""}</small></button>`;
+  `<button type="button" data-binder="${plain(b.id)}">${coverOf(b)}<b>${plain(binderTitle(b))}</b><small>${countText(b.scores.length)}${db && wholeShare(b.id) ? " · " + say("分享中", "Shared") : ""}</small></button>`;
 const placeText = (id) => holders(id).map((b) => plain(binderTitle(b))).join("、");
 
 // Adding ---------------------------------------------------------------------
@@ -262,12 +261,15 @@ function chooseScores(binder, others) {
 // it. What singers see follows: out of the shared binder is out of their sight,
 // and into it is asked first.
 async function placeScores(entries, belongs) {
-  const before = new Set(entries.filter(({ id }) => inMain(id)).map(({ id }) => id));
-  const main = allBinders()?.find((b) => b.id === mainBinder),
-    shared = db && wholeShare();
-  if (shared && main && belongs(main) === false)
-    for (const { id } of entries)
-      if (before.has(id) && isListed(id)) await rpc("list_choir_score", { score_local_id: id, visible: false });
+  const linked = db ? (allBinders() || []).filter((b) => wholeShare(b.id)) : [],
+    arrived = [];
+  for (const b of linked) {
+    const wanted = belongs(b),
+      moved = entries.filter(({ id }) => wanted !== null && b.scores.includes(id) !== wanted);
+    if (!moved.length) continue;
+    if (wanted) arrived.push([b.id, moved]);
+    else await setVisible(b.id, moved, false);
+  }
   changeBinders((list) => {
     for (const b of list) {
       const wanted = belongs(b);
@@ -277,17 +279,21 @@ async function placeScores(entries, belongs) {
       if (wanted) b.scores.push(...ids.filter((id) => !b.scores.includes(id)));
     }
   });
-  if (shared) await refreshMine();
-  const arrived = shared ? entries.filter(({ id }) => !before.has(id) && inMain(id) && !isListed(id)) : [];
-  if (arrived.length) return askAccess(arrived, () => showFolder());
   await showFolder();
+  // One shared binder after the other.
+  const ask = async () => {
+    const [binder, moved] = arrived.shift() || [];
+    if (!binder) return showFolder();
+    askAccess(moved, ask, binder);
+  };
+  if (arrived.length) await ask();
 }
 function placeScore(entry) {
   const binders = allBinders() || [],
-    leaving = db && wholeShare() && isListed(entry.id) && inMain(entry.id);
+    leaving = db ? openHolders(entry.id).filter((b) => isListed(entry.id, b.id)) : [];
   const sheet = shareSheet(
     say("放入谱夹", "Put in binders"),
-    `<div class="failedlist" tabindex="0">${binders.map((b) => pickLine(b.id, binderTitle(b), b.scores.includes(entry.id))).join("")}</div>${leaving ? `<p>${say(`从「${plain(binderTitle(binders[0]))}」移出后，团员将无法在分享的谱夹中看到。`, "Singers no longer see it once it leaves the shared binder.")}</p>` : ""}${button("save", say("完成", "Done"), "solid")}${problem}`,
+    `<div class="failedlist" tabindex="0">${binders.map((b) => pickLine(b.id, binderTitle(b), b.scores.includes(entry.id))).join("")}</div>${leaving.length ? `<p>${say(`从${leaving.map((b) => `「${plain(binderTitle(b))}」`).join("")}移出后，团员将无法在分享的谱夹中看到。`, "Singers no longer see it once it leaves the shared binder.")}</p>` : ""}${button("save", say("完成", "Done"), "solid")}${problem}`,
     {
       save: () => {
         const wanted = pickedIn(sheet);
@@ -310,23 +316,42 @@ function binderMenu(binder) {
 function renameBinder(binder) {
   nameForm(uiText("重命名"), binderTitle(binder), uiText("保存名称"), async (title) => {
     // Singers see the name too, so the server hears of it first.
-    if (binder.id === mainBinder && db && mine)
-      keepMine(await rpc("save_choir_binder", { new_title: title, new_passcode: mine.passcode }));
+    if (binder.id === mainBinder && db && mine) {
+      await rpc("save_choir_binder", { new_title: title, new_passcode: mine.passcode });
+      await refreshMine();
+    } else if (db && cloudGroup(binder.id)) {
+      await saveGroup(binder, cloudGroup(binder.id).scores, { title });
+      await refreshMine();
+    }
     changeBinders((list) => (list.find((b) => b.id === binder.id).title = title));
     await showFolder();
   });
 }
+// The page changes at once. Singers get the new cover too; if that fails now, it
+// goes along the next time the binder is shared.
 const pickCover = (binder) =>
-  allCovers(knownCover(binder), () => binderMenu(binder), (id) => {
-    changeBinders((list) => (list.find((b) => b.id === binder.id).cover = id));
-    showFolder();
+  allCovers(knownCover(binder), () => binderMenu(binder), async (cover) => {
+    changeBinders((list) => (list.find((b) => b.id === binder.id).cover = cover));
+    await showFolder();
+    if (!db || !mine) return;
+    try {
+      if (binder.id === mainBinder) await saveCover(localBinder(mainBinder));
+      else if (cloudGroup(binder.id)) await saveGroup(localBinder(binder.id), cloudGroup(binder.id).scores);
+      else return;
+      await refreshMine();
+    } catch {}
   });
 function deleteBinder(binder) {
+  const linked = db && wholeShare(binder.id);
   shareSheet(
     say("删除谱夹？", "Delete this binder?"),
-    `<p>${plain(binderTitle(binder))}<br>${say("仅删除谱夹，其中的乐谱会保留在「全部乐谱」中。", "Only the binder goes. Its scores stay under Scores.")}</p>${button("yes", say("删除谱夹", "Delete binder"), "solid remove")}${problem}`,
+    `<p>${plain(binderTitle(binder))}<br>${say("仅删除谱夹，其中的乐谱会保留在「全部乐谱」中。", "Only the binder goes. Its scores stay under Scores.")}${linked ? "<br>" + say("分享链接将立即失效，团员无法再打开。", "Its link stops working at once.") : ""}</p>${button("yes", say("删除谱夹", "Delete binder"), "solid remove")}${problem}`,
     {
-      yes: () => {
+      yes: async () => {
+        if (db && cloudGroup(binder.id)) {
+          await rpc("remove_choir_group", { group_local_id: binder.id });
+          await refreshMine();
+        }
         changeBinders((list) => {
           const i = list.findIndex((b) => b.id === binder.id);
           if (i > 0) list.splice(i, 1);

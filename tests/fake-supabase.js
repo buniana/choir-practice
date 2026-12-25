@@ -14,7 +14,7 @@ await pg.exec(`create role anon; create role authenticated; create schema auth; 
  grant usage on schema auth,storage,public to anon,authenticated;
  alter default privileges in schema public grant all on tables to anon,authenticated;
  alter default privileges in schema public grant execute on functions to anon,authenticated;`);
-for (const name of ["001_choir", "002_sharing", "003_versions", "004_link_passcodes"])
+for (const name of ["001_choir", "002_sharing", "003_versions", "004_link_passcodes", "005_binders"])
   await pg.exec(readFileSync(new URL(`../supabase/migrations/${name}.sql`, import.meta.url), "utf8"));
 const users = new Map();
 const part = (o) => Buffer.from(JSON.stringify(o)).toString("base64url");

@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { PGlite } from "@electric-sql/pglite";
 // The real migrations on a real Postgres, with only Supabase's own schemas faked.
-async function database(last = "004") {
+async function database(last = "005") {
   const pg = new PGlite();
   await pg.exec(`
  create role anon; create role authenticated;
@@ -16,7 +16,7 @@ async function database(last = "004") {
  -- Supabase opens whatever is created later to both roles.
  alter default privileges in schema public grant all on tables to anon,authenticated;
  alter default privileges in schema public grant execute on functions to anon,authenticated;`);
-  for (const name of ["001_choir", "002_sharing", "003_versions", "004_link_passcodes"].filter((n) => n.slice(0, 3) <= last))
+  for (const name of ["001_choir", "002_sharing", "003_versions", "004_link_passcodes", "005_binders"].filter((n) => n.slice(0, 3) <= last))
     await pg.exec(readFileSync(`supabase/migrations/${name}.sql`, "utf8"));
   const users = [crypto.randomUUID(), crypto.randomUUID()];
   for (const id of users) await pg.query("insert into auth.users values($1,$2,now())", [id, id + "@example.org"]);
@@ -54,7 +54,7 @@ test("团员凭链接和密码只能看到分享的乐谱，关闭或删除后�
     token = (id) => mine.shares.find((s) => s.id === id).token;
   await as("singer");
   const locked = await call("open_choir_share", token(some), null);
-  assert.deepEqual(locked, { state: "passcode", whole: false, title: "冬季音乐会", first: "a", count: 2 });
+  assert.deepEqual(locked, { state: "passcode", whole: false, title: "冬季音乐会", cover: null, first: "a", count: 2 });
   assert.equal((await call("open_choir_share", token(some), "0000")).scores, undefined);
   const open = await call("open_choir_share", token(some), "2468");
   assert.deepEqual(open.scores.map((s) => s.title), ["a", "b"]);
@@ -87,7 +87,7 @@ test("数据表谁都不能直接读写，其他用户碰不到别人的谱夹",
   const share = await call("share_choir_scores", null);
   for (const who of ["singer", 1, 0]) {
     await as(who);
-    for (const table of ["choir_binders", "choir_binder_scores", "choir_shares", "choir_share_scores"]) {
+    for (const table of ["choir_groups", "choir_group_scores", "choir_binders", "choir_binder_scores", "choir_shares", "choir_share_scores"]) {
       await assert.rejects(pg.query("select * from public." + table), /permission denied/);
       await assert.rejects(pg.query("delete from public." + table), /permission denied/);
     }
@@ -105,6 +105,11 @@ test("数据表谁都不能直接读写，其他用户碰不到别人的谱夹",
     ["stop_choir_share", share],
     ["create_choir_share", null, "1234"],
     ["set_choir_passcode", share, "1234"],
+    ["my_choir_binders"],
+    ["save_choir_cover", "01"],
+    ["save_choir_group", "b1", "x", "01", ["a"]],
+    ["remove_choir_group", "b1"],
+    ["share_choir_group", "b1", "1234"],
   ])
     await assert.rejects(call(...attempt), /permission denied/, attempt[0]);
   await as(1);
@@ -271,5 +276,88 @@ test("升级后，已经发出的链接照常打开，升级前的页面也能�
   assert.deepEqual(await states("1357"), ["open", "open"]);
   const made = await call("share_choir_scores", ["b"]);
   assert.equal((await call("my_choir_binder")).shares.find((s) => s.id === made).passcode, "1357");
+  await pg.close();
+});
+test("每个谱夹有自己的链接、名称、封面和密码，互不影响", async () => {
+  const { pg, as, call, add } = await database();
+  await as(0);
+  await call("save_choir_binder", "冬季", "1111");
+  for (const id of ["a", "b", "c"]) await add(id, id !== "c");
+  await call("save_choir_group", "b1", "春天", "20", ["b", "c"]);
+  const main = await call("create_choir_share", null, "1111"),
+    group = await call("share_choir_group", "b1", "2222");
+  // Again is the same link, and the first binder does not mistake it for its own.
+  assert.equal(await call("share_choir_group", "b1", "9999"), group);
+  assert.equal(await call("create_choir_share", null, "9999"), main);
+  await assert.rejects(call("share_choir_group", "nope", "1111"), /unknown binder/);
+  await assert.rejects(call("save_choir_group", "b1", "春天", "20", ["b", "gone"]), /unknown score/);
+  await assert.rejects(call("save_choir_group", "main", "x", "20", []), /check/);
+  await assert.rejects(call("save_choir_group", "b2", "x", "../x", []), /check/);
+  await call("save_choir_cover", "23");
+  let mine = await call("my_choir_binders");
+  const token = (id) => mine.shares.find((s) => s.id === id).token;
+  assert.deepEqual(mine.binders, [{ local_id: "b1", title: "春天", cover: "20", scores: ["b", "c"] }]);
+  assert.deepEqual(mine.shares.map((s) => [s.binder ?? "main", s.passcode]), [["main", "1111"], ["b1", "2222"]]);
+  // A page from before knows nothing of the second binder.
+  assert.deepEqual((await call("my_choir_binder")).shares.map((s) => s.id), [main]);
+  const see = async (id, code) => {
+    await as("singer");
+    const d = await call("open_choir_share", token(id), code);
+    await as(0);
+    return [d.state, d.title, d.cover, (d.scores || []).map((s) => s.title).join("")];
+  };
+  assert.deepEqual(await see(main, "1111"), ["open", "冬季", "23", "ab"]);
+  assert.deepEqual(await see(group, "2222"), ["open", "春天", "20", "bc"]);
+  assert.deepEqual(await see(group, "1111"), ["wrong", "春天", "20", ""]);
+  // A score outside the binder cannot be fetched with its link.
+  await as("singer");
+  const [a] = (await call("open_choir_share", token(main), "1111")).scores;
+  assert.equal((await call("open_choir_score", token(group), a.id, "2222")).state, "missing");
+  await as(0);
+  await call("save_choir_group", "b1", "春天来了", "20", ["c"]);
+  assert.deepEqual(await see(group, "2222"), ["open", "春天来了", "20", "c"]);
+  assert.equal((await see(main, "1111"))[3], "ab");
+  // Replacing and removing a score reaches every binder it is in.
+  await call("replace_choir_score", "c", "c2", "c2.mscz", 9, 4, btoa("new"));
+  mine = await call("my_choir_binders");
+  assert.deepEqual(mine.binders[0].scores, ["c2"]);
+  await call("set_choir_passcode", group, "3333");
+  assert.equal((await see(group, "3333"))[0], "open");
+  assert.equal((await see(main, "1111"))[0], "open");
+  // Nobody else reaches it.
+  await as(1);
+  await call("save_choir_binder", "别人的", "5555");
+  await call("remove_choir_group", "b1");
+  await assert.rejects(call("share_choir_group", "b1", "5555"), /unknown binder/);
+  await assert.rejects(call("save_choir_group", "b1", "x", "01", ["a"]), /unknown score/);
+  await as(0);
+  assert.equal((await see(group, "3333"))[0], "open");
+  await call("remove_choir_group", "b1");
+  assert.equal((await see(group, "3333"))[0], "missing");
+  assert.equal((await call("my_choir_binders")).scores.length, 3);
+  await pg.close();
+});
+test("运行 005 后，已经发出的链接、密码和旧页面都照常", async () => {
+  const { pg, as, call, add } = await database("004");
+  await as(0);
+  await call("save_choir_binder", "甲", "2468");
+  for (const id of ["a", "b"]) await add(id);
+  await call("create_choir_share", null, "2468");
+  await call("create_choir_share", ["a"], "1357");
+  const before = await call("my_choir_binder");
+  const open = async () => {
+    await as("singer");
+    const all = [];
+    for (const s of before.shares) all.push(await call("open_choir_share", s.token, s.passcode));
+    await as(0);
+    return all.map(({ cover, ...d }) => d);
+  };
+  const seen = await open();
+  await as("admin");
+  await pg.exec(readFileSync("supabase/migrations/005_binders.sql", "utf8"));
+  await as(0);
+  assert.deepEqual(await call("my_choir_binder"), before);
+  assert.deepEqual(await open(), seen);
+  assert.deepEqual((await call("my_choir_binders")).shares, before.shares);
   await pg.close();
 });

@@ -16,7 +16,7 @@ Import a MuseScore or MusicXML file, choose a voice part and loop the hard bars.
 
 ### Share with your choir
 
-- Open a binder, tap the share icon at the top right and tick scores, or tap **All** to share the whole binder. For now only the first binder can be shared as a whole; from the others you share the chosen scores. The first time, you sign in, name the binder and set a 4-digit passcode. Then copy the link and passcode and send both to your group. Every link has its own passcode, and the passcode is never part of the link. Links you made earlier are in the same place, under **Manage sharing**.
+- Open a binder, tap the share icon at the top right and tick scores, or tap **All** to share the whole binder. Every binder has its own link, passcode and cover, and a score can be visible to singers in one binder and private in another. The first time, you sign in, name the binder and set a 4-digit passcode. Then copy the link and passcode and send both to your group. Every link has its own passcode, and the passcode is never part of the link. Links you made earlier are in the same place, under **Manage sharing**.
 - Singers open the link without signing in. They can practise but not change anything.
 - While the whole binder is shared, a newly imported score asks first whether singers should see it. You can keep any score to yourself from its **⋯** menu.
 
