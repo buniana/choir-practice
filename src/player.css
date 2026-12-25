@@ -511,7 +511,10 @@
 /* The bar at the bottom: controls, or the loop editor, and one line of help. */
 #ch-phone :is(.controls, .loopEditor, .foot) {
   margin-inline: -16px;
-  background: var(--rm-oat);
+}
+/* The same paper as the score, with one line between them. */
+#ch-phone :is(.controls, .loopEditor) {
+  border-top: 1px solid var(--rm-line);
 }
 #ch-phone .foot {
   padding: 0 16px max(12px, env(safe-area-inset-bottom));
@@ -674,7 +677,7 @@
 }
 #ch-phone .loopEditor .cancelLoop {
   font-weight: 500;
-  background: var(--rm-bg);
+  background: var(--soft);
 }
 #ch-phone .loopEditor .commitLoop {
   background: var(--ink);
