@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>下载乐谱的画面</title>
-<meta name="claude:search" content="合唱练习的下载画面原型：在新设备登录后下载乐谱时显示。唱片转动，下面一根丝印质感的指挥棒指着进度。可以比较三种做法（在空中画线、点出五线谱上的音符、指着进度条）、米白和浅绿两种底色，以及下载中、网络中断和完成三种状态。">
+<meta name="claude:search" content="合唱练习的下载画面原型：在新设备登录后下载乐谱时显示。唱片转动，下面一根丝印质感的指挥棒指着进度。可以比较三种做法（在空中画线、点出五线谱上的音符、指着进度条），以及下载中、网络中断和完成三种状态。">
 <!-- FONTS -->
 <style>
 /* A new part, waiting for approval: nothing there showed a wait with a known
@@ -17,8 +17,6 @@ body{font:400 15px/23px var(--font);min-height:100dvh;display:flex;flex-directio
 .logo{position:relative;width:160px;height:160px;border-radius:var(--rm-r-card);overflow:hidden;background:#a9bf9e}
 /* The logo's own colours, to choose from. Without the tile the page is the player. */
 body{--page:var(--rm-bg);--ink:var(--rm-ink);--sub:var(--rm-muted);--soft:var(--rm-card);--on:var(--rm-bg);background:var(--page);color:var(--ink);transition:background .3s}
-[data-c=sage]{--page:#a9bf9e;--sub:var(--rm-ink);--soft:#c6d4bc}
-[data-c=sage] .logo{width:216px;height:216px;background:none;border-radius:0;overflow:visible;margin:-20px 0 -10px}
 .logo img{position:absolute;display:block;user-select:none;-webkit-user-drag:none}
 .logo .full{inset:0;width:100%;height:100%}
 .logo .disc{left:3.516%;top:8.984%;width:85.938%;height:85.938%}
@@ -27,19 +25,19 @@ body{--page:var(--rm-bg);--ink:var(--rm-ink);--sub:var(--rm-muted);--soft:var(--
 h1{font-weight:300;font-size:24px;line-height:34px;letter-spacing:-.01em;margin-top:24px}
 /* Printed like the logo. One unit is 1/512 of the width, as in the drawing. */
 .bar{container-type:inline-size;width:100%;margin-top:4px}
-.bar>div{position:relative;--u:calc(100cqw/512);height:calc(300*var(--u))}
+.bar>div{position:relative;--u:calc(100cqw/512);height:calc(210*var(--u))}
 .bar img{position:absolute;display:block;user-select:none;-webkit-user-drag:none}
 .bar .strip,.bar svg{position:absolute;left:0;top:calc(var(--y)*var(--u));width:100%;display:block}
 .put{opacity:0;transform-origin:35% 78%}
 .put.on{opacity:1;animation:land .3s cubic-bezier(.3,1.6,.5,1)}
 @keyframes land{from{transform:scale(1.2,.75)}}
-.baton{left:0;top:0;width:calc(38*var(--u));transform-origin:42.1% 2.97%;will-change:transform}
+.baton{left:0;top:0;width:calc(38*var(--u));transform-origin:42.1% 5.77%;will-change:transform}
 .now{width:100%;display:flex;justify-content:space-between;gap:12px;margin-top:16px;font-size:13px;line-height:19px;color:var(--sub)}
 .now span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .now b{font-weight:400;font-variant-numeric:tabular-nums}
 .pill{width:100%;min-height:54px;border:0;border-radius:99px;background:var(--soft);color:var(--ink);font:500 17px/24px var(--font);cursor:pointer}
 .solid{background:var(--ink);color:var(--on)}
-.act{display:grid;gap:12px;width:100%;margin-top:4px}
+.act{display:grid;gap:12px;width:100%;margin-top:12px}
 [hidden]{display:none!important}
 html,body{overflow-x:clip}
 nav{display:flex;flex-wrap:wrap;justify-content:center;gap:6px;padding:4px 12px;width:100%}
@@ -50,7 +48,7 @@ button:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
 @media(prefers-reduced-motion:reduce){.logo .arm{transition:none}.put.on{animation:none}}
 </style>
 </head>
-<body data-c="cream">
+<body>
 <main class="phone"><div class="load">
 <div class="logo" aria-hidden="true"><img class="full" data-p="shade" alt=""><img class="disc" src="./loading/disc.webp" alt=""><img class="full" data-p="pivot" alt=""><img class="full arm" data-p="arm" alt=""></div>
 <h1>正在下载乐谱</h1>
@@ -63,15 +61,14 @@ button:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
 <div class="act" hidden><button class="pill solid" id="retry">重试</button><button class="pill" id="later">稍后下载</button></div>
 </div></main>
 <nav aria-label="选择进度条"><button id="draw">在空中画线</button><button id="notes">点出音符</button><button id="point">指着进度条</button></nav>
-<nav aria-label="选择底色"><button id="cream">米白</button><button id="sage">浅绿</button></nav>
 <nav aria-label="查看不同状态"><button id="play">下载中</button><button id="fail">网络中断</button><button id="done">完成</button></nav>
 <script>
 {
 const $=s=>document.querySelector(s),songs=["晚风里的歌","清晨练声","归途","山谷回声","星河渡口","雪落无声"];
 const calm=matchMedia("(prefers-reduced-motion:reduce)").matches;
-const files={"cream-shade":"./loading/cream-shade.webp","cream-arm":"./loading/cream-arm.webp","cream-pivot":"./loading/cream-pivot.webp","cream-track":"./loading/cream-track.webp","cream-fill":"./loading/cream-fill.webp","cream-staff":"./loading/cream-staff.webp","cream-quarter":"./loading/cream-quarter.webp","cream-eighth":"./loading/cream-eighth.webp","cream-pair":"./loading/cream-pair.webp","cream-baton":"./loading/cream-baton.webp","cream-loopoff":"./loading/cream-loopoff.webp","cream-loopon":"./loading/cream-loopon.webp","sage-shade":"./loading/sage-shade.webp","sage-arm":"./loading/sage-arm.webp","sage-pivot":"./loading/sage-pivot.webp","sage-track":"./loading/sage-track.webp","sage-fill":"./loading/sage-fill.webp","sage-staff":"./loading/sage-staff.webp","sage-quarter":"./loading/sage-quarter.webp","sage-eighth":"./loading/sage-eighth.webp","sage-pair":"./loading/sage-pair.webp","sage-baton":"./loading/sage-baton.webp","sage-loopoff":"./loading/sage-loopoff.webp","sage-loopon":"./loading/sage-loopon.webp"};
+const files={"cream-shade":"./loading/cream-shade.webp","cream-arm":"./loading/cream-arm.webp","cream-pivot":"./loading/cream-pivot.webp","cream-track":"./loading/cream-track.webp","cream-fill":"./loading/cream-fill.webp","cream-staff":"./loading/cream-staff.webp","cream-quarter":"./loading/cream-quarter.webp","cream-eighth":"./loading/cream-eighth.webp","cream-pair":"./loading/cream-pair.webp","cream-baton":"./loading/cream-baton.webp","cream-loopoff":"./loading/cream-loopoff.webp","cream-loopon":"./loading/cream-loopon.webp"};
 const choose=(id,...all)=>{for(const k of all)$("#"+k).setAttribute("aria-pressed",k==id)};
-function paint(c){document.body.dataset.c=c;choose(c,"cream","sage");for(const i of document.querySelectorAll("[data-p]"))i.setAttribute(i.tagName=="IMG"?"src":"href",files[c+"-"+i.dataset.p])}
+function paint(){for(const i of document.querySelectorAll("[data-p]"))i.setAttribute(i.tagName=="IMG"?"src":"href",files["cream-"+i.dataset.p])}
 const units=n=>`calc(${n}*var(--u))`,picture=(box,kind,name)=>{const i=new Image();i.dataset.p=kind;i.alt="";i.className=name;$("#stage-"+box).append(i);return i};
 // Notes on the staff: x of the first head, half steps above the bottom line, and
 // the width of each picture with where its head is in it.
@@ -87,7 +84,7 @@ function bar(moving,dt){
   if(moving)beat+=dt*1.6;
   // The hand sinks while nothing happens, and lifts at the end.
   const rest=mode=="fail"?1:at>=100?-1:0;down+=(rest-down)*Math.min(1,dt*5);
-  const low=down>0?down*30:down*14,sway=calm?0:(moving?Math.sin(beat*Math.PI)*4:0)+down*(down>0?-10:14);
+  const low=down>0?down*16:down*8,sway=calm?0:(moving?Math.sin(beat*Math.PI)*4:0)+down*(down>0?-10:14);
   if(look=="draw"){
     const p=loops.getPointAtLength(whole*at/100);
     loops.style.strokeDashoffset=whole*(1-at/100);
@@ -132,10 +129,9 @@ function go(m){
 for(const m of ["play","fail","done"])$("#"+m).onclick=()=>go(m);
 $("#retry").onclick=()=>{mode="play";started=performance.now();$(".act").hidden=true;choose("play","play","fail","done")};
 $("#later").onclick=()=>go("play");
-for(const c of ["cream","sage"])$("#"+c).onclick=()=>paint(c);
 function pick(k){look=k;choose(k,"draw","notes","point");for(const o of ["draw","notes","point"])$("#stage-"+o).hidden=o!=k}
 for(const k of ["draw","notes","point"])$("#"+k).onclick=()=>{pick(k);go("play")};
-paint("cream");pick("draw");go("play");requestAnimationFrame(tick);
+paint();pick("draw");go("play");requestAnimationFrame(tick);
 }
 </script>
 </body>
