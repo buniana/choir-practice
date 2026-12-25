@@ -250,6 +250,19 @@ test("可以新建谱夹、放入乐谱、换封面和删除，乐谱始终保�
   await wait(() => w.document.querySelectorAll("[data-binder]").length === 1);
   await go("tab=scores", () => titles(w).length);
   assert.deepEqual(titles(w), ["甲", "乙", "丙"]);
+  // From the home page too: each binder has its menu there, and the page follows.
+  await go("", () => q("[data-binder]"));
+  q(p + ".nav .add").click();
+  act("binder");
+  q(p + ".binder-form input").value = "夏天";
+  q(p + ".binder-form .solid").click();
+  await wait(() => q(p + ".add-scores"));
+  await go("", () => w.document.querySelectorAll("[data-binder-more]").length === 2);
+  w.document.querySelectorAll("[data-binder-more]")[1].click();
+  assert.equal(q(p + ".sheet h2").textContent, "夏天");
+  act("remove");
+  act("yes");
+  await wait(() => w.document.querySelectorAll("[data-binder]").length === 1);
   // The first binder cannot be deleted.
   await go("binder=main", () => q(p + ".binder-more"));
   q(p + ".binder-more").click();

@@ -14,7 +14,7 @@ await pg.exec(`create role anon; create role authenticated; create schema auth; 
  grant usage on schema auth,storage,public to anon,authenticated;
  alter default privileges in schema public grant all on tables to anon,authenticated;
  alter default privileges in schema public grant execute on functions to anon,authenticated;`);
-for (const name of ["001_choir", "002_sharing", "003_versions", "004_link_passcodes", "005_binders"])
+for (const name of ["001_choir", "002_sharing", "003_versions", "004_link_passcodes", "005_binders", "006_delete_account"])
   await pg.exec(readFileSync(new URL(`../supabase/migrations/${name}.sql`, import.meta.url), "utf8"));
 const users = new Map();
 const part = (o) => Buffer.from(JSON.stringify(o)).toString("base64url");
@@ -63,6 +63,7 @@ const answer = async (req, body) => {
       `select public.${name}(${keys.map((k, i) => `${k} => $${i + 1}`).join()}) r`,
       keys.map((k) => body[k]),
     );
+    if (name === "delete_choir_account") for (const [email, id] of users) if (id === uid) users.delete(email);
     return [200, rows[0].r === "" ? null : rows[0].r];
   } catch (error) {
     console.log(name, error.message);

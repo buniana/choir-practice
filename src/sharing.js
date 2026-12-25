@@ -152,13 +152,31 @@ async function setVisible(id, entries, visible) {
 // What is being shared: { ids, whole, binder }.
 async function startSharing(list, binder) {
   if (list.length > 1) return pickScores(list, binder);
-  // With one score there is nothing to pick.
-  const [{ id, song }] = list,
-    shares = (mine?.shares || []).filter((s) => (s.whole ? (s.binder || mainBinder) === binder : s.scores.includes(id)));
-  if (!shares.length) return shareScore(id, song.title);
-  if (shares.length === 1) return showShare(shares[0]);
-  showLinks(shares);
+  // With one score there is nothing to pick, but it is still the binder that is shared.
+  return shareBinder(list, binder);
 }
+function shareBinder(list, binder) {
+  const whole = wholeShare(binder);
+  return whole ? showShare(whole) : share({ ids: list.map(({ id }) => id), whole: true, binder });
+}
+// Straight on to the next step: sign in, set a passcode, or copy the link there is.
+let starting = false;
+async function share(what) {
+  if (starting) return;
+  starting = true;
+  try {
+    await signThen(what);
+  } catch (error) {
+    shareSheet(
+      what.me ? say("登录", "Sign in") : what.whole ? say("分享谱夹", "Share binder") : say("分享乐谱", "Share score"),
+      `<p role="alert">${friendly(error)}</p>${button("go", say("重试", "Try again"), "solid")}`,
+      { go: () => share(what) },
+    );
+  } finally {
+    starting = false;
+  }
+}
+const shareScore = (id) => share({ ids: [id] });
 // Picking happens on the shelf itself, so nobody has to match names to covers.
 function pickScores(list, binder) {
   const chosen = new Set(),
@@ -234,13 +252,6 @@ function pickScores(list, binder) {
   draw();
   content.querySelector("h1").focus({ preventScroll: true });
 }
-async function shareScore(id, title) {
-  shareSheet(
-    say("分享乐谱", "Share score"),
-    `<p>${plain(title)}<br>${say("仅分享这首乐谱。", "Only this score is shared.")}</p>${button("go", say("分享这首乐谱", "Share this score"), "solid")}${problem}`,
-    { go: () => signThen({ ids: [id] }) },
-  );
-}
 const pendingKey = "choir:sharing";
 const returnAddress = () => location.origin + location.pathname;
 async function signThen(what) {
@@ -251,8 +262,8 @@ async function signThen(what) {
     google = !!(await reply.json()).external?.google;
   } catch {}
   shareSheet(
-    say("登录后开启分享", "Sign in to share"),
-    `<p>${say("登录后可以管理这个谱夹和它的分享链接。团员不用登录，只需要密码。", "Signing in lets you manage this binder and its links. Singers only need the passcode.")}</p>${google ? button("google", say("用 Google 继续", "Continue with Google"), "solid") : ""}${button("email", say("用邮箱继续", "Continue with email"), google ? "" : "solid")}${problem}`,
+    what.me ? say("登录", "Sign in") : say("登录后开启分享", "Sign in to share"),
+    `<p>${what.me ? say("登录后可以分享谱夹，并管理分享链接。", "Signing in lets you share binders and manage their links.") : say("登录后可以管理这个谱夹和它的分享链接。团员不用登录，只需要密码。", "Signing in lets you manage this binder and its links. Singers only need the passcode.")}</p>${google ? button("google", say("用 Google 继续", "Continue with Google"), "solid") : ""}${button("email", say("用邮箱继续", "Continue with email"), google ? "" : "solid")}${problem}`,
     {
       google: async () => {
         localStorage.setItem(pendingKey, JSON.stringify(what));
@@ -337,7 +348,10 @@ async function signedIn(what) {
   localStorage.removeItem(pendingKey);
   await refreshMine();
   asked = true;
-  return create(what);
+  if (!what.me) return create(what);
+  closeFolderSheet();
+  if (location.hash === "#me") await showFolder();
+  else location.hash = "me";
 }
 let draftName = "";
 const sharedTitle = (what) =>
@@ -410,7 +424,7 @@ function setCode(what, share) {
   const text = !what
     ? say("更改后，这个链接的旧密码将失效，请重新分享。其他链接不受影响。", "The old passcode of this link stops working. Share the new one. Other links stay as they are.")
     : !what.whole
-      ? say(`团员输入密码后即可打开这 ${what.ids.length} 首乐谱。`, `Singers enter it to open ${what.ids.length === 1 ? "this score" : `these ${what.ids.length} scores`}.`)
+      ? say(`团员输入密码后即可打开这${what.ids.length === 1 ? "" : ` ${what.ids.length} `}首乐谱。`, `Singers enter it to open ${what.ids.length === 1 ? "this score" : `these ${what.ids.length} scores`}.`)
       : say(`团员输入密码后即可打开「${plain(sharedTitle(what))}」。`, `Singers enter it to open ${plain(sharedTitle(what))}.`);
   const form = shareForm(
     what ? say("设置密码", "Set a passcode") : say("更改密码", "Change passcode"),
@@ -462,11 +476,7 @@ const sameShare = (what) =>
 function confirmShare(what) {
   const share = sameShare(what);
   if (!share) return setCode(what);
-  shareSheet(
-    what.whole ? say("分享谱夹", "Share binder") : say("分享乐谱", "Share score"),
-    `<div class="row"><b>${say("密码", "Passcode")}</b><b>${codeOf(share)}</b></div><p>${what.whole ? plain(shareLabel(share)) + " · " : ""}${countText(what.ids.length)}</p>${button("go", say("复制链接和密码", "Copy link and passcode"), "solid")}${problem}`,
-    { go: () => publish(what, null, part$("[data-do=go]")) },
-  );
+  showShare(share, () => publish(what, null, part$("[data-do=copy]")));
 }
 async function saveCover(main) {
   if (main && mine?.cover && mine.cover !== knownCover(main)) await rpc("save_choir_cover", { new_cover: knownCover(main) });
@@ -555,17 +565,20 @@ async function copyShare(share) {
   if (await copyText(Promise.resolve(shareMessage(share)))) return copiedToast();
   throw shownError(say("无法复制，请检查浏览器设置。", "Copying was blocked by the browser."));
 }
-function showShare(share) {
+async function showShare(share, copy = () => copyShare(share)) {
   const n = share.whole ? listedCount(share.binder) : share.scores.length,
     scope = share.whole
       ? say(`${n} 首 · 之后添加的可单独设置`, `${countText(n)} · you decide for new ones`)
       : n === 1
         ? say("仅这首乐谱", "Only this score")
         : say(`仅所选的 ${n} 首`, `Only these ${n}`);
+  // One score shows its own first page, as on the shelf.
+  const own = !share.whole && n === 1 && (await shelfList()).find((e) => share.scores.includes(e.id)),
+    words = `<div class="grow"><b>${plain(shareLabel(share))}</b><small>${scope}</small></div>`;
   shareSheet(
     share.whole ? say("分享谱夹", "Share binder") : say("分享乐谱", "Share score"),
-    `<div class="foliohead">${share.whole ? coverOf(localBinder(share.binder || mainBinder)) : folderCover()}<div class="grow"><b>${plain(shareLabel(share))}</b><small>${scope}</small></div></div><div class="row"><b>${say("密码", "Passcode")}</b><b>${codeOf(share)}</b></div>${button("copy", say("复制链接和密码", "Copy link and passcode"), "solid")}${button("manage", say("管理分享", "Manage sharing"))}${problem}`,
-    { copy: () => copyShare(share), manage: () => manageShare(share) },
+    `${own ? `<div class="imported"><span class="sheetcover" aria-hidden="true">${coverLines(own.song)}</span>${words}</div>` : `<div class="foliohead">${share.whole ? coverOf(localBinder(share.binder || mainBinder)) : folderCover()}${words}</div>`}<div class="row"><b>${say("密码", "Passcode")}</b><b>${codeOf(share)}</b></div>${button("copy", say("复制链接和密码", "Copy link and passcode"), "solid")}${button("manage", say("管理分享", "Manage sharing"))}${problem}`,
+    { copy, manage: () => manageShare(share) },
   );
 }
 function manageShare(share) {
@@ -573,7 +586,7 @@ function manageShare(share) {
     `<button type="button" class="listitem ${look}" data-do="${name}">${folderIcon(icon, 24)}<div class="grow"><b>${title}</b><small>${note}</small></div></button>`;
   shareSheet(
     say("管理分享", "Manage sharing"),
-    `<div class="sheetmenu">${row("copy", "link", say("复制链接和密码", "Copy link and passcode"), say("正在分享：", "Sharing: ") + (plain(shareLabel(share))))}${row("code", "lock", say("更改密码", "Change passcode"), say("当前密码：", "Current passcode: ") + codeOf(share))}${row("view", "eye", say("预览", "Preview"), say("查看团员看到的页面", "See what singers see"))}${row("out", "out", say("退出登录", "Sign out"), plain(account?.email || ""))}${row("stop", "close", say("关闭分享", "Stop sharing"), say("链接将立即失效", "The link stops working at once"), "trash")}</div>${problem}`,
+    `<div class="sheetmenu">${row("copy", "link", say("复制链接和密码", "Copy link and passcode"), say("正在分享：", "Sharing: ") + (plain(shareLabel(share))))}${row("code", "lock", say("更改密码", "Change passcode"), say("当前密码：", "Current passcode: ") + codeOf(share))}${row("view", "eye", say("预览", "Preview"), say("查看团员看到的页面", "See what singers see"))}${row("stop", "close", say("关闭分享", "Stop sharing"), say("链接将立即失效", "The link stops working at once"), "trash")}</div>${problem}`,
     {
       copy: () => copyShare(share),
       code: () => setCode(null, share),
@@ -581,13 +594,9 @@ function manageShare(share) {
         // Whoever set the passcode does not have to type it.
         try {
           localStorage.setItem(guestKey(share.token), codeOf(share));
+          sessionStorage.setItem(previewKey, JSON.stringify({ token: share.token, from: location.href }));
         } catch {}
         location.assign(shareURL(share));
-      },
-      out: async () => {
-        await db.auth.signOut({ scope: "local" });
-        await findAccount();
-        await afterSharing();
       },
       stop: () =>
         shareSheet(
@@ -614,6 +623,82 @@ function showLinks(shares = mine.shares) {
     `<div class="failedlist" tabindex="0">${shares.map((s, i) => `<button type="button" class="listitem" data-share="${i}"><span class="note">${folderIcon("link", 24)}</span><div class="grow"><b>${plain(shareLabel(s))}</b><small>${s.whole ? say(`整个谱夹 · ${listedCount(s.binder)} 首`, `Whole binder · ${countText(listedCount(s.binder))}`) : say("仅包含所选乐谱", "Only the chosen scores")}</small></div>${folderIcon("next", 20)}</button>`).join("")}</div>`,
   );
   for (const row of sheet.querySelectorAll("[data-share]")) row.onclick = () => manageShare(shares[row.dataset.share]);
+}
+
+// The account ------------------------------------------------------------------
+// What belongs to the account and not to one link: who is signed in, everything
+// that is shared, the language and signing out.
+function showMe() {
+  part$(".nav").hidden = true;
+  const row = (name, icon, title, note, look = "") =>
+      `<button type="button" class="listitem ${look}" data-do="${name}">${folderIcon(icon, 24)}<div class="grow"><b>${title}</b><small>${note}</small></div></button>`,
+    shares = (account && mine?.shares) || [],
+    picture = (s) =>
+      s.whole
+        ? coverOf(localBinder(s.binder || mainBinder) || { cover: mine.cover }, "mini ")
+        : `<span class="note">${folderIcon("note", 24)}</span>`,
+    note = (s) =>
+      s.whole
+        ? say("整个谱夹", "Whole binder")
+        : s.scores.length === 1
+          ? say("仅这首乐谱", "Only this score")
+          : say(`仅所选的 ${s.scores.length} 首`, `Only these ${s.scores.length}`);
+  const list = shares.length
+    ? shares.map((s, i) => `<button type="button" class="listitem" data-share="${i}">${picture(s)}<div class="grow"><b>${plain(shareLabel(s))}</b><small>${note(s)} · ${say("密码", "Passcode")} ${codeOf(s)}</small></div>${folderIcon("next", 20)}</button>`).join("")
+    : `<small class="library-empty">${say("还没有分享", "Nothing is shared yet")}</small>`;
+  part$(".content").innerHTML = `<div class="row"><button type="button" class="page-tool back" aria-label="${say("返回", "Back")}">${folderIcon("back", 24)}</button></div>
+<div class="me"><h1>${say("我的", "Me")}</h1>${account ? `<small>${plain(account.email || "")}</small>` : `<p class="plain">${say("登录后可以分享谱夹，并管理分享链接。乐谱仍保存在此设备。", "Signing in lets you share binders and manage their links. Scores stay on this device.")}</p>${button("in", say("登录", "Sign in"), "solid")}${problem}`}</div>
+${account ? `<section class="library-group"><div class="row"><h2>${say("正在分享", "Shared")}</h2></div>${list}</section>` : ""}
+<section class="library-group"><div class="row"><h2>${say("设置", "Settings")}</h2></div><div class="sheetmenu">${row("language", "language", say("语言", "Language"), otherLanguage)}${account ? row("out", "out", say("退出登录", "Sign out"), say("乐谱会保留在此设备", "Scores stay on this device"), "trash") + row("erase", "trash", say("删除账号", "Delete account"), say("关闭所有分享，并删除已上传的乐谱", "Stops all sharing and deletes uploaded scores"), "trash") : ""}</div></section>
+<small class="folder-status" role="status"></small>`;
+  const on = (name, run) => {
+    const target = part$(`.content [data-do=${name}]`);
+    if (target) target.onclick = run;
+  };
+  part$(".back").onclick = () => (location.hash = "");
+  for (const b of part$(".content").querySelectorAll("[data-share]")) b.onclick = () => showShare(shares[b.dataset.share]);
+  on("language", switchLanguage);
+  on("in", () => share({ me: true }));
+  on("out", askSignOut);
+  on("erase", askDeleteAccount);
+  refreshOnce();
+}
+function askSignOut() {
+  shareSheet(
+    say("退出登录？", "Sign out?"),
+    `<p>${say("已分享的链接仍然有效，乐谱会保留在此设备。再次分享或管理链接时需要重新登录。", "Links you have shared keep working, and scores stay on this device. You need to sign in again to share or manage links.")}</p>${button("sure", say("退出登录", "Sign out"), "solid remove")}${button("keep", say("取消", "Cancel"))}${problem}`,
+    {
+      sure: async () => {
+        await db.auth.signOut({ scope: "local" });
+        await findAccount();
+        await showFolder();
+      },
+      keep: closeFolderSheet,
+    },
+  );
+}
+function askDeleteAccount() {
+  const n = mine?.shares.length || 0;
+  shareSheet(
+    say("删除账号？", "Delete your account?"),
+    `<p>${n ? say(`正在分享的 ${n} 个链接将立即失效，团员无法再打开。`, `${n === 1 ? "The link you share stops" : `The ${n} links you share stop`} working at once.`) + "<br>" : ""}${say("邮箱和已上传的乐谱将从服务器删除，无法恢复。此设备上的乐谱会保留。", "Your email address and uploaded scores are deleted from the server for good. Scores on this device stay.")}</p>${button("sure", say("删除账号", "Delete account"), "solid remove")}${button("keep", say("取消", "Cancel"))}${problem}`,
+    {
+      sure: async () => {
+        try {
+          await rpc("delete_choir_account");
+        } catch (error) {
+          // Before 006_delete_account.sql has run.
+          if (error?.code !== "PGRST202") throw error;
+          throw shownError(say("暂时无法删除账号，请稍后重试。", "Accounts cannot be deleted right now. Please try again later."));
+        }
+        await db.auth.signOut({ scope: "local" });
+        await findAccount();
+        await showFolder();
+        folderSheet(say("账号已删除", "Account deleted"), `<p>${say("分享链接已失效，此设备上的乐谱仍然保留。", "Your links no longer work. The scores on this device are still here.")}</p>`);
+      },
+      keep: closeFolderSheet,
+    },
+  );
 }
 
 // Who sees a new score ---------------------------------------------------------
@@ -670,8 +755,8 @@ async function finishLogin(code) {
   await findAccount();
   await showFolder();
   if (failed && !account)
-    return folderSheet(say("未能登录", "Not signed in"), `<p>${say("登录链接已失效，或打开的浏览器不同。请重新点「分享」。", "The link has expired or opened in another browser. Please tap Share again.")}</p>`);
-  if (what?.ids && !folder.hidden)
+    return folderSheet(say("未能登录", "Not signed in"), `<p>${say("登录链接已失效，或打开的浏览器不同。请重新登录。", "The link has expired or opened in another browser. Please sign in again.")}</p>`);
+  if ((what?.ids || what?.me) && !folder.hidden)
     try {
       await signedIn(what);
     } catch (error) {
@@ -687,7 +772,10 @@ function guestPage(html) {
   folder.hidden = false;
   closeFolderSheet();
   part$(".device").lang = document.documentElement.lang;
-  part$(".content").innerHTML = html;
+  part$(".content").innerHTML = previewing
+    ? `<div class="row"><button type="button" class="page-tool back" aria-label="${say("退出预览", "Leave the preview")}">${folderIcon("back", 24)}</button><span class="grow">${say("预览", "Preview")}</span></div>${html}`
+    : html;
+  if (previewing) part$(".back").onclick = leavePreview;
 }
 const shareTitle = (d) =>
   d.whole ? d.title : d.count === 1 ? d.first : say(`${d.first} 等 ${d.count} 首`, `${d.first} and ${d.count - 1} more`);
@@ -762,7 +850,7 @@ async function openGuestScore(token, code, id, options) {
   const bytes = Uint8Array.from(atob(data.content), (c) => c.charCodeAt(0));
   const song = await readScore(new File([bytes], data.filename));
   song.title = data.title;
-  followVersion(id, song);
+  if (!previewing) followVersion(id, song);
   folder.hidden = true;
   openPlayer(song, options);
   return true;

@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { PGlite } from "@electric-sql/pglite";
 // The real migrations on a real Postgres, with only Supabase's own schemas faked.
-async function database(last = "005") {
+async function database(last = "006") {
   const pg = new PGlite();
   await pg.exec(`
  create role anon; create role authenticated;
@@ -16,7 +16,7 @@ async function database(last = "005") {
  -- Supabase opens whatever is created later to both roles.
  alter default privileges in schema public grant all on tables to anon,authenticated;
  alter default privileges in schema public grant execute on functions to anon,authenticated;`);
-  for (const name of ["001_choir", "002_sharing", "003_versions", "004_link_passcodes", "005_binders"].filter((n) => n.slice(0, 3) <= last))
+  for (const name of ["001_choir", "002_sharing", "003_versions", "004_link_passcodes", "005_binders", "006_delete_account"].filter((n) => n.slice(0, 3) <= last))
     await pg.exec(readFileSync(`supabase/migrations/${name}.sql`, "utf8"));
   const users = [crypto.randomUUID(), crypto.randomUUID()];
   for (const id of users) await pg.query("insert into auth.users values($1,$2,now())", [id, id + "@example.org"]);
@@ -359,5 +359,39 @@ test("运行 005 后，已经发出的链接、密码和旧页面都照常", asy
   assert.deepEqual(await call("my_choir_binder"), before);
   assert.deepEqual(await open(), seen);
   assert.deepEqual((await call("my_choir_binders")).shares, before.shares);
+  await pg.close();
+});
+test("删除账号会清掉服务器上的全部内容，链接失效，别人的不受影响", async () => {
+  const { pg, as, call, add } = await database();
+  const tokens = [];
+  for (const who of [0, 1]) {
+    await as(who);
+    await call("save_choir_binder", "谱夹" + who, "2468");
+    await add("a");
+    await add("b");
+    await call("save_choir_group", "g", "第二个", "13", ["b"]);
+    await call("create_choir_share", null, "2468");
+    await call("create_choir_share", ["a"], "1357");
+    await call("share_choir_group", "g", "1111");
+    tokens.push((await call("my_choir_binders")).shares.map((s) => s.token));
+  }
+  assert.deepEqual(tokens.map((t) => t.length), [3, 3]);
+  await as("singer");
+  await assert.rejects(call("delete_choir_account"), /permission denied/);
+  await as(0);
+  await call("delete_choir_account");
+  assert.equal(await call("my_choir_binders"), null);
+  // The browser may still hold a sign-in for a while: it opens nothing new.
+  await assert.rejects(call("save_choir_binder", "又来", "2468"), /foreign key/);
+  await as("singer");
+  for (const token of tokens[0]) assert.deepEqual(await call("open_choir_share", token), { state: "missing" });
+  for (const token of tokens[1]) assert.equal((await call("open_choir_share", token)).state, "passcode");
+  await as("admin");
+  const count = async (table) => (await pg.query(`select count(*)::int n from ${table}`)).rows[0].n;
+  assert.equal(await count("auth.users"), 1);
+  assert.equal(await count("public.choir_binders"), 1);
+  assert.equal(await count("public.choir_binder_scores"), 2);
+  assert.equal(await count("public.choir_groups"), 1);
+  assert.equal(await count("public.choir_shares"), 3);
   await pg.close();
 });

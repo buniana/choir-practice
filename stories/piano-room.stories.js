@@ -80,7 +80,7 @@ export const 按钮和切换 = () =>
 
 export const 弹窗和列表 = () =>
   doc("弹窗和列表", "弹窗里的列表用单独的图标，对齐第一行字。歌的列表用方块和音符，分隔线从文字开始。圆的是按钮，方的是内容。", `<h2>弹窗</h2>${parts(
-    `<div class="framed"><div class="rm-sheet">${p.head("管理分享")}${p.row("link", "复制链接和密码", "正在分享：晚风里的歌 等 2 首")}${p.row("lock", "更改密码", "当前密码：1357")}${p.row("preview", "预览", "查看团员看到的页面")}${p.row("signOut", "退出登录", "lina@example.org")}${p.row("close", "关闭分享", "链接将立即失效", "danger")}</div></div>`,
+    `<div class="framed"><div class="rm-sheet">${p.head("管理分享")}${p.row("link", "复制链接和密码", "正在分享：晚风里的歌 等 2 首")}${p.row("lock", "更改密码", "当前密码：1357")}${p.row("preview", "预览", "查看团员看到的页面")}${p.row("close", "关闭分享", "链接将立即失效", "danger")}</div></div>`,
     `<div class="framed"><div class="rm-sheet">${p.head("选择你的声部")}${p.voiceRow("女高声部", "treble", true)}${p.voiceRow("女低声部", "treble", false)}${p.voiceRow("男高声部", "treble8", false)}${p.voiceRow("男低声部", "bass", false)}</div></div>`,
     `<div class="framed"><div class="rm-sheet">${p.head("登录后开启分享", "登录后可以管理这个谱夹和它的分享链接。团员不用登录，只需要密码。", "two")}<div class="rm-stack">${p.button("用 Google 继续")}${p.button("用邮箱继续", "secondary")}</div></div></div>`)}
 <h2>页面上的列表</h2>${parts(["晚风里的歌", "清晨练声", "归途"].map((t) => p.pageRow(t, "16 小节 · 4 个声部")).join(""))}`);
@@ -100,6 +100,47 @@ export const 练习页的栏 = () =>
 export const 底部导航 = () =>
   doc("底部导航", "浮在页面上，只有选中的写名字，所以不只靠颜色。加号单独放在旁边。会动的在「组件/谱夹」。", `<h2>三个标签</h2><div class="parts">${[0, 1, 2].map((i) => `<div style="width:390px;max-width:100%">${p.nav(i)}</div>`).join("")}</div>`);
 
+// Signing out sat under one link's settings, though it is about the whole
+// account. The first way in is in the app now.
+export const 个人界面 = () => {
+  const phone = (html, foot) => `<div class="rm-phone" style="margin:0"><div class="page">${html}</div><div class="foot">${foot}</div></div>`;
+  const head = (text, ...tools) => `<header><h1>${text}</h1>${tools.join("")}</header>`;
+  const me = p.round("account", "我的");
+  const four = (at) =>
+    `<nav class="rm-nav" aria-label="主导航"><span>${[["binder", "谱夹"], ["song", "全部乐谱"], ["history", "最近练习"], ["account", "我的"]].map(([name, text], i) => `<button data-tab="${i}" aria-label="${text}"${i === at ? ' aria-current="page"' : ""}>${icon(i === at && i < 3 ? name + "On" : name)}${i === at ? text : ""}</button>`).join("")}</span><button aria-label="添加">${icon("add", 26)}</button></nav>`;
+  const home = (tools) => `${head("谱夹", ...tools)}${p.resume("23", "晚风里的歌", "冬季音乐会 · 第 5 小节")}<h2>我管理的谱夹</h2><div class="rm-binders">${p.binder("23", "冬季音乐会", "6 首 · 分享中")}${p.binder("13", "日常练声", "3 首")}</div>`;
+  const shares = `<h2>正在分享</h2>${p.pageRow("冬季音乐会", "整个谱夹 · 密码 2468", "forward").replace(/<i>.*?<\/i>/s, `<img src="${p.coverUrl("23")}" alt="" style="width:44px;height:44px;border-radius:var(--rm-r-tile)">`)}${p.pageRow("归途", "仅这首乐谱 · 密码 1357", "forward")}`;
+  const settings = (out) => `<h2>设置</h2>${p.row("language", "语言", "Switch to English")}${out ? p.row("signOut", "退出登录", "乐谱会保留在此设备", "danger") + p.row("trash", "删除账号", "关闭所有分享，并删除已上传的乐谱", "danger") : ""}`;
+  const mail = `<small style="display:block;margin:-8px 4px 0;color:var(--rm-muted)">lina@example.org</small>`;
+  const back = `<div class="bar">${p.round("back", "返回")}<span></span></div>`;
+  const signIn = `<p style="margin:0 4px 16px;color:var(--rm-muted)">登录后可以分享谱夹，并管理分享链接。乐谱仍保存在此设备。</p>${p.button("登录")}`;
+  const set = (list) => `<div class="parts" style="gap:24px">${list.map(([t, html]) => `<div style="width:390px;max-width:100%"><small>${t}</small>${html}</div>`).join("")}</div>`;
+  return doc("个人界面", "退出登录现在放在某个链接的「管理分享」里，但它管的是整个账号。这里把账号、正在分享的链接和语言放到一起。比较过两种入口，2026 年 12 月 25 日选了方案一，已经用到网站里。", `
+<h2>方案一：右上角（已采用）</h2>${set([["首页：人像图标代替语言图标", phone(home([me]), p.nav(0))], ["我的", phone(back + head("我的") + mail + shares + settings(true), "")], ["未登录", phone(back + head("我的") + signIn + settings(false), "")]])}
+<h2>方案二：底部第四个（未采用）</h2>${set([["首页：语言图标不变", phone(home([p.round("language", "Switch to English")]), four(0))], ["我的", phone(head("我的") + mail + shares + settings(true), four(3))]])}`);
+};
+
+// Waiting for approval. The email with a link goes: signing in by email took one
+// every time, and only two an hour can be sent. Everything here is there already.
+export const 登录 = () => {
+  const field = (label, type, value, extra = "", hint = "") =>
+    `<div class="rm-label"><span>${label}</span>${extra}</div><input class="rm-field" type="${type}" aria-label="${label}" value="${value}" placeholder="${hint}"><div style="height:20px"></div>`;
+  const mail = field("邮箱", "email", "lina@example.org");
+  const wrong = (text) => `<p style="margin:-8px 8px 16px;font:var(--rm-small);color:var(--rm-danger)">${text}</p>`;
+  const sheet = (title, body, note = "", lines = "one") => `<div class="framed"><div class="rm-sheet">${p.head(title, note, lines)}${note ? "" : '<div style="height:8px"></div>'}${body}</div></div>`;
+  const stack = (...b) => `<div class="rm-stack">${b.join("")}</div>`;
+  const forgot = "<button>忘记密码</button>";
+  const list = [
+    ["1 点登录", sheet("登录", stack(p.button("用 Google 继续"), p.button("用邮箱继续", "secondary")), "登录后可以分享谱夹，并管理分享链接。")],
+    ["2 用邮箱继续", sheet("用邮箱登录", mail + field("密码", "password", "12345678", forgot) + stack(p.button("登录"), p.button("注册新账号", "secondary")))],
+    ["3 注册新账号", sheet("注册新账号", mail + field("密码", "password", "", "<small style=\"color:var(--rm-muted)\">至少 8 位</small>") + stack(p.button("注册"), p.button("返回登录", "secondary")), "请确认邮箱无误，忘记密码时需要用它重设。")],
+    ["4 密码错误", sheet("用邮箱登录", mail + field("密码", "password", "1234567", forgot) + wrong("邮箱或密码错误。") + stack(p.button("登录"), p.button("注册新账号", "secondary")))],
+    ["5 忘记密码", sheet("重设密码", mail + p.button("发送邮件"), "重设密码的链接将发送到注册时的邮箱。")],
+    ["6 点邮件里的链接以后", sheet("设置新密码", field("新密码", "password", "", "<small style=\"color:var(--rm-muted)\">至少 8 位</small>") + p.button("保存并登录"))],
+  ];
+  return doc("登录", "Google 放第一个，邮箱和密码放第二个，不再每次发登录邮件。只有忘记密码时才发邮件。", `<div class="parts" style="gap:24px">${list.map(([t, html]) => `<div class="step" style="width:390px;max-width:100%"><small style="display:block;margin-bottom:8px">${t}</small>${html}</div>`).join("")}</div>`);
+};
+
 // Several binders, as first agreed. The app has its own now.
 export const 可以点的谱夹 = () => {
   const names = Object.fromEntries(themes.flatMap(([, , list]) => list));
@@ -114,7 +155,7 @@ export const 可以点的谱夹 = () => {
   const box = node(`<div class="rm-phone"><div class="page"></div><div class="foot"></div><div class="over"></div></div>`);
   const page = box.querySelector(".page"), foot = box.querySelector(".foot"), over = box.querySelector(".over");
   const safe = (text) => Object.assign(document.createElement("i"), { textContent: text }).innerHTML;
-  const head = (text) => `<header><h1>${text}</h1>${text === "谱夹" ? p.round("share", "分享") : ""}${p.round("language", "Switch to English")}</header>`;
+  const head = (text) => `<header><h1>${text}</h1>${p.round("account", "我的")}</header>`;
   const show = (html) => {
     page.innerHTML = html;
     page.scrollTop = 0;

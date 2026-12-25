@@ -14,12 +14,13 @@
 - 15 分钟内输错 15 个不同的密码，这个链接会暂停打开，直到这段时间过去。重复输同一个错误密码只算一次。
 - 链接里没有密码。复制出来的消息里有，团员也可以把整段消息粘贴到密码框，会自动取出密码。输入一次后，这个浏览器会记住。
 - 早期发出的链接把密码放在 # 后面，仍然能打开，会自动填好密码。
+- 分享者可以在「我的」里删除账号：邮箱、已上传的乐谱、链接和密码都从服务器删除，链接立即失效，无法恢复。设备里的乐谱保留。
 - 单首上限 5 MB，每个账号最多 100 首，合计约 45 MB。
 - 项目所有者能在 Supabase 后台看到所有上传的乐谱和密码。开放给其他团之前要告诉他们。
 
 ## 数据库
 
-所有表都禁止直接读写，只能通过 `002_sharing.sql`、`003_versions.sql`、`004_link_passcodes.sql` 和 `005_binders.sql` 里的函数。`choir_binders` 是每个账号的第一个谱夹，也存放全部已上传的乐谱；其他谱夹在 `choir_groups`。`001_choir.sql` 是早期按邮箱名单授权单首乐谱的做法，页面已经不用，表还留着。
+所有表都禁止直接读写，只能通过 `002_sharing.sql`、`003_versions.sql`、`004_link_passcodes.sql`、`005_binders.sql` 和 `006_delete_account.sql` 里的函数。`choir_binders` 是每个账号的第一个谱夹，也存放全部已上传的乐谱；其他谱夹在 `choir_groups`。`001_choir.sql` 是早期按邮箱名单授权单首乐谱的做法，页面已经不用，表还留着。
 
 `npm test` 用 PGlite 运行真实的迁移脚本检查这些规则。`tests/fake-supabase.js` 用同一份脚本模拟整个服务，可以在浏览器里点完整流程：
 
@@ -29,7 +30,7 @@ node tests/fake-supabase.js 5400
 
 ## 配置现有项目 choir-practice
 
-1. SQL Editor：运行 [002_sharing.sql](../supabase/migrations/002_sharing.sql) 一次。`001_choir.sql` 已经运行过，不要重复。然后运行 [003_versions.sql](../supabase/migrations/003_versions.sql)、[004_link_passcodes.sql](../supabase/migrations/004_link_passcodes.sql) 和 [005_binders.sql](../supabase/migrations/005_binders.sql) 各一次。每个文件都只运行一次，按编号顺序，先于合并对应的代码。
+1. SQL Editor：运行 [002_sharing.sql](../supabase/migrations/002_sharing.sql) 一次。`001_choir.sql` 已经运行过，不要重复。然后运行 [003_versions.sql](../supabase/migrations/003_versions.sql)、[004_link_passcodes.sql](../supabase/migrations/004_link_passcodes.sql)、[005_binders.sql](../supabase/migrations/005_binders.sql) 和 [006_delete_account.sql](../supabase/migrations/006_delete_account.sql) 各一次。每个文件都只运行一次，按编号顺序，先于合并对应的代码。
 2. Authentication → URL Configuration：Site URL 填正式网址 `https://choir-practice-rouge.vercel.app`，Redirect URLs 加上 `https://choir-practice-rouge.vercel.app/**`。
 3. Vercel → Settings → Environment Variables：添加 `SUPABASE_URL` 和 `SUPABASE_PUBLISHABLE_KEY`（以 `sb_publishable_` 开头），然后重新部署。不要填 secret 或 service_role 密钥。
 

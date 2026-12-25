@@ -1,7 +1,7 @@
 try {
-  restore(JSON.parse(localStorage.getItem(storageKey)));
+  restore(JSON.parse(deviceMemory().getItem(storageKey)));
   // The same part in another score is found by its name, never by its position.
-  const known = localStorage.getItem("choir:voice-name"),
+  const known = deviceMemory().getItem("choir:voice-name"),
     same = standardNames.indexOf(known);
   if (!voiced && same >= 0 && same === standardNames.lastIndexOf(known)) {
     setPart(same);
@@ -193,7 +193,7 @@ function share() {
     root.inert = true;
     folder.classList.add("over");
     folder.hidden = false;
-    return shareScore(id, song.title);
+    return shareScore(id);
   }
   panelTitle(uiText("分享练习"), q(".share"));
   info(
