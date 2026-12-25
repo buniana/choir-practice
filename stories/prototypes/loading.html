@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>下载乐谱的画面</title>
+<meta name="claude:search" content="合唱练习的下载画面原型：在新设备登录后下载乐谱时显示。唱片机的唱片转动，唱臂落下，下面有进度条、百分比和正在做的事。可以切换下载中、网络中断和完成三种状态，也可以重新播放。">
+<!-- FONTS -->
+<style>
+/* A new part, waiting for approval: nothing there showed a wait with a known
+   length. Colours, type and buttons are the ones there are. */
+:root{--rm-bg:#fbf9f2;--rm-card:#efe9db;--rm-ink:#22201b;--rm-muted:#5b5548;--rm-edge:#ddd2bc;--rm-r-card:28px;--font:"Room Latin","Room Chinese",-apple-system,"PingFang SC","Noto Sans SC",sans-serif}
+*{box-sizing:border-box;margin:0}
+body{background:var(--rm-bg);color:var(--rm-ink);font:400 15px/23px var(--font);min-height:100dvh;display:flex;flex-direction:column;align-items:center}
+.phone{flex:1;width:100%;max-width:520px;display:grid;place-items:center;padding:24px 16px}
+.load{width:min(100%,280px);display:grid;justify-items:center;text-align:center}
+.logo{position:relative;width:160px;height:160px;border-radius:var(--rm-r-card);overflow:hidden}
+.logo img{position:absolute;display:block;user-select:none;-webkit-user-drag:none}
+.logo .full{inset:0;width:100%;height:100%}
+.logo .disc{left:3.516%;top:8.984%;width:85.938%;height:85.938%}
+.logo .arm{transform-origin:87.5% 15.234%;transform:rotate(-13deg);transition:transform .7s cubic-bezier(.4,0,.2,1)}
+.playing .arm{transform:none}
+h1{font-weight:300;font-size:24px;line-height:34px;letter-spacing:-.01em;margin-top:24px}
+.bar{width:100%;height:8px;margin-top:20px;border-radius:99px;background:var(--rm-card);overflow:hidden}
+.bar i{display:block;height:100%;width:100%;border-radius:99px;background:var(--rm-ink);transform:translateX(-100%)}
+.now{width:100%;display:flex;justify-content:space-between;gap:12px;margin-top:8px;font-size:13px;line-height:19px;color:var(--rm-muted)}
+.now span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.now b{font-weight:400;font-variant-numeric:tabular-nums}
+.pill{width:100%;min-height:54px;border:0;border-radius:99px;background:var(--rm-card);color:var(--rm-ink);font:500 17px/24px var(--font);cursor:pointer}
+.solid{background:var(--rm-ink);color:var(--rm-bg)}
+.act{display:grid;gap:12px;width:100%;margin-top:24px}
+[hidden]{display:none!important}
+nav{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;padding:12px 16px 20px;border-top:1px solid var(--rm-edge);width:100%}
+nav button{min-height:44px;padding:0 16px;border:0;border-radius:99px;background:var(--rm-card);color:var(--rm-ink);font:inherit;cursor:pointer}
+nav [aria-pressed=true]{background:var(--rm-ink);color:var(--rm-bg)}
+button:focus-visible{outline:2px solid var(--rm-ink);outline-offset:2px}
+@media(prefers-reduced-motion:reduce){.logo .arm{transition:none}}
+</style>
+</head>
+<body>
+<main class="phone"><div class="load">
+<div class="logo" aria-hidden="true"><img class="full" src="./loading/base.webp" alt=""><img class="disc" src="./loading/disc.webp" alt=""><img class="full" src="./loading/pivot.webp" alt=""><img class="full arm" src="./loading/arm.webp" alt=""></div>
+<h1>正在下载乐谱</h1>
+<div class="bar" role="progressbar" aria-label="下载进度" aria-valuemin="0" aria-valuemax="100"><i></i></div>
+<div class="now"><span role="status"></span><b></b></div>
+<div class="act" hidden><button class="pill solid" id="retry">重试</button><button class="pill" id="later">稍后下载</button></div>
+</div></main>
+<nav aria-label="查看不同状态"><button id="play" aria-pressed="true">下载中</button><button id="fail" aria-pressed="false">网络中断</button><button id="done" aria-pressed="false">完成</button></nav>
+<script>
+{
+const $=s=>document.querySelector(s),songs=["晚风里的歌","清晨练声","归途","山谷回声","星河渡口","雪落无声"];
+const calm=matchMedia("(prefers-reduced-motion:reduce)").matches;
+let at=0,goal=0,speed=0,angle=0,last=0,mode="play",started=0;
+function show(){
+  const p=Math.min(100,Math.round(at)),n=Math.min(songs.length,Math.floor((at-6)/86*songs.length)+1);
+  $(".bar i").style.transform=`translateX(${at-100}%)`;
+  $(".bar").setAttribute("aria-valuenow",p);
+  $(".now b").textContent=p+"%";
+  const text=mode=="fail"?"请检查网络后重试":at<6?"正在查找你的乐谱":at<92?`${songs[n-1]} · ${n} / ${songs.length} 首`:at<100?"正在整理谱夹":`共 ${songs.length} 首`;
+  if($(".now span").textContent!==text)$(".now span").textContent=text;
+  $("h1").textContent=mode=="fail"?"下载中断":at>=100?"下载完成":"正在下载乐谱";
+}
+function tick(t){
+  const dt=Math.min(.05,(t-last)/1000||0);last=t;
+  const on=mode=="play"&&at<100;
+  // The arm comes down first, then the record gets up to speed.
+  if(on&&t-started>650){const pace=13+9*Math.sin(at/5);at=Math.min(goal,at+pace*dt)}
+  speed+=((on&&t-started>500?120:0)-speed)*Math.min(1,dt*(on?2.2:3));
+  if(!calm){angle=(angle+speed*dt)%360;$(".disc").style.transform=`rotate(${angle}deg)`}
+  $(".logo").classList.toggle("playing",on);
+  show();requestAnimationFrame(tick);
+}
+function go(m){
+  mode=m=="done"?"play":m;$(".act").hidden=m!="fail";
+  if(m=="play"){at=0;goal=100;started=performance.now()}
+  if(m=="fail"&&(at<8||at>90))at=52;
+  if(m=="done"){at=goal=100}
+  for(const b of document.querySelectorAll("nav button"))b.setAttribute("aria-pressed",b.id==m);
+}
+$("#play").onclick=()=>go("play");$("#fail").onclick=()=>go("fail");$("#done").onclick=()=>go("done");
+$("#retry").onclick=()=>{mode="play";goal=100;started=performance.now();$(".act").hidden=true;for(const b of document.querySelectorAll("nav button"))b.setAttribute("aria-pressed",b.id=="play")};
+$("#later").onclick=()=>go("play");
+go("play");requestAnimationFrame(tick);
+}
+</script>
+</body>
+</html>
