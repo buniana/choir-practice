@@ -1,6 +1,6 @@
 // Runs the built pages and saves the markup they really produce, so the
 // component stories cannot drift from the app. Output is not committed.
-import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { cpSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { JSDOM } from "jsdom";
 import { IDBFactory } from "fake-indexeddb";
 // The first design of the binders, kept in the archive. The app does not ship it.
@@ -172,4 +172,10 @@ writeFileSync(
     .replace("<!-- BINDER_STYLES -->", () => styles)
     .replace("<!-- COVER -->", () => cover),
 );
+writeFileSync(
+  "stories/generated/prototypes/loading.html",
+  readFileSync("stories/prototypes/loading.html", "utf8").replace("<!-- FONTS -->", '<link rel="stylesheet" href="../app/fonts/room.css">'),
+);
+cpSync("stories/prototypes/loading", "stories/generated/prototypes/loading", { recursive: true });
+cpSync("stories/prototypes/loading-bar", "stories/generated/prototypes/loading-bar", { recursive: true });
 console.log("已截取 " + Object.keys(out).length + " 个组件");

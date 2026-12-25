@@ -81,7 +81,8 @@ async function refreshOnce() {
   } catch {
     return;
   }
-  if ((changed || before !== JSON.stringify(mine)) && part$(".veil").hidden && !folder.hidden && !part$(".pickhead")) showFolder();
+  if ((changed || before !== JSON.stringify(mine)) && part$(".veil").hidden && !folder.hidden && !part$(".pickhead")) await showFolder();
+  bringQuietly();
 }
 const wholeShare = (binder = mainBinder) => mine?.shares.find((s) => s.whole && (s.binder || mainBinder) === binder);
 const cloudGroup = (binder) => mine?.binders?.find((b) => b.local_id === binder);
@@ -381,6 +382,11 @@ async function signedIn(what) {
   localStorage.removeItem(pendingKey);
   await refreshMine();
   asked = true;
+  if (what.me && (await isWaiting()) && (await bringAll())) {
+    history.replaceState(null, "", location.pathname + location.search);
+    return showFolder();
+  }
+  bringQuietly();
   if (!what.me) return create(what);
   closeFolderSheet();
   await openMe();
@@ -671,7 +677,7 @@ function showMe() {
     shares = (account && mine?.shares) || [],
     picture = (s) =>
       s.whole
-        ? coverOf(localBinder(s.binder || mainBinder) || { cover: mine.cover }, "mini ")
+        ? coverOf(localBinder(s.binder || mainBinder) || cloudGroup(s.binder) || { cover: mine.cover }, "mini ")
         : `<span class="note">${folderIcon("note", 24)}</span>`,
     note = (s) =>
       s.whole
@@ -692,6 +698,16 @@ ${account ? `<section class="library-group"><div class="row"><h2>${say("正在�
     if (target) target.onclick = run;
   };
   part$(".back").onclick = () => (location.hash = "");
+  // After "later", or when the first try had no network.
+  isWaiting().then((waiting) => {
+    const rows = part$(".me + .library-group ~ .library-group .sheetmenu");
+    if (!waiting || !rows || rows.querySelector("[data-do=bring]")) return;
+    rows.insertAdjacentHTML("afterbegin", row("bring", "download", say("下载乐谱", "Download scores"), say(`${mine.scores.length} 首已上传的乐谱还不在此设备`, `${countText(mine.scores.length)} not on this device yet`)));
+    on("bring", async () => {
+      if (!(await bringAll())) return;
+      location.hash = "";
+    });
+  });
   for (const b of part$(".content").querySelectorAll("[data-share]")) b.onclick = () => showShare(shares[b.dataset.share]);
   on("language", switchLanguage);
   on("in", () => share({ me: true }));

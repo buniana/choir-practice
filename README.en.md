@@ -20,19 +20,23 @@ Import a MuseScore or MusicXML file, choose a voice part and loop the hard bars.
 - Singers open the link without signing in. They can practise but not change anything.
 - While the whole binder is shared, a newly imported score asks first whether singers should see it. You can keep any score to yourself from its **⋯** menu.
 
+### On another device
+
+Sign in with the same account from the person icon at the top right of the home or import page. Binders and scores you have shared download by themselves, and names, covers and new versions stay in sync. Scores you never shared stay on the first device, so import them again. Deleting a score on one device keeps the copy on the other. The same page has the language, your shared links, sign out and delete account.
+
 ### When a score changes
 
 Choose the new file under **⋯** → **Versions**, or import a file with the same name and tap **Update it**. The name, link and passcode stay the same, and singers get the new version the next time they open it. Each score keeps up to 10 versions that you can view and restore. Earlier versions stay in the sharer's own browser. Singers only see the current one.
 
 ### Add it to your Home Screen
 
-In Safari, tap **Share** → **Add to Home Screen** for more reading space. Email sign-in does not work from the Home Screen, because the link in the email opens in Safari. Sign in and share from Safari instead.
+In Safari, tap **Share** → **Add to Home Screen** for more reading space. Signing in with an email link does not work from the Home Screen, because the link in the email opens in Safari. Sign in and share from Safari instead.
 
 ## What happens to your files
 
 The browser unzips the .mscz or .mxl file and reads the score inside. It can also read .mscx and .musicxml directly. It then draws the staves and lyrics and plays them with a synthesised, piano-like sound. No AI is involved, you do not need MuseScore installed, and nothing is uploaded. A score only goes to Supabase when you choose to share it.
 
-Imported scores and their original files are kept in your current browser (IndexedDB). On a new device you import them again, and clearing the site data removes them, so keep your originals. The built-in demo, *Evening Breeze*, uses music and lyrics written for this project. Real test scores, recordings and deployment settings are not in the repository.
+Imported scores and their original files are kept in your current browser (IndexedDB). Clearing the site data removes them. Shared scores can be downloaded again after you sign in; the rest have to be imported again, so keep your originals. The built-in demo, *Evening Breeze*, uses music and lyrics written for this project. Real test scores, recordings and deployment settings are not in the repository.
 
 ### What it supports
 
@@ -76,7 +80,7 @@ npm run storybook        # opens http://localhost:6006
 npm run storybook:build  # writes a deployable storybook-static/
 ```
 
-Components read their styles straight from the CSS in `src/`, and `tools/story-fixtures.js` takes their markup from the built pages. Run the command again after changing a page. The page 「基础 / 待统一」 lists three places where the interface is not consistent yet. Storybook is in Chinese.
+Components read their styles straight from the CSS in `src/`, and `tools/story-fixtures.js` takes their markup from the built pages. Run the command again after changing a page. Storybook is in Chinese.
 
 | Folder | What is in it |
 | --- | --- |
@@ -90,6 +94,8 @@ Components read their styles straight from the CSS in `src/`, and `tools/story-f
 | `src/notation.js`, `src/player.*` | Parts, playback, tempo, metronome and gestures |
 | `src/start.js`, `src/actions.js` | Page entry, local storage and share links |
 | `src/sharing.js`, `supabase/migrations` | Sign-in, binder links and passcodes, and the page singers open |
+| `src/sync.js` | Downloading your uploaded scores to this device after you sign in |
+| `src/loading.*`, `src/loading` | The download screen: record, staff and baton |
 | `src/analytics.js` | Visit statistics, only on Vercel |
 | `tools`, `tests` | Build, preview, and tests for the interface and database permissions |
 
