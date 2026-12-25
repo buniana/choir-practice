@@ -3,6 +3,19 @@ const root = document.getElementById("ch-phone"),
   all = (s) => Array.from(root.querySelectorAll(s));
 const params = new URLSearchParams(location.hash.slice(1));
 const pageParams = new URLSearchParams(location.search);
+// Whoever shares can look at the page singers get. It starts as a singer's does,
+// keeps nothing, and goes back to where it was opened.
+const previewKey = "choir:preview";
+let previewing = null;
+try {
+  previewing = JSON.parse(sessionStorage.getItem(previewKey));
+  if (previewing && previewing.token !== pageParams.get("s")) previewing = null;
+} catch {}
+const deviceMemory = () => (previewing ? { getItem: () => null, setItem() {}, removeItem() {} } : localStorage);
+function leavePreview() {
+  sessionStorage.removeItem(previewKey);
+  location.assign(previewing.from);
+}
 const trialId = params.get("id");
 const binderTrial =
   !standalone &&
@@ -79,7 +92,9 @@ function openPlayer(song, shared = null) {
     storageKey = "choir:state:" + id;
   q(".name").textContent =
     song.demo && isEnglish ? "Evening Breeze" : song.demoId ? uiText(song.title) : song.title;
-  q(".sub").textContent = song.demo
+  q(".sub").textContent = previewing
+    ? say("预览", "Preview")
+    : song.demo
     ? uiText("打开本机乐谱 ﹀")
     : shared?.single
       ? uiText("有人分享给你")
@@ -120,7 +135,11 @@ function openPlayer(song, shared = null) {
     };
     turned = setTimeout(again, 250);
   });
-  if (shared?.single) {
+  if (shared?.single && previewing) {
+    leadsBack();
+    q(".library").setAttribute("aria-label", say("退出预览", "Leave the preview"));
+    q(".library").onclick = leavePreview;
+  } else if (shared?.single) {
     q(".library").onclick = null;
     q(".library").style.cursor = "default";
   } else if (shared || (shelf && !song.demo && !song.demoId)) {

@@ -100,6 +100,26 @@ export const 练习页的栏 = () =>
 export const 底部导航 = () =>
   doc("底部导航", "浮在页面上，只有选中的写名字，所以不只靠颜色。加号单独放在旁边。会动的在「组件/谱夹」。", `<h2>三个标签</h2><div class="parts">${[0, 1, 2].map((i) => `<div style="width:390px;max-width:100%">${p.nav(i)}</div>`).join("")}</div>`);
 
+// Waiting for a choice. Signing out sat under one link's settings, though it is
+// about the whole account. Rows, headings and buttons are the ones there are;
+// only the person icon is new.
+export const 个人界面 = () => {
+  const phone = (html, foot) => `<div class="rm-phone" style="margin:0"><div class="page">${html}</div><div class="foot">${foot}</div></div>`;
+  const head = (text, ...tools) => `<header><h1>${text}</h1>${tools.join("")}</header>`;
+  const me = p.round("account", "我的");
+  const four = (at) =>
+    `<nav class="rm-nav" aria-label="主导航"><span>${[["binder", "谱夹"], ["song", "全部乐谱"], ["history", "最近练习"], ["account", "我的"]].map(([name, text], i) => `<button data-tab="${i}" aria-label="${text}"${i === at ? ' aria-current="page"' : ""}>${icon(i === at && i < 3 ? name + "On" : name)}${i === at ? text : ""}</button>`).join("")}</span><button aria-label="添加">${icon("add", 26)}</button></nav>`;
+  const home = (tools) => `${head("谱夹", ...tools)}${p.resume("23", "晚风里的歌", "冬季音乐会 · 第 5 小节")}<h2>我管理的谱夹</h2><div class="rm-binders">${p.binder("23", "冬季音乐会", "6 首 · 分享中")}${p.binder("13", "日常练声", "3 首")}</div>`;
+  const shares = `<h2>正在分享</h2>${p.pageRow("冬季音乐会", "整个谱夹 · 密码 2468", "forward").replace(icon("song"), icon("binder"))}${p.pageRow("归途", "仅这首乐谱 · 密码 1357", "forward")}`;
+  const settings = (out) => `<h2>设置</h2>${p.row("language", "语言", "中文")}${out ? p.row("signOut", "退出登录", "lina@example.org") : ""}`;
+  const back = `<div class="bar">${p.round("back", "返回")}<span></span></div>`;
+  const signIn = `<p style="margin:0 4px 16px;color:var(--rm-muted)">登录后可以分享谱夹，并管理分享链接。乐谱仍保存在此设备。</p>${p.button("登录")}`;
+  const set = (list) => `<div class="parts" style="gap:24px">${list.map(([t, html]) => `<div style="width:390px;max-width:100%"><small>${t}</small>${html}</div>`).join("")}</div>`;
+  return doc("个人界面", "退出登录现在放在某个链接的「管理分享」里，但它管的是整个账号。这里把账号、正在分享的链接和语言放到一起。两种入口，页面内容一样。", `
+<h2>方案一：右上角</h2>${set([["首页：人像图标代替语言图标", phone(home([p.round("share", "分享"), me]), p.nav(0))], ["我的", phone(back + head("我的") + shares + settings(true), "")], ["未登录", phone(back + head("我的") + signIn + settings(false), "")]])}
+<h2>方案二：底部第四个</h2>${set([["首页：语言图标不变", phone(home([p.round("share", "分享"), p.round("language", "Switch to English")]), four(0))], ["我的", phone(head("我的") + shares + settings(true), four(3))]])}`);
+};
+
 // Several binders, as first agreed. The app has its own now.
 export const 可以点的谱夹 = () => {
   const names = Object.fromEntries(themes.flatMap(([, , list]) => list));

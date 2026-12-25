@@ -349,7 +349,7 @@ function scoreMenu(entry) {
     listed = place && isListed(entry.id, place.id);
   const items = [
     ...(db
-      ? [["share", uiText("分享"), () => shareScore(entry.id, entry.song.title), uiText("仅分享这首乐谱")]]
+      ? [["share", uiText("分享"), () => shareScore(entry.id), uiText("仅分享这首乐谱")]]
       : []),
     ["versions", uiText("版本管理"), () => showVersions(entry), uiText("查看历史版本，或更新乐谱")],
     ["rename", uiText("重命名"), () => renameScore(entry), uiText("在谱夹和练习页中显示")],

@@ -15,7 +15,7 @@ const letters = {
   namesKey = "choir:names:" + id;
 let customNames = {};
 try {
-  customNames = JSON.parse(localStorage.getItem(namesKey)) || {};
+  customNames = JSON.parse(deviceMemory().getItem(namesKey)) || {};
 } catch {}
 // An icon for a part, next to its own name. The clef on the score stays.
 const roleNames = [["", "高音谱号"], ["lead", "领唱"], ["group", "小组"], ["beatbox", "B-box"]],
@@ -30,7 +30,7 @@ const roleNames = [["", "高音谱号"], ["lead", "领唱"], ["group", "小组"]
           : "";
 let roles = {};
 try {
-  for (const [j, role] of Object.entries(JSON.parse(localStorage.getItem(rolesKey)) || {}))
+  for (const [j, role] of Object.entries(JSON.parse(deviceMemory().getItem(rolesKey)) || {}))
     if (role && roleNames.some(([known]) => known === role)) roles[j] = role;
 } catch {}
 const voices = standardNames.map((name, j) =>
@@ -53,11 +53,11 @@ function renameVoice(index, text, role = "") {
   if (role) roles[index] = role;
   else delete roles[index];
   try {
-    if (Object.keys(roles).length) localStorage.setItem(rolesKey, JSON.stringify(roles));
-    else localStorage.removeItem(rolesKey);
+    if (Object.keys(roles).length) deviceMemory().setItem(rolesKey, JSON.stringify(roles));
+    else deviceMemory().removeItem(rolesKey);
     if (Object.keys(customNames).length)
-      localStorage.setItem(namesKey, JSON.stringify(customNames));
-    else localStorage.removeItem(namesKey);
+      deviceMemory().setItem(namesKey, JSON.stringify(customNames));
+    else deviceMemory().removeItem(namesKey);
   } catch {}
   draw();
 }
@@ -188,7 +188,7 @@ function restore(state) {
 }
 function save() {
   try {
-    localStorage.setItem(
+    deviceMemory().setItem(
       storageKey,
       JSON.stringify({
         v: 7,
@@ -206,7 +206,7 @@ function save() {
       }),
     );
     if (voiced && voices.length > 1)
-      localStorage.setItem("choir:voice-name", standardNames[part]);
+      deviceMemory().setItem("choir:voice-name", standardNames[part]);
   } catch {
     /* Storage may be unavailable in private browsing. */
   }
