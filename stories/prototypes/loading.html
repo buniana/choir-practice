@@ -4,56 +4,106 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>下载乐谱的画面</title>
-<meta name="claude:search" content="合唱练习的下载画面原型：在新设备登录后下载乐谱时显示。唱片机的唱片转动，唱臂落下，下面有进度条、百分比和正在做的事。可以切换下载中、网络中断和完成三种状态，也可以重新播放。">
+<meta name="claude:search" content="合唱练习的下载画面原型：在新设备登录后下载乐谱时显示。唱片机的唱片转动，唱臂落下，下面是丝印质感的进度条，音符在上面跳，还有百分比和正在做的事。可以比较米白、浅绿、奶黄、墨绿、砖红五种颜色，以及五线谱和跳着走两种进度条，也可以切换下载中、网络中断和完成。">
 <!-- FONTS -->
 <style>
 /* A new part, waiting for approval: nothing there showed a wait with a known
    length. Colours, type and buttons are the ones there are. */
 :root{--rm-bg:#fbf9f2;--rm-card:#efe9db;--rm-ink:#22201b;--rm-muted:#5b5548;--rm-edge:#ddd2bc;--rm-r-card:28px;--font:"Room Latin","Room Chinese",-apple-system,"PingFang SC","Noto Sans SC",sans-serif}
 *{box-sizing:border-box;margin:0}
-body{background:var(--rm-bg);color:var(--rm-ink);font:400 15px/23px var(--font);min-height:100dvh;display:flex;flex-direction:column;align-items:center}
+body{font:400 15px/23px var(--font);min-height:100dvh;display:flex;flex-direction:column;align-items:center}
 .phone{flex:1;width:100%;max-width:520px;display:grid;place-items:center;padding:24px 16px}
 .load{width:min(100%,280px);display:grid;justify-items:center;text-align:center}
-.logo{position:relative;width:160px;height:160px;border-radius:var(--rm-r-card);overflow:hidden}
+.logo{position:relative;width:160px;height:160px;border-radius:var(--rm-r-card);overflow:hidden;background:#a9bf9e}
+/* The logo's own colours, to choose from. Without the tile the page is the player. */
+body{--page:var(--rm-bg);--ink:var(--rm-ink);--sub:var(--rm-muted);--soft:var(--rm-card);--on:var(--rm-bg);background:var(--page);color:var(--ink);transition:background .3s}
+[data-c=sage]{--page:#a9bf9e;--sub:var(--rm-ink);--soft:#c6d4bc}
+[data-c=yellow]{--page:#e8c272;--sub:var(--rm-ink);--soft:#f3d9a0}
+[data-c=night]{--page:#35574a;--ink:#f8f0dc;--sub:#d9dccb;--soft:#4a6c5e;--on:#22201b}
+[data-c=red]{--page:#d8694a;--sub:var(--rm-ink);--soft:#e58e74}
+body:not([data-c=cream]) .logo{width:232px;height:232px;background:none;border-radius:0;overflow:visible;margin:-20px 0 -8px}
 .logo img{position:absolute;display:block;user-select:none;-webkit-user-drag:none}
 .logo .full{inset:0;width:100%;height:100%}
 .logo .disc{left:3.516%;top:8.984%;width:85.938%;height:85.938%}
 .logo .arm{transform-origin:87.5% 15.234%;transform:rotate(-13deg);transition:transform .7s cubic-bezier(.4,0,.2,1)}
 .playing .arm{transform:none}
 h1{font-weight:300;font-size:24px;line-height:34px;letter-spacing:-.01em;margin-top:24px}
-.bar{width:100%;height:8px;margin-top:20px;border-radius:99px;background:var(--rm-card);overflow:hidden}
-.bar i{display:block;height:100%;width:100%;border-radius:99px;background:var(--rm-ink);transform:translateX(-100%)}
-.now{width:100%;display:flex;justify-content:space-between;gap:12px;margin-top:8px;font-size:13px;line-height:19px;color:var(--rm-muted)}
+/* Printed like the logo. One unit is 1/512 of the width, as in the drawing. */
+.bar{container-type:inline-size;width:100%;margin-top:16px;--u:calc(100cqw/512)}
+.bar>div{position:relative}
+.bar img{position:absolute;display:block;user-select:none;-webkit-user-drag:none}
+.line{height:calc(114*var(--u))}
+.line .strip{left:0;bottom:0;width:100%}
+.staff{height:calc(150*var(--u))}
+.staff .strip{left:0;top:calc(28*var(--u));width:100%}
+.staff .put{opacity:0;transform-origin:35% 78%}
+.staff .on{opacity:1;animation:land .32s cubic-bezier(.3,1.6,.5,1)}
+@keyframes land{from{transform:scale(1.18,.78)}}
+.note{will-change:transform}
+.now{width:100%;display:flex;justify-content:space-between;gap:12px;margin-top:10px;font-size:13px;line-height:19px;color:var(--sub)}
 .now span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .now b{font-weight:400;font-variant-numeric:tabular-nums}
-.pill{width:100%;min-height:54px;border:0;border-radius:99px;background:var(--rm-card);color:var(--rm-ink);font:500 17px/24px var(--font);cursor:pointer}
-.solid{background:var(--rm-ink);color:var(--rm-bg)}
+.pill{width:100%;min-height:54px;border:0;border-radius:99px;background:var(--soft);color:var(--ink);font:500 17px/24px var(--font);cursor:pointer}
+.solid{background:var(--ink);color:var(--on)}
 .act{display:grid;gap:12px;width:100%;margin-top:24px}
 [hidden]{display:none!important}
-nav{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;padding:12px 16px 20px;border-top:1px solid var(--rm-edge);width:100%}
-nav button{min-height:44px;padding:0 16px;border:0;border-radius:99px;background:var(--rm-card);color:var(--rm-ink);font:inherit;cursor:pointer}
-nav [aria-pressed=true]{background:var(--rm-ink);color:var(--rm-bg)}
-button:focus-visible{outline:2px solid var(--rm-ink);outline-offset:2px}
-@media(prefers-reduced-motion:reduce){.logo .arm{transition:none}}
+nav{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;padding:12px 16px 20px;border-top:1px solid var(--soft);width:100%}
+nav button{min-height:44px;padding:0 16px;border:0;border-radius:99px;background:var(--soft);color:var(--ink);font:inherit;cursor:pointer}
+nav [aria-pressed=true]{background:var(--ink);color:var(--on)}
+button:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+nav+nav{border:0;padding-top:0}nav:has(+nav){padding-bottom:8px}nav{gap:6px}nav button{padding:0 14px}
+@media(prefers-reduced-motion:reduce){.logo .arm{transition:none}.staff .on{animation:none}}
 </style>
 </head>
-<body>
+<body data-c="cream">
 <main class="phone"><div class="load">
-<div class="logo" aria-hidden="true"><img class="full" src="./loading/base.webp" alt=""><img class="disc" src="./loading/disc.webp" alt=""><img class="full" src="./loading/pivot.webp" alt=""><img class="full arm" src="./loading/arm.webp" alt=""></div>
+<div class="logo" aria-hidden="true"><img class="full" data-p="shade" alt=""><img class="disc" src="./loading/disc.webp" alt=""><img class="full" data-p="pivot" alt=""><img class="full arm" data-p="arm" alt=""></div>
 <h1>正在下载乐谱</h1>
-<div class="bar" role="progressbar" aria-label="下载进度" aria-valuemin="0" aria-valuemax="100"><i></i></div>
+<div class="bar" role="progressbar" aria-label="下载进度" aria-valuemin="0" aria-valuemax="100">
+<div class="staff"><img class="strip" data-p="staff" alt=""></div>
+<div class="line" hidden><img class="strip" data-p="track" alt=""><img class="strip fill" data-p="fill" alt=""></div></div>
 <div class="now"><span role="status"></span><b></b></div>
 <div class="act" hidden><button class="pill solid" id="retry">重试</button><button class="pill" id="later">稍后下载</button></div>
 </div></main>
+<nav aria-label="选择颜色"><button id="cream" aria-pressed="true">米白</button><button id="sage" aria-pressed="false">浅绿</button><button id="yellow" aria-pressed="false">奶黄</button><button id="night" aria-pressed="false">墨绿</button><button id="red" aria-pressed="false">砖红</button></nav>
+<nav aria-label="选择进度条"><button id="staff" aria-pressed="true">五线谱</button><button id="line" aria-pressed="false">跳着走</button></nav>
 <nav aria-label="查看不同状态"><button id="play" aria-pressed="true">下载中</button><button id="fail" aria-pressed="false">网络中断</button><button id="done" aria-pressed="false">完成</button></nav>
 <script>
 {
 const $=s=>document.querySelector(s),songs=["晚风里的歌","清晨练声","归途","山谷回声","星河渡口","雪落无声"];
 const calm=matchMedia("(prefers-reduced-motion:reduce)").matches;
+const files={"cream-shade":"./loading/cream-shade.webp","cream-arm":"./loading/cream-arm.webp","cream-pivot":"./loading/cream-pivot.webp","cream-track":"./loading/cream-track.webp","cream-fill":"./loading/cream-fill.webp","cream-staff":"./loading/cream-staff.webp","cream-quarter":"./loading/cream-quarter.webp","cream-eighth":"./loading/cream-eighth.webp","cream-pair":"./loading/cream-pair.webp","sage-shade":"./loading/sage-shade.webp","sage-arm":"./loading/sage-arm.webp","sage-pivot":"./loading/sage-pivot.webp","sage-track":"./loading/sage-track.webp","sage-fill":"./loading/sage-fill.webp","sage-staff":"./loading/sage-staff.webp","sage-quarter":"./loading/sage-quarter.webp","sage-eighth":"./loading/sage-eighth.webp","sage-pair":"./loading/sage-pair.webp","yellow-shade":"./loading/yellow-shade.webp","yellow-arm":"./loading/yellow-arm.webp","yellow-pivot":"./loading/yellow-pivot.webp","yellow-track":"./loading/yellow-track.webp","yellow-fill":"./loading/yellow-fill.webp","yellow-staff":"./loading/yellow-staff.webp","yellow-quarter":"./loading/yellow-quarter.webp","yellow-eighth":"./loading/yellow-eighth.webp","yellow-pair":"./loading/yellow-pair.webp","night-shade":"./loading/night-shade.webp","night-arm":"./loading/night-arm.webp","night-pivot":"./loading/night-pivot.webp","night-track":"./loading/night-track.webp","night-fill":"./loading/night-fill.webp","night-staff":"./loading/night-staff.webp","night-quarter":"./loading/night-quarter.webp","night-eighth":"./loading/night-eighth.webp","night-pair":"./loading/night-pair.webp","red-shade":"./loading/red-shade.webp","red-arm":"./loading/red-arm.webp","red-pivot":"./loading/red-pivot.webp","red-track":"./loading/red-track.webp","red-fill":"./loading/red-fill.webp","red-staff":"./loading/red-staff.webp","red-quarter":"./loading/red-quarter.webp","red-eighth":"./loading/red-eighth.webp","red-pair":"./loading/red-pair.webp"};
+function paint(c){document.body.dataset.c=c;for(const i of document.querySelectorAll("[data-p]"))i.src=files[c+"-"+i.dataset.p]}
+// Heads sit on the staff: x, half steps above the bottom line, which picture.
+// size and head are where the picture's (first) note head is, in units.
+const art={quarter:{w:60,h:86,x:20,y:66},eighth:{w:60,h:86,x:20,y:66},pair:{w:94,h:98,x:18.8,y:76.4}};
+const slots=[[112,2,"quarter"],[172,3,"eighth"],[234,1,"pair"],[330,4,"quarter"],[388,2,"eighth"],[444,3,"pair"]];
+const units=n=>`calc(${n}*var(--u))`,level=step=>28+105.8-8.5*step;
+function add(box,kind,name){const i=new Image(),a=art[kind];i.dataset.p=kind;i.alt="";i.className=name;i.style.width=units(a.w);i.style.left=i.style.top=0;box.append(i);return i}
+const put=slots.map(([x,step,kind])=>{const i=add($(".staff"),kind,"put");i.style.left=units(x-art[kind].x);i.style.top=units(level(step)-art[kind].y);return i});
+const hopper=add($(".staff"),"eighth","note"),walker=add($(".line"),"eighth","note");
+const place=(i,x,y,turn=0)=>{const a=art.eighth;i.style.transformOrigin=`${a.x/a.w*100}% ${a.y/a.h*100}%`;i.style.transform=`translate(${units(x-a.x)},${units(y-a.y)}) rotate(${turn}deg)`};
+let look="staff",beat=0;
+function bar(moving,dt){
+  if(look=="line"){
+    // The note hops along the end of what is done.
+    beat=moving?beat+dt*1.7:Math.ceil(beat-.02)-beat>.02?Math.min(Math.ceil(beat),beat+dt*2.2):Math.round(beat);
+    const up=calm?0:Math.sin(beat%1*Math.PI),x=16+at/100*478;
+    place(walker,x,76-up*22,calm?0:(Math.floor(beat)%2?-1:1)*up*9);
+    $(".fill").style.clipPath=`inset(0 ${100-x/512*100}% 0 0)`;
+    return;
+  }
+  // One hop to each place on the staff; where it lands, the note stays.
+  const u=at/100*slots.length,n=Math.min(slots.length,Math.floor(u+.0001)),f=u-n,ease=f*f*(3-2*f);
+  put.forEach((i,k)=>i.classList.toggle("on",k<n));
+  hopper.hidden=n>=slots.length;
+  if(hopper.hidden)return;
+  const from=n?slots[n-1]:[86,9],to=slots[n],x0=from[0]+(n&&from[2]=="pair"?50:0);
+  place(hopper,x0+(to[0]-x0)*ease,level(from[1]+(to[1]-from[1])*ease)-(calm?0:4*ease*(1-ease)*30),calm?0:Math.sin(ease*Math.PI)*12);
+}
 let at=0,goal=0,speed=0,angle=0,last=0,mode="play",started=0;
 function show(){
   const p=Math.min(100,Math.round(at)),n=Math.min(songs.length,Math.floor((at-6)/86*songs.length)+1);
-  $(".bar i").style.transform=`translateX(${at-100}%)`;
   $(".bar").setAttribute("aria-valuenow",p);
   $(".now b").textContent=p+"%";
   const text=mode=="fail"?"请检查网络后重试":at<6?"正在查找你的乐谱":at<92?`${songs[n-1]} · ${n} / ${songs.length} 首`:at<100?"正在整理谱夹":`共 ${songs.length} 首`;
@@ -68,19 +118,22 @@ function tick(t){
   speed+=((on&&t-started>500?120:0)-speed)*Math.min(1,dt*(on?2.2:3));
   if(!calm){angle=(angle+speed*dt)%360;$(".disc").style.transform=`rotate(${angle}deg)`}
   $(".logo").classList.toggle("playing",on);
-  show();requestAnimationFrame(tick);
+  bar(on&&speed>8,dt);show();requestAnimationFrame(tick);
 }
 function go(m){
   mode=m=="done"?"play":m;$(".act").hidden=m!="fail";
   if(m=="play"){at=0;goal=100;started=performance.now()}
   if(m=="fail"&&(at<8||at>90))at=52;
   if(m=="done"){at=goal=100}
-  for(const b of document.querySelectorAll("nav button"))b.setAttribute("aria-pressed",b.id==m);
+  for(const b of document.querySelectorAll("nav:last-of-type button"))b.setAttribute("aria-pressed",b.id==m);
 }
+for(const id of ["staff","line"])$("#"+id).onclick=()=>{look=id;for(const k of ["staff","line"]){$("."+k).hidden=k!=id;$("#"+k).setAttribute("aria-pressed",k==id)}go("play")};
 $("#play").onclick=()=>go("play");$("#fail").onclick=()=>go("fail");$("#done").onclick=()=>go("done");
-$("#retry").onclick=()=>{mode="play";goal=100;started=performance.now();$(".act").hidden=true;for(const b of document.querySelectorAll("nav button"))b.setAttribute("aria-pressed",b.id=="play")};
+$("#retry").onclick=()=>{mode="play";goal=100;started=performance.now();$(".act").hidden=true;for(const b of document.querySelectorAll("nav:last-of-type button"))b.setAttribute("aria-pressed",b.id=="play")};
 $("#later").onclick=()=>go("play");
-go("play");requestAnimationFrame(tick);
+const colours=["cream","sage","yellow","night","red"];
+for(const id of colours)$("#"+id).onclick=()=>{paint(id);for(const k of colours)$("#"+k).setAttribute("aria-pressed",k==id)};
+paint("cream");go("play");requestAnimationFrame(tick);
 }
 </script>
 </body>
