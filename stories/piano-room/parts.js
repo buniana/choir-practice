@@ -18,8 +18,8 @@ export const row = (name, title, note, kind = "") =>
   `<button class="rm-row ${kind}">${icon(name)}<span>${title}<small>${note}</small></span></button>`;
 export const voiceRow = (name, clef, on) =>
   `<button class="rm-voice-row" aria-pressed="${on}">${icon(clef, 28)}<span>${name}</span><i class="tick">${icon("check", 22)}</i></button>`;
-export const pageRow = (title, note) =>
-  `<button class="rm-page-row"><i>${icon("song")}</i><span><span>${title}<small>${note}</small></span>${icon("forward", 20)}</span></button>`;
+export const pageRow = (title, note, end = "more") =>
+  `<button class="rm-page-row"><i>${icon("song")}</i><span><span>${title}<small>${note}</small></span>${icon(end, end === "more" ? 22 : 20)}</span></button>`;
 export const code = (value = "") =>
   `<div class="rm-code"><input inputmode="numeric" maxlength="4" autocomplete="off" aria-label="4 位密码" value="${value}">${[0, 1, 2, 3].map((i) => `<i class="${i < value.length ? "filled" : i === value.length ? "next" : ""}">${value[i] ?? ""}</i>`).join("")}</div>`;
 export const score = (title, n, picked) => {

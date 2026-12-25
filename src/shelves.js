@@ -406,7 +406,7 @@ function recentGroups(list) {
           .map((i) => {
             const entry = list[i],
               place = placeText(entry.id);
-            return `<button type="button" class="listitem" data-score="${i}"><span class="note">${folderIcon("note", 24)}</span><div class="grow"><b>${plain(entry.song.title)}</b><small>${place ? place + " · " : ""}${barText(entry)}</small></div>${folderIcon("next", 20)}</button>`;
+            return `<div class="swipeline"><div class="listrow"><button type="button" class="listitem" data-score="${i}"><span class="note">${folderIcon("note", 24)}</span><div class="grow"><b>${plain(entry.song.title)}</b><small>${place ? place + " · " : ""}${barText(entry)}</small></div></button>${moreButton(entry, i)}</div></div>`;
           })
           .join("")}</section>`,
     )
