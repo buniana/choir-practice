@@ -1,4 +1,4 @@
-/* One unit is 1/512 of the staff on a phone, as in the drawings. */
+/* One unit is 1/512 of the bar on a phone, as in the drawings. */
 .loading {
   --u: calc(280px / 512);
   --logo-size: 160px;
@@ -59,21 +59,8 @@
 .loading-bar {
   position: relative;
   width: 100%;
-  height: calc(205 * var(--u));
+  height: calc(260 * var(--u));
   margin-top: 32px;
-}
-.loading-bar .staff {
-  left: 0;
-  top: calc(14 * var(--u));
-  width: 100%;
-}
-.loading-bar .note {
-  opacity: 0;
-  transform-origin: 35% 78%;
-}
-.loading-bar .note.on {
-  opacity: 1;
-  animation: noted 0.3s cubic-bezier(0.3, 1.6, 0.5, 1);
 }
 .loading-bar .line {
   position: absolute;
@@ -92,29 +79,65 @@
   background: var(--rm-ink);
   transform: translateX(-100%);
 }
-/* Out of the bar, a little too high, and down onto its place. */
-.plain .loading-bar .note.on {
-  animation: hopped 0.5s cubic-bezier(0.3, 0.7, 0.4, 1);
+/* The same bar, printed like the logo: rough edges, specks, green beneath. */
+.loading.print .line {
+  --shape: var(--strip) 0 0 / 100% 100% no-repeat;
+  left: calc(-2 * var(--u));
+  top: calc(122 * var(--u));
+  width: calc(100% + 6 * var(--u));
+  height: calc(30 * var(--u));
+  border-radius: 0;
+  background: none;
+  -webkit-mask: var(--shape);
+  mask: var(--shape);
+}
+.loading.print .line.under {
+  background: var(--rm-card);
+}
+.loading.print .line i {
+  border-radius: 0;
+  -webkit-mask: var(--shape);
+  mask: var(--shape);
+}
+.loading.print .line.off {
+  transform: translate(calc(4 * var(--u)), calc(5 * var(--u)));
+}
+.loading.print .line.off i {
+  background: #7fa37c; /* the green of the drawings */
+}
+@media (min-width: 700px) {
+  .loading.print .line {
+    --shape: var(--strip-long) 0 0 / 100% 100% no-repeat;
+  }
+}
+/* Out of the bar, up to its own height, and away to the left. */
+.loading-bar .note {
+  transform-origin: 35% 78%;
+  opacity: 0;
+  animation: hopped 1.5s linear;
 }
 @keyframes hopped {
   0% {
-    opacity: 0;
-    transform: translateY(calc(34 * var(--u))) scale(0.4);
-  }
-  45% {
     opacity: 1;
-    transform: translateY(calc(-26 * var(--u))) rotate(-10deg) scale(1.08);
+    transform: translateY(calc(22 * var(--u))) scale(0.3);
+    animation-timing-function: cubic-bezier(0.2, 0.8, 0.4, 1);
   }
-  75% {
-    transform: translateY(calc(4 * var(--u))) rotate(3deg) scale(1.06, 0.9);
+  22% {
+    opacity: 1;
+    transform: translate(calc(-22 * var(--u)), var(--up)) rotate(var(--lean)) scale(1.1);
+    animation-timing-function: ease-in-out;
   }
-}
-.plain .loading-bar {
-  height: calc(235 * var(--u));
-}
-@keyframes noted {
-  from {
-    transform: scale(1.2, 0.75);
+  36% {
+    opacity: 1;
+    transform: translate(calc(-38 * var(--u)), calc(var(--up) + 5 * var(--u))) rotate(0deg) scale(1);
+    animation-timing-function: ease-in;
+  }
+  60% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: translate(calc(-110 * var(--u)), calc(var(--up) - 34 * var(--u))) rotate(calc(var(--lean) * -1)) scale(0.92);
   }
 }
 .loading-bar .baton {
@@ -163,7 +186,7 @@
   background: var(--rm-ink);
   color: var(--rm-bg);
 }
-/* Tablets and computers get a longer staff with more notes. */
+/* Tablets and computers get a longer bar. */
 @media (min-width: 700px) {
   .loading {
     --u: 0.62px;
@@ -188,9 +211,5 @@
   .loading,
   .loading-logo .arm {
     transition: none;
-  }
-  .loading-bar .note.on,
-  .plain .loading-bar .note.on {
-    animation: none;
   }
 }
