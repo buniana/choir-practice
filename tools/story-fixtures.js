@@ -177,4 +177,5 @@ writeFileSync(
   readFileSync("stories/prototypes/loading.html", "utf8").replace("<!-- FONTS -->", '<link rel="stylesheet" href="../app/fonts/room.css">'),
 );
 cpSync("stories/prototypes/loading", "stories/generated/prototypes/loading", { recursive: true });
+cpSync("stories/prototypes/loading-staff", "stories/generated/prototypes/loading-staff", { recursive: true });
 console.log("已截取 " + Object.keys(out).length + " 个组件");

@@ -1,66 +1,52 @@
 // The page while scores come to a new device: the record of the logo turns, and
-// a baton brings out one note after the other on a staff. Pictures are printed
-// like the logo; tools that draw them are not part of the app.
+// at every tap of the baton a note hops out of the bar and is gone again.
+// Pictures are printed like the logo; the tools that draw them are not here.
 //
-// Notes: x of the first head, half steps above the bottom line, which picture.
+// Notes: half steps above the lowest line, and which picture.
 const loadingTunes = {
-  usual: {
-    short: [[112, 2, "quarter"], [172, 3, "eighth"], [234, 1, "pair"], [330, 4, "quarter"], [388, 2, "eighth"], [444, 3, "pair"]],
-    more: [[542, 4, "quarter"], [600, 2, "eighth"], [660, 3, "pair"], [756, 1, "quarter"], [812, 2, "pair"]],
-  },
+  usual: [[2, "quarter"], [3, "eighth"], [1, "pair"], [4, "quarter"], [2, "eighth"], [3, "pair"], [4, "quarter"], [2, "eighth"], [1, "quarter"], [2, "half"]],
   // In December: how Silent Night begins (Franz Xaver Gruber, 1818).
-  carol: {
-    short: [[106, 2, "dotted"], [160, 3, "eighth"], [210, 2, "quarter"], [256, 0, "long-half"], [310, 2, "dotted"], [364, 3, "eighth"], [414, 2, "quarter"], [460, 0, "long-half"]],
-    more: [[540, 6, "half"], [606, 6, "quarter"], [672, 4, "long-half"], [738, 5, "half"], [804, 5, "quarter"], [848, 2, "long-half"]],
-  },
+  carol: [
+    [2, "dotted"], [3, "eighth"], [2, "quarter"], [0, "long-half"], [2, "dotted"], [3, "eighth"], [2, "quarter"], [0, "long-half"],
+    [6, "half"], [6, "quarter"], [4, "long-half"], [5, "half"], [5, "quarter"], [2, "long-half"],
+  ],
 };
-// Width and height of each picture, and where its (first) head is.
+// Width of each picture, and where its (first) head is.
 const loadingArt = Object.fromEntries(
-  ["quarter", "eighth", "dotted", "half", "long-half"].map((name) => [name, [60, 86, 20, 66]]).concat([["pair", [94, 98, 18.8, 76.4]]]),
+  ["quarter", "eighth", "dotted", "half", "long-half"].map((name) => [name, [60, 20, 66]]).concat([["pair", [94, 18.8, 76.4]]]),
 );
 const isCarolTime = (day = new Date()) => day.getMonth() === 11 || (day.getMonth() === 0 && day.getDate() < 7);
 
-function loadingScreen({ into = document.body, picture = (name) => `./loading/${name}.webp`, tune = isCarolTime() ? "carol" : "usual", look = "staff" } = {}) {
+function loadingScreen({ into = document.body, picture = (name) => `./loading/${name}.webp`, tune = isCarolTime() ? "carol" : "usual", print = false } = {}) {
   const calm = !!window.matchMedia?.("(prefers-reduced-motion:reduce)").matches,
-    wide = window.matchMedia?.("(min-width:700px)"),
     page = document.createElement("div"),
     img = (name, look = "") => `<img class="${look}" src="${picture(name)}" alt="">`;
-  page.className = look === "bar" ? "loading plain" : "loading";
+  page.className = print ? "loading print" : "loading";
+  if (print) for (const name of ["strip", "strip-long"]) page.style.setProperty("--" + name, `url("${new URL(picture(name), document.baseURI)}")`);
   page.innerHTML = `<div class="loading-box"><div class="loading-logo" aria-hidden="true">${img("base")}${img("disc", "disc")}${img("pivot")}${img("arm", "arm")}</div>
-<div class="loading-bar" role="progressbar" aria-valuemin="0" aria-valuemax="100"></div>
+<div class="loading-bar" role="progressbar" aria-valuemin="0" aria-valuemax="100">${print ? '<div class="line under"></div><div class="line off"><i></i></div>' : ""}<div class="line"><i></i></div>${img("baton", "baton")}</div>
 <p><span role="status"></span><b></b></p><div class="loading-act" hidden></div></div>`;
   const find = (s) => page.querySelector(s),
     units = (n) => `calc(${n}*var(--u))`,
-    plain = look === "bar",
-    // On the staff, or how high a note hops out of the bar.
-    level = (step) => (plain ? 112 - 5 * step : 120 - 8.5 * step),
-    whole = () => (wide?.matches ? 880 : 512);
-  let slots, notes, baton;
-  function lay() {
-    const { short, more } = loadingTunes[tune];
-    slots = wide?.matches ? [...short, ...more] : short;
-    if (plain) {
-      // Without a clef the notes have the whole width.
-      const first = slots[0][0],
-        end = slots.at(-1)[0] + (slots.at(-1)[2] === "pair" ? 50 : 0);
-      slots = slots.map(([x, step, kind]) => [28 + ((x - first) / (end - first)) * (whole() - 66), step, kind]);
-    }
-    find(".loading-bar").innerHTML = (plain ? '<div class="line"><i></i></div>' : img(wide?.matches ? "staff-long" : "staff", "staff")) + slots.map(([, , kind]) => img(kind, "note")).join("") + img("baton", "baton");
-    notes = [...page.querySelectorAll(".note")];
-    baton = find(".baton");
-    notes.forEach((note, i) => {
-      const [x, step, kind] = slots[i],
-        [w, , hx, hy] = loadingArt[kind];
-      Object.assign(note.style, { width: units(w), left: units(x - hx), top: units(level(step) - hy) });
-    });
-  }
-  lay();
-  wide?.addEventListener("change", lay);
+    baton = find(".baton"),
+    // Fetched before they are needed, so that none is late for its beat.
+    ready = Object.keys(loadingArt).map((name) => Object.assign(new Image(), { src: picture(name) }));
   into.append(page);
 
+  // The width of the bar in units: longer on wide screens.
+  const whole = () => (window.matchMedia?.("(min-width:700px)").matches ? 880 : 512);
+  let played = 0;
+  function hop(x) {
+    const [step, kind] = loadingTunes[tune][played++ % loadingTunes[tune].length],
+      [width, headX, headY] = loadingArt[kind],
+      note = Object.assign(new Image(), { src: picture(kind), alt: "", className: "note" });
+    Object.assign(note.style, { width: units(width), left: units(x - headX), top: units(118 - headY) });
+    note.style.setProperty("--up", units(-(18 + 7 * step)));
+    note.style.setProperty("--lean", (played % 2 ? -1 : 1) * 9 + "deg");
+    note.onanimationend = () => note.remove();
+    find(".loading-bar").append(note);
+  }
   let at = 0, sure = 0, hope = 0, running = true, held = false, low = 0, beat = 0, speed = 0, angle = 0, last = 0, began = 0, whenFull;
-  // Held at its handle, so it stands up as the tip gets further right.
-  const point = (x, y, sway) => (baton.style.transform = `translate(${units(x - 16)},${units(y - 6)}) rotate(${sway - (60 - 24 * (x / whole()))}deg)`);
   function tick(now) {
     if (!running) return;
     began ||= now;
@@ -77,30 +63,20 @@ function loadingScreen({ into = document.body, picture = (name) => `./loading/${
       find(".disc").style.transform = `rotate(${angle}deg)`;
     }
     find(".loading-logo").classList.toggle("playing", turning);
-    if (turning) beat += dt * 1.6;
     // The hand sinks while nothing happens, and lifts at the end.
     low += ((held ? 1 : at >= 100 ? -1 : 0) - low) * Math.min(1, dt * 5);
-    const count = slots.length,
-      u = (at / 100) * count,
-      n = Math.min(count, Math.floor(u + 0.0001)),
-      f = n < count ? u - n : 0,
-      ease = f * f * (3 - 2 * f),
-      spot = ([x, step, kind]) => (kind === "pair" ? [x + 50, step + 1] : [x, step]),
-      a = n ? spot(slots[n - 1]) : [84, 6],
-      b = n < count ? slots[n] : a,
-      x = a[0] + (b[0] - a[0]) * ease + 8,
-      y = level(a[1] + (b[1] - a[1]) * ease) + 12 + (calm ? 0 : 4 * ease * (1 - ease) * 16) + low * (low > 0 ? 12 : 8),
-      sway = calm ? 0 : (turning ? Math.sin(beat * Math.PI) * 4 : 0) + low * (low > 0 ? -10 : 14);
-    if (plain) {
-      const end = (at / 100) * whole(),
-        tap = calm || !turning ? 0 : Math.abs(Math.sin(beat * Math.PI)) * 10;
-      find(".line i").style.transform = `translateX(${at - 100}%)`;
-      notes.forEach((note, i) => note.classList.toggle("on", end >= slots[i][0] + 4));
-      point(end, 154 + tap + low * (low > 0 ? 12 : 8), sway);
-    } else {
-      notes.forEach((note, i) => note.classList.toggle("on", i < n));
-      point(x, y, sway);
-    }
+    const end = (at / 100) * whole(),
+      before = Math.floor(beat);
+    if (turning && now - began > 650) beat += dt * 1.9;
+    // The tip touches the bar on the beat, and that is when a note comes.
+    if (!calm && Math.floor(beat) > before) hop(Math.max(16, end - 6));
+    const away = calm || !turning ? 0 : Math.abs(Math.sin(beat * Math.PI)) * 14,
+      sway = calm ? 0 : (turning ? Math.sin(beat * Math.PI) * 4 : 0) + low * (low > 0 ? -10 : 14),
+      x = end,
+      y = 154 + away + low * (low > 0 ? 12 : 8);
+    for (const i of page.querySelectorAll(".line i")) i.style.transform = `translateX(${at - 100}%)`;
+    // Held at its handle, so it stands up as the tip gets further right.
+    baton.style.transform = `translate(${units(x - 16)},${units(y - 6)}) rotate(${sway - (60 - 24 * (x / whole()))}deg)`;
     const shown = Math.floor(at + 0.0001);
     find("b").textContent = shown + "%";
     find(".loading-bar").setAttribute("aria-valuenow", shown);
@@ -114,7 +90,6 @@ function loadingScreen({ into = document.body, picture = (name) => `./loading/${
   };
   const close = () => {
     running = false;
-    wide?.removeEventListener("change", lay);
     page.remove();
   };
   return {

@@ -5,6 +5,8 @@ import own from "./archive.css?raw";
 import { fonts } from "./piano-room/fonts.js";
 import { icon } from "./piano-room/icons.js";
 import { fixtures as f, binder, screen } from "./stage.js";
+import staffCode from "./prototypes/loading-staff/loading.js?raw";
+import staffCss from "./prototypes/loading-staff/loading.css?raw";
 import * as p from "./piano-room/parts.js";
 const style = document.createElement("style");
 style.textContent = fonts + css + own;
@@ -48,8 +50,18 @@ export const 首页的分享 = () =>
 <h2>顶部栏</h2>${wide(`<header class="old-head"><h1>谱夹</h1>${p.round("share", "分享")}${p.round("language", "Switch to English")}</header>`)}
 <h2>选择谱夹</h2><div class="framed" style="width:390px;max-width:100%"><div class="rm-sheet">${p.head("选择要分享的谱夹")}${["冬季音乐会", "日常练声"].map((t) => p.pageRow(t, "3 首", "forward").replace(/<i>.*?<\/i>/s, `<i>${icon("binder")}</i>`)).join("")}</div></div>`);
 
-// Before the notes on the staff were chosen, and grew longer on wide screens.
+// Compared on 25 December 2026, before the bar with notes hopping out of it.
 export const 下载画面的四种进度条 = () => screen("../prototypes/loading.html");
+export const 下载画面_五线谱 = () => {
+  const box = document.createElement("div"),
+    look = document.createElement("style"),
+    at = (name) => `./${name.startsWith("staff") ? "prototypes/loading-staff" : "app/loading"}/${name}.webp`;
+  look.textContent = staffCss;
+  box.append(look);
+  const page = new Function(staffCode + ";return loadingScreen")()({ into: box, picture: at, tune: "carol" });
+  page.to(6, 92, "正在下载 晚风里的歌 · 1 / 6 首");
+  return box;
+};
 
 export const 分享弹窗 = () =>
   doc("分享弹窗", "2026 年 12 月 25 日换掉。分享单首时多出一步，现在直接设置密码。再次分享的弹窗改成和「分享谱夹」同一种，单首用乐谱自己的封面。", `
