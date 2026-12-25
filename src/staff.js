@@ -28,6 +28,14 @@ const path = (d, w = 1) =>
   '" fill="none" stroke="currentColor" stroke-width="' +
   w +
   '"/>';
+// A tie or slur as it is engraved: thin at both ends, full in the middle.
+function bow(x1, y1, x2, y2, dir, height) {
+  const lean = Math.min(26, (x2 - x1) * 0.28),
+    side = (h) => [y1 + dir * h, y2 + dir * h],
+    [a, b] = side(height),
+    [c, d] = side(height - 2.2);
+  return `<path d="M${x1} ${y1}C${x1 + lean} ${a} ${x2 - lean} ${b} ${x2} ${y2}C${x2 - lean} ${d} ${x1 + lean} ${c} ${x1} ${y1}z" fill="currentColor" stroke="currentColor" stroke-width=".5" stroke-linejoin="round"/>`;
+}
 // Printed value in sixteenths: 4 is a quarter, 6 a dotted quarter, 7 a double dot.
 function shape(n) {
   let base = 32;
@@ -73,7 +81,9 @@ function drawLine(frame, part, n, plainStaff = false) {
     .filter(Boolean);
   const lyricY = !under.length ? 116 : under.some((u) => u[1]) ? 122 : 108;
   const meterX = key ? 36 + keyRoom(key) : bass ? 42 : 36,
-    start = meterX + (showMeter ? (beats > 9 ? 30 : 20) : 2);
+    // Room for the tie that leads into a held first note.
+    held = measures[0].some((line) => line[0]?.[5] & 2),
+    start = meterX + (showMeter ? (beats > 9 ? 30 : 20) : held && key ? 9 : 2);
   const weights = measures.map(
     (lines) => columns(lines).reduce((s, c) => s + c.w, 10) + 12,
   );
@@ -313,8 +323,7 @@ function drawLine(frame, part, n, plainStaff = false) {
             (midi ? y - (step % 2 === 0 ? 4 : 0) : 55) +
             '" r="1.55"/>';
         if (word) {
-          const lim = Math.min(cell - 2, w - 4),
-            both =
+          const both =
               shared &&
               lines.filter((l) => l.some((o) => near(o[0], t) && o[4])).length >
                 1;
@@ -324,8 +333,9 @@ function drawLine(frame, part, n, plainStaff = false) {
             '" y="' +
             (both ? (voice ? 121 : 108) : lyricY) +
             '" font-family="var(--rm-font)" text-anchor="middle" font-size="14"' +
-            (word.length >= 3
-              ? ' textLength="' + lim + '" lengthAdjust="spacingAndGlyphs"'
+            // Only a word too wide for its place is drawn narrower.
+            (inkWidth(word) > cell - 3
+              ? ' textLength="' + (cell - 3) + '" lengthAdjust="spacingAndGlyphs"'
               : "") +
             ">" +
             esc(word) +
@@ -370,50 +380,52 @@ function drawLine(frame, part, n, plainStaff = false) {
     }
     dx = right;
   }
-  threads.forEach((positions) =>
+  threads.forEach((positions, voice) => {
+    // Away from the stem. Two voices on one staff curve apart.
+    const curve = (p) => (threads.length > 1 ? (voice ? 1 : -1) : p.y > 58 ? 1 : -1);
+    // High enough to pass over the notes in between.
+    const slur = (from, to, x1, x2, inside) => {
+      const dir = curve(from),
+        y1 = from.y + dir * 8,
+        y2 = to.y + dir * 8,
+        clear = inside.map((p) => ((dir * (p.y - y1 - ((y2 - y1) * (p.x - x1)) / (x2 - x1)) + 8) / 3) * 4);
+      return bow(x1, y1, x2, y2, dir, Math.min(26, Math.max(8, 5 + (x2 - x1) * 0.05, ...clear)));
+    };
     positions.forEach((p, i) => {
-      if (p.bits & 1 || p.bits & 4) {
-        const tied = p.bits & 1;
-        const end = tied
-          ? [positions[i + 1]].find((q) => q && near(q.t, p.to))
-          : positions.slice(i + 1).find((q) => q.bits & 8);
-        const x2 = end ? end.x - 4 : edge,
-          dir = p.y > 58 ? 1 : -1;
-        const y1 = p.y + dir * 6,
-          y2 = (end?.y ?? p.y) + dir * 6;
-        if (x2 > p.x + 6)
-          arcs += path(
-            "M" +
-              (p.x + 4) +
-              " " +
-              y1 +
-              "Q" +
-              (x2 + p.x) / 2 +
-              " " +
-              ((y1 + y2) / 2 + dir * (tied ? 8 : 13)) +
-              " " +
-              x2 +
-              " " +
-              y2,
-            1.3,
-          );
+      if (p.bits & 1) {
+        // To the next note of the same pitch, or out to the end of the line.
+        const end = [positions[i + 1]].find((q) => q && near(q.t, p.to)),
+          x1 = p.x + 3,
+          x2 = end ? end.x - 3 : edge - 2,
+          dir = curve(p);
+        if (x2 > x1 + 4)
+          arcs += bow(x1, p.y + dir * 6.5, x2, p.y + dir * 6.5, dir, Math.min(11, 5 + (x2 - x1) * 0.06));
       }
-      if (i === 0 && p.t === starts[a] && p.bits & 10) {
-        let y = p.y + (p.y > 58 ? 6 : -6);
-        arcs += path(
-          "M" +
-            (start - 7) +
-            " " +
-            y +
-            "q6 " +
-            (p.y > 58 ? 5 : -5) +
-            " " +
-            (p.x - start + 3) +
-            " 0",
-        );
+      if (p.bits & 4) {
+        const at = positions.findIndex((q, k) => k > i && q.bits & 8),
+          end = positions[at] || p,
+          x2 = at > 0 ? end.x : edge - 2;
+        if (x2 > p.x + 8) arcs += slur(p, end, p.x, x2, positions.slice(i + 1, at > 0 ? at : undefined));
       }
-    }),
-  );
+    });
+    const [first] = positions;
+    if (!first) return;
+    // Held over from the line before: a short tie right in front of the note.
+    if (first.t === starts[a] && first.bits & 2) {
+      const dir = curve(first),
+        x2 = first.x - 3,
+        x1 = Math.max(start - 2, x2 - 18);
+      arcs += bow(x1, first.y + dir * 6.5, x2, first.y + dir * 6.5, dir, 6);
+    }
+    // A slur that began on the line before ends at its last note here.
+    const last = positions.findIndex((p) => p.bits & 8),
+      next = positions.findIndex((p) => p.bits & 4);
+    if (last >= 0 && (next < 0 || last <= next) && a > 0) {
+      const end = positions[last],
+        x1 = Math.max(4, start - 8);
+      if (end.x > x1 + 6) arcs += slur(end, end, x1, end.x, positions.slice(0, last));
+    }
+  });
   for (let k = 0; k < 5; k++)
     base +=
       '<path d="M4 ' +

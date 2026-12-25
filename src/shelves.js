@@ -386,29 +386,31 @@ function deleteBinder(binder) {
 }
 
 // Recent -----------------------------------------------------------------------
-function recentGroups(list) {
+// The scores practised, newest first: where each is in the list, and when.
+const practised = (list) =>
+  (storedList(recentKey) || [])
+    .map(({ id, at }) => ({ at, i: list.findIndex((e) => e.id === id) }))
+    .filter(({ i }) => i >= 0);
+function recentGroups(list, asList, viewSwitch) {
   const today = new Date().setHours(0, 0, 0, 0),
     yesterday = new Date(today).setDate(new Date(today).getDate() - 1),
     groups = [
       [say("今天", "Today"), []],
       [say("昨天", "Yesterday"), []],
       [say("更早", "Earlier"), []],
-    ];
-  for (const { id, at } of storedList(recentKey) || []) {
-    const index = list.findIndex((e) => e.id === id);
-    if (index >= 0) groups[at >= today ? 0 : at >= yesterday ? 1 : 2][1].push(index);
-  }
+    ],
+    note = (entry) => [placeText(entry.id), barText(entry)].filter(Boolean).join(" · ");
+  for (const { i, at } of practised(list)) groups[at >= today ? 0 : at >= yesterday ? 1 : 2][1].push(i);
   return groups
     .filter(([, rows]) => rows.length)
     .map(
-      ([title, rows]) =>
-        `<section class="library-group"><h2>${title}</h2>${rows
-          .map((i) => {
-            const entry = list[i],
-              place = placeText(entry.id);
-            return `<button type="button" class="listitem" data-score="${i}"><span class="note">${folderIcon("note", 24)}</span><div class="grow"><b>${plain(entry.song.title)}</b><small>${place ? place + " · " : ""}${barText(entry)}</small></div>${folderIcon("next", 20)}</button>`;
-          })
-          .join("")}</section>`,
+      ([title, rows], k) =>
+        `<section class="library-group"><div class="row"><h2>${title}</h2>${k ? "" : viewSwitch}</div>${
+          asList
+            ? // No swipe here: it would delete the score, not the practice.
+              rows.map((i) => `<div class="swipeline">${scoreRow(list[i], i, note)}</div>`).join("")
+            : `<div class="shelf">${rows.map((i) => shelfTile(list[i], i, note)).join("")}</div>`
+        }</section>`,
     )
     .join("");
 }

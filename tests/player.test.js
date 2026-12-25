@@ -408,7 +408,7 @@ test("剪贴板不可用时可手动复制且不误报成功", async () => {
   await copy.onclick();
   assert.equal(q(".sheet-toast.visible"), null);
   assert.equal(w.document.querySelectorAll(".copy-fallback").length, 1);
-  assert.match(q(".copy-fallback").value, /#id=demo/);
+  assert.match(q(".copy-fallback").value, /#id=demo$/);
   w.close();
 });
 test("拍号按调号占宽定位，无降号时前移，降号保留空间", () => {
@@ -614,4 +614,30 @@ test("循环时点范围外的音不会退出，点叉才退出；声部可以�
   assert.equal(q(".part").dataset.clef, "treble");
   assert.equal(w.localStorage.getItem("choir:roles:demo"), null);
   w.close();
+});
+
+test("歌词按自己的宽度写，每个声部按自己的音符分行，连线跨行也完整", () => {
+  const { w, q } = page("#id=demo");
+  assert.equal(q(".live [textLength]"), null);
+  assert.equal(q(".foot").textContent, "");
+  q(".loop").click();
+  assert.match(q(".foot").textContent, /拖选/);
+  q(".cancelLoop").click();
+  assert.equal(q(".foot").textContent, "");
+  w.close();
+  const code = ["import", "staff"].map((n) => fs.readFileSync(`src/${n}.js`, "utf8")).join("\n"),
+    { layout, drawLine, frameOf } = new Function("DOMParser", code + ";return { layout, drawLine, frameOf }")(DOMParser);
+  // t, length, midi, step, word, bits, accidental, width
+  const busy = (t) => Array.from({ length: 8 }, (_, i) => [t + i * 2, 2, 60, 4, "seize", 0, 0, 34]),
+    calm = (t, bits = 0) => [[t, 16, 60, 4, "la", bits, 0, 30]],
+    song = {
+      parts: [[busy(0), busy(16), busy(32), busy(48)], [calm(0), calm(16, 1), calm(32, 2), calm(48)]],
+      events: [[], []], tempo: [], lines: [], doubleBars: [], key: -2, clefs: ["treble", "bass"],
+    };
+  assert.equal(layout({ ...song, lines: [] }, 350, 0).lines.length, 4);
+  assert.deepEqual(layout({ ...song, lines: [] }, 350, 1).lines, [[0, 2], [2, 4]]);
+  song.lines = [[0, 2], [2, 4]];
+  const frame = frameOf(song),
+    ties = (n) => (drawLine(frame, 1, n).svg.match(/stroke-width=".5" stroke-linejoin/g) || []).length;
+  assert.deepEqual([ties(0), ties(1)], [1, 1]);
 });

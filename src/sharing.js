@@ -149,7 +149,7 @@ async function setVisible(id, entries, visible) {
 }
 
 // Sharing --------------------------------------------------------------------
-// What is being shared: { ids, whole, binder, bar }.
+// What is being shared: { ids, whole, binder }.
 async function startSharing(list, binder) {
   if (list.length > 1) return pickScores(list, binder);
   // With one score there is nothing to pick.
@@ -234,14 +234,12 @@ function pickScores(list, binder) {
   draw();
   content.querySelector("h1").focus({ preventScroll: true });
 }
-async function shareScore(id, title, bar = 0) {
-  const from = bar > 1 ? pickRow("bar", say(`从第 ${bar} 小节开始`, `Start at bar ${bar}`), false) : "";
-  const sheet = shareSheet(
+async function shareScore(id, title) {
+  shareSheet(
     say("分享乐谱", "Share score"),
-    `<p>${plain(title)}<br>${say("仅分享这首乐谱。", "Only this score is shared.")}</p>${from}${button("go", say("分享这首乐谱", "Share this score"), "solid")}${problem}`,
-    { go: () => signThen({ ids: [id], bar: picked().length ? bar : 0 }) },
+    `<p>${plain(title)}<br>${say("仅分享这首乐谱。", "Only this score is shared.")}</p>${button("go", say("分享这首乐谱", "Share this score"), "solid")}${problem}`,
+    { go: () => signThen({ ids: [id] }) },
   );
-  for (const row of sheet.querySelectorAll(".pick")) row.onclick = () => flipPick(row);
 }
 const pendingKey = "choir:sharing";
 const returnAddress = () => location.origin + location.pathname;
@@ -466,7 +464,7 @@ function confirmShare(what) {
   if (!share) return setCode(what);
   shareSheet(
     what.whole ? say("分享谱夹", "Share binder") : say("分享乐谱", "Share score"),
-    `<div class="row"><b>${say("密码", "Passcode")}</b><b>${codeOf(share)}</b></div><p>${what.whole ? plain(shareLabel(share)) + " · " : ""}${countText(what.ids.length)}${what.bar ? " · " + say(`从第 ${what.bar} 小节开始`, `from bar ${what.bar}`) : ""}</p>${button("go", say("复制链接和密码", "Copy link and passcode"), "solid")}${problem}`,
+    `<div class="row"><b>${say("密码", "Passcode")}</b><b>${codeOf(share)}</b></div><p>${what.whole ? plain(shareLabel(share)) + " · " : ""}${countText(what.ids.length)}</p>${button("go", say("复制链接和密码", "Copy link and passcode"), "solid")}${problem}`,
     { go: () => publish(what, null, part$("[data-do=go]")) },
   );
 }
@@ -504,10 +502,10 @@ async function publish(what, setup, main) {
       ? rpc("share_choir_group", { group_local_id: binder, ...code })
       : rpc("create_choir_share", { score_local_ids: what.whole ? null : what.ids, ...code }));
     await refreshMine();
-    return shareMessage(mine.shares.find((s) => s.id === made), what.bar);
+    return shareMessage(mine.shares.find((s) => s.id === made));
   })();
   try {
-    await finishCopy(work, () => made, what.bar);
+    await finishCopy(work, () => made);
   } finally {
     main.textContent = label;
   }
@@ -523,13 +521,13 @@ function copyText(promise) {
   } catch {}
   return promise.then((t) => navigator.clipboard.writeText(t)).then(() => true, () => false);
 }
-async function finishCopy(work, id, bar) {
+async function finishCopy(work, id) {
   const copying = copyText(work);
   await work;
   const copied = await copying;
   if (folder.classList.contains("over")) part$(".content").replaceChildren();
   else await showFolder();
-  showShare(mine.shares.find((s) => s.id === id()), bar);
+  showShare(mine.shares.find((s) => s.id === id()));
   if (copied) copiedToast();
 }
 let toastTimer;
@@ -541,24 +539,23 @@ function copiedToast() {
   toastTimer = setTimeout(() => toast.classList.remove("visible"), 1600);
 }
 // The link alone opens nothing: the passcode is only in the message around it.
-function shareURL(share, bar) {
+function shareURL(share) {
   const url = new URL(returnAddress());
   url.searchParams.set("s", share.token);
   if (isEnglish) url.searchParams.set("lang", "en");
-  if (bar > 1) url.hash = "bar=" + bar;
   return url.href;
 }
 // One line to paste into a chat. The link goes last so nothing sticks to it.
-const shareMessage = (share, bar) =>
+const shareMessage = (share) =>
   say(
-    `【合唱练习】${shareLabel(share)}${bar > 1 ? `，从第 ${bar} 小节开始` : ""}，密码 ${codeOf(share)}，点击链接开始练习：`,
-    `[Choir Practice] ${shareLabel(share)}${bar > 1 ? `, from bar ${bar}` : ""}, passcode ${codeOf(share)}. Open to practise: `,
-  ) + shareURL(share, bar);
-async function copyShare(share, bar) {
-  if (await copyText(Promise.resolve(shareMessage(share, bar)))) return copiedToast();
+    `【合唱练习】${shareLabel(share)}，密码 ${codeOf(share)}，点击链接开始练习：`,
+    `[Choir Practice] ${shareLabel(share)}, passcode ${codeOf(share)}. Open to practise: `,
+  ) + shareURL(share);
+async function copyShare(share) {
+  if (await copyText(Promise.resolve(shareMessage(share)))) return copiedToast();
   throw shownError(say("无法复制，请检查浏览器设置。", "Copying was blocked by the browser."));
 }
-function showShare(share, bar) {
+function showShare(share) {
   const n = share.whole ? listedCount(share.binder) : share.scores.length,
     scope = share.whole
       ? say(`${n} 首 · 之后添加的可单独设置`, `${countText(n)} · you decide for new ones`)
@@ -567,8 +564,8 @@ function showShare(share, bar) {
         : say(`仅所选的 ${n} 首`, `Only these ${n}`);
   shareSheet(
     share.whole ? say("分享谱夹", "Share binder") : say("分享乐谱", "Share score"),
-    `<div class="foliohead">${share.whole ? coverOf(localBinder(share.binder || mainBinder)) : folderCover()}<div class="grow"><b>${plain(shareLabel(share))}</b><small>${scope}</small>${bar > 1 ? `<small>${say(`从第 ${bar} 小节开始`, `From bar ${bar}`)}</small>` : ""}</div></div><div class="row"><b>${say("密码", "Passcode")}</b><b>${codeOf(share)}</b></div>${button("copy", say("复制链接和密码", "Copy link and passcode"), "solid")}${button("manage", say("管理分享", "Manage sharing"))}${problem}`,
-    { copy: () => copyShare(share, bar), manage: () => manageShare(share) },
+    `<div class="foliohead">${share.whole ? coverOf(localBinder(share.binder || mainBinder)) : folderCover()}<div class="grow"><b>${plain(shareLabel(share))}</b><small>${scope}</small></div></div><div class="row"><b>${say("密码", "Passcode")}</b><b>${codeOf(share)}</b></div>${button("copy", say("复制链接和密码", "Copy link and passcode"), "solid")}${button("manage", say("管理分享", "Manage sharing"))}${problem}`,
+    { copy: () => copyShare(share), manage: () => manageShare(share) },
   );
 }
 function manageShare(share) {

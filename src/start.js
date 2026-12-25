@@ -66,7 +66,7 @@ function openPlayer(song, shared = null) {
   q(".share").hidden = standalone || !!shared;
   const id = songId(song),
     frame = frameOf(
-      wide ? (song = layout({ ...song, lines: [] }, staffWidth)) : song,
+      (song = { ...song }),
       staffWidth,
     ),
     { barCount, starts, beatOf, staffLines } = frame,

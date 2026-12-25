@@ -62,8 +62,33 @@ function renameVoice(index, text, role = "") {
   draw();
 }
 const rows = all(".notes").slice(0, linesPerPage),
-  mixes = ["听合唱", "突出我的", "只听我的"],
+  mixes = ["听合唱", "突出我的", "只听我的"];
+// Lines, pages and the rail follow the part that is read.
+let pages, measureRow, rail;
+function arrange() {
+  song.lines = layout({ ...song, lines: [] }, staffWidth, part).lines;
   pages = Math.ceil(song.lines.length / linesPerPage);
+  measureRow = song.parts[0].map((_, m) => song.lines.findIndex(([a, b]) => m >= a && m < b));
+  rail = Array.from({ length: pages }, (_, i) => {
+    const b = document.createElement("button");
+    b.setAttribute("aria-label", (isEnglish ? "Page " : "第 ") + (i + 1) + uiText(" 页"));
+    b.onclick = (e) => {
+      if (!e.detail) turn(i);
+    };
+    return b;
+  });
+  q(".rail").replaceChildren(...rail);
+  q(".rail").hidden = pages < 2;
+  root.style.setProperty("--rail-height", Math.min(pages * 12, 210) + "px");
+  view = "";
+}
+function setPart(i) {
+  part = i;
+  voiced = true;
+  browsing = null;
+  arrange();
+  lastPage = currentPage();
+}
 const byTick = Array.from({ length: totalTicks }, () => []);
 song.events.forEach((list, j) =>
   list.forEach(([t, d, p]) => {
@@ -72,18 +97,6 @@ song.events.forEach((list, j) =>
     byTick[tick]?.push([j, d, p, Math.max(0, t - tick)]);
   }),
 );
-const measureRow = song.parts[0].map((_, m) =>
-  song.lines.findIndex(([a, b]) => m >= a && m < b),
-);
-const rail = Array.from({ length: pages }, (_, i) => {
-  const b = document.createElement("button");
-  b.setAttribute(
-    "aria-label",
-    (isEnglish ? "Page " : "第 ") + (i + 1) + uiText(" 页"),
-  );
-  q(".rail").append(b);
-  return b;
-});
 // Whether the singer has picked a part, for this score or by name in another.
 let voiced = voices.length < 2;
 let part = 0,
@@ -116,7 +129,7 @@ let part = 0,
 let left = 0,
   right = 1,
   selection = null;
-const prefs = { highlight: "#dcece5", tips: true };
+arrange();
 const lineAt = (t) => measureRow[barAt(t)],
   currentPage = () => Math.floor(lineAt(pos) / linesPerPage),
   shownPage = () => browsing ?? currentPage();
@@ -149,8 +162,7 @@ function restore(state) {
   const p = state;
   if (!p || p.v !== 7) return;
   if (voices[p.part] && p.voiced) {
-    part = Number(p.part);
-    voiced = true;
+    setPart(Number(p.part));
   }
   if (mixes[p.mix]) mix = Number(p.mix);
   if (Number.isInteger(p.pos) && p.pos >= 0 && p.pos < totalTicks) pos = p.pos;

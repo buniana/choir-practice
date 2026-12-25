@@ -396,15 +396,24 @@ function voiceLines(events, len) {
 }
 // Columns of a bar: one per note, or one per attack when voices share a staff.
 function columns(lines) {
-  if (lines.length === 1) return lines[0].map((e) => ({ t: e[0], w: e[7] }));
+  // Wide enough for the note and for its word with a gap after it.
+  const need = (e) => Math.max(e[7], e[4] ? inkWidth(e[4]) + 6.5 : 0);
+  if (lines.length === 1) return lines[0].map((e) => ({ t: e[0], w: need(e) }));
   const found = [];
   for (const e of lines.flat().sort((a, b) => a[0] - b[0])) {
     const last = found.at(-1);
-    if (last && near(last.t, e[0])) last.w = Math.max(last.w, e[7]);
-    else found.push({ t: e[0], w: e[7] });
+    if (last && near(last.t, e[0])) last.w = Math.max(last.w, need(e));
+    else found.push({ t: e[0], w: need(e) });
   }
   return found;
 }
+// About how wide a word is printed at 14.
+const inkWidth = (word) =>
+  Array.from(word).reduce(
+    (s, c) =>
+      s + (c > "⺀" ? 14 : "ilI'’.,!:;|".includes(c) ? 3.6 : "tfrj- ".includes(c) ? 5.2 : "WwmM".includes(c) ? 11.6 : /[A-Z]/.test(c) ? 9.6 : 7.6),
+    0,
+  );
 function wordWidth(word) {
   return Array.from(word).reduce(
     (s, c) =>
@@ -641,34 +650,45 @@ const keyRoom = (key) =>
   key ? 15 + (Math.abs(key) - 1) * (Math.abs(key) > 2 ? 8 : 10) : 0;
 // A phone line is 350 units and holds two bars at most. A wider line takes as
 // many as fit at the same density.
-function layout(song, width = 350) {
+// Breaks the bars into lines. With a part, only its own notes and words count,
+// so one busy voice does not leave the others with a bar a line. As few lines as
+// fit, and among those the ones filled most evenly.
+function layout(song, width = 350, part = null) {
   const length = song.parts[0].length,
+    wide = width > 350,
+    most = wide ? 8 : 2,
     keyAt = (m) => song.keys?.[m] ?? song.key,
-    meterAt = (m) => String(song.meters?.[m] ?? "4,4");
-  for (let m = 0; m < length;) {
-    let end = m + 1;
-    const room = width - 59 - Math.max(0, keyRoom(keyAt(m)) - 25),
-      most = width > 350 ? 8 : 2;
-    while (
-      end < length &&
-      end - m < most &&
+    meterAt = (m) => String(song.meters?.[m] ?? "4,4"),
+    read = part === null ? song.parts.map((_, j) => j) : [part],
+    needs = read.map((j) =>
+      song.parts[j].map((bar, m) => columns([bar, ...(song.more?.[j]?.[m] || [])]).reduce((s, c) => s + c.w, 8)),
+    ),
+    worded = read.map((j) => song.parts[j].map((bar) => bar.some((e) => e[4])));
+  // How full a line would be. Without words the notes can sit closer, so a busy
+  // beatbox part does not leave everyone else with one bar a line.
+  const fill = (m, end) => {
+    const room = width - 59 - Math.max(0, keyRoom(keyAt(m)) - 25);
+    return Math.max(
+      ...needs.map(
+        (bars, k) =>
+          bars.slice(m, end).reduce((s, w) => s + w, 0) /
+          (room * (wide && !worded[k].slice(m, end).some(Boolean) ? 1.3 : 1)),
+      ),
+    );
+  };
+  const best = Array(length + 1);
+  best[length] = { cost: 0 };
+  for (let m = length - 1; m >= 0; m--)
+    for (let end = m + 1; end <= length && end - m <= most; end++) {
       // A new key or time signature is printed at the start of a line.
-      keyAt(m) === keyAt(end) &&
-      meterAt(m) === meterAt(end) &&
-      song.parts.every(
-        (p, j) =>
-          Array.from({ length: end - m + 1 }, (_, i) => m + i)
-            .flatMap((b) => columns([p[b], ...(song.more?.[j]?.[b] || [])]))
-            .reduce((s, c) => s + c.w, 8 * (end - m + 1)) <
-          // Without words the notes can sit closer, so a busy beatbox part
-          // does not leave everyone else with one bar a line.
-          room * (width > 350 && !p.slice(m, end + 1).flat().some((e) => e[4]) ? 1.3 : 1),
-      )
-    )
-      end++;
-    song.lines.push([m, end]);
-    m = end;
-  }
+      if (keyAt(m) !== keyAt(end - 1) || meterAt(m) !== meterAt(end - 1)) break;
+      const full = fill(m, end);
+      // The gaps may close up a little, to an ordinary space between words.
+      if (end > m + 1 && full >= 1.08) break;
+      const cost = 1 + best[end].cost + (end === length ? 0 : (1 - Math.min(1, full)) ** 2 / length);
+      if (!best[m] || cost < best[m].cost) best[m] = { cost, end };
+    }
+  for (let m = 0; m < length; m = best[m].end) song.lines.push([m, best[m].end]);
   return song;
 }
 async function readScore(file) {

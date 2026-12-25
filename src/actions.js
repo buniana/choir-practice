@@ -1,13 +1,10 @@
-root.style.setProperty("--rail-height", Math.min(pages * 12, 210) + "px");
-q(".rail").hidden = pages < 2;
 try {
   restore(JSON.parse(localStorage.getItem(storageKey)));
   // The same part in another score is found by its name, never by its position.
   const known = localStorage.getItem("choir:voice-name"),
     same = standardNames.indexOf(known);
   if (!voiced && same >= 0 && same === standardNames.lastIndexOf(known)) {
-    part = same;
-    voiced = true;
+    setPart(same);
   }
 } catch {}
 const begin = Number(shared ? shared.bar : params.get("bar")),
@@ -151,11 +148,6 @@ q(".library").onclick = library;
 const settings = new URLSearchParams();
 function practiceURL() {
   settings.set("id", id);
-  settings.set("bar", loop ? left + 1 : barAt(pos) + 1);
-  if (loop) settings.set("end", right);
-  else settings.delete("end");
-  if (manual) settings.set("bpm", bpm);
-  else settings.delete("bpm");
   const url = new URL(location.pathname, location.origin);
   if (binderTrial)
     for (const name of ["fromBinder", "binderView", "paperPage"])
@@ -201,16 +193,9 @@ function share() {
     root.inert = true;
     folder.classList.add("over");
     folder.hidden = false;
-    return shareScore(id, song.title, barAt(pos) + 1);
+    return shareScore(id, song.title);
   }
   panelTitle(uiText("分享练习"), q(".share"));
-  info(
-    (loop
-      ? uiText("循环第 ") + describe(left, right) + uiText(" 小节")
-      : uiText("从第 ") + (barAt(pos) + 1) + uiText(" 小节开始")) +
-      " · " +
-      (manual ? bpm + " BPM" : uiText("跟随原谱速度")),
-  );
   info(
     song.demo || song.demoId
       ? uiText("链接打开示例曲目，保留对方的声部。")
