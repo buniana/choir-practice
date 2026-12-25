@@ -168,7 +168,7 @@ async function share(what) {
     await signThen(what);
   } catch (error) {
     shareSheet(
-      what.whole ? say("分享谱夹", "Share binder") : say("分享乐谱", "Share score"),
+      what.me ? say("登录", "Sign in") : what.whole ? say("分享谱夹", "Share binder") : say("分享乐谱", "Share score"),
       `<p role="alert">${friendly(error)}</p>${button("go", say("重试", "Try again"), "solid")}`,
       { go: () => share(what) },
     );
@@ -262,8 +262,8 @@ async function signThen(what) {
     google = !!(await reply.json()).external?.google;
   } catch {}
   shareSheet(
-    say("登录后开启分享", "Sign in to share"),
-    `<p>${say("登录后可以管理这个谱夹和它的分享链接。团员不用登录，只需要密码。", "Signing in lets you manage this binder and its links. Singers only need the passcode.")}</p>${google ? button("google", say("用 Google 继续", "Continue with Google"), "solid") : ""}${button("email", say("用邮箱继续", "Continue with email"), google ? "" : "solid")}${problem}`,
+    what.me ? say("登录", "Sign in") : say("登录后开启分享", "Sign in to share"),
+    `<p>${what.me ? say("登录后可以分享谱夹，并管理分享链接。", "Signing in lets you share binders and manage their links.") : say("登录后可以管理这个谱夹和它的分享链接。团员不用登录，只需要密码。", "Signing in lets you manage this binder and its links. Singers only need the passcode.")}</p>${google ? button("google", say("用 Google 继续", "Continue with Google"), "solid") : ""}${button("email", say("用邮箱继续", "Continue with email"), google ? "" : "solid")}${problem}`,
     {
       google: async () => {
         localStorage.setItem(pendingKey, JSON.stringify(what));
@@ -348,7 +348,10 @@ async function signedIn(what) {
   localStorage.removeItem(pendingKey);
   await refreshMine();
   asked = true;
-  return create(what);
+  if (!what.me) return create(what);
+  closeFolderSheet();
+  if (location.hash === "#me") await showFolder();
+  else location.hash = "me";
 }
 let draftName = "";
 const sharedTitle = (what) =>
@@ -583,7 +586,7 @@ function manageShare(share) {
     `<button type="button" class="listitem ${look}" data-do="${name}">${folderIcon(icon, 24)}<div class="grow"><b>${title}</b><small>${note}</small></div></button>`;
   shareSheet(
     say("管理分享", "Manage sharing"),
-    `<div class="sheetmenu">${row("copy", "link", say("复制链接和密码", "Copy link and passcode"), say("正在分享：", "Sharing: ") + (plain(shareLabel(share))))}${row("code", "lock", say("更改密码", "Change passcode"), say("当前密码：", "Current passcode: ") + codeOf(share))}${row("view", "eye", say("预览", "Preview"), say("查看团员看到的页面", "See what singers see"))}${row("out", "out", say("退出登录", "Sign out"), plain(account?.email || ""))}${row("stop", "close", say("关闭分享", "Stop sharing"), say("链接将立即失效", "The link stops working at once"), "trash")}</div>${problem}`,
+    `<div class="sheetmenu">${row("copy", "link", say("复制链接和密码", "Copy link and passcode"), say("正在分享：", "Sharing: ") + (plain(shareLabel(share))))}${row("code", "lock", say("更改密码", "Change passcode"), say("当前密码：", "Current passcode: ") + codeOf(share))}${row("view", "eye", say("预览", "Preview"), say("查看团员看到的页面", "See what singers see"))}${row("stop", "close", say("关闭分享", "Stop sharing"), say("链接将立即失效", "The link stops working at once"), "trash")}</div>${problem}`,
     {
       copy: () => copyShare(share),
       code: () => setCode(null, share),
@@ -594,11 +597,6 @@ function manageShare(share) {
           sessionStorage.setItem(previewKey, JSON.stringify({ token: share.token, from: location.href }));
         } catch {}
         location.assign(shareURL(share));
-      },
-      out: async () => {
-        await db.auth.signOut({ scope: "local" });
-        await findAccount();
-        await afterSharing();
       },
       stop: () =>
         shareSheet(
@@ -625,6 +623,58 @@ function showLinks(shares = mine.shares) {
     `<div class="failedlist" tabindex="0">${shares.map((s, i) => `<button type="button" class="listitem" data-share="${i}"><span class="note">${folderIcon("link", 24)}</span><div class="grow"><b>${plain(shareLabel(s))}</b><small>${s.whole ? say(`整个谱夹 · ${listedCount(s.binder)} 首`, `Whole binder · ${countText(listedCount(s.binder))}`) : say("仅包含所选乐谱", "Only the chosen scores")}</small></div>${folderIcon("next", 20)}</button>`).join("")}</div>`,
   );
   for (const row of sheet.querySelectorAll("[data-share]")) row.onclick = () => manageShare(shares[row.dataset.share]);
+}
+
+// The account ------------------------------------------------------------------
+// What belongs to the account and not to one link: who is signed in, everything
+// that is shared, the language and signing out.
+function showMe() {
+  part$(".nav").hidden = true;
+  const row = (name, icon, title, note, look = "") =>
+      `<button type="button" class="listitem ${look}" data-do="${name}">${folderIcon(icon, 24)}<div class="grow"><b>${title}</b><small>${note}</small></div></button>`,
+    shares = (account && mine?.shares) || [],
+    picture = (s) =>
+      s.whole
+        ? coverOf(localBinder(s.binder || mainBinder) || { cover: mine.cover }, "mini ")
+        : `<span class="note">${folderIcon("note", 24)}</span>`,
+    note = (s) =>
+      s.whole
+        ? say("整个谱夹", "Whole binder")
+        : s.scores.length === 1
+          ? say("仅这首乐谱", "Only this score")
+          : say(`仅所选的 ${s.scores.length} 首`, `Only these ${s.scores.length}`);
+  const list = shares.length
+    ? shares.map((s, i) => `<button type="button" class="listitem" data-share="${i}">${picture(s)}<div class="grow"><b>${plain(shareLabel(s))}</b><small>${note(s)} · ${say("密码", "Passcode")} ${codeOf(s)}</small></div>${folderIcon("next", 20)}</button>`).join("")
+    : `<small class="library-empty">${say("还没有分享", "Nothing is shared yet")}</small>`;
+  part$(".content").innerHTML = `<div class="row"><button type="button" class="page-tool back" aria-label="${say("返回", "Back")}">${folderIcon("back", 24)}</button></div>
+<div class="me"><h1>${say("我的", "Me")}</h1>${account ? `<small>${plain(account.email || "")}</small>` : `<p class="plain">${say("登录后可以分享谱夹，并管理分享链接。乐谱仍保存在此设备。", "Signing in lets you share binders and manage their links. Scores stay on this device.")}</p>${button("in", say("登录", "Sign in"), "solid")}${problem}`}</div>
+${account ? `<section class="library-group"><div class="row"><h2>${say("正在分享", "Shared")}</h2></div>${list}</section>` : ""}
+<section class="library-group"><div class="row"><h2>${say("设置", "Settings")}</h2></div><div class="sheetmenu">${row("language", "language", say("语言", "Language"), otherLanguage)}${account ? row("out", "out", say("退出登录", "Sign out"), say("乐谱会保留在此设备", "Scores stay on this device"), "trash") : ""}</div></section>
+<small class="folder-status" role="status"></small>`;
+  const on = (name, run) => {
+    const target = part$(`.content [data-do=${name}]`);
+    if (target) target.onclick = run;
+  };
+  part$(".back").onclick = () => (location.hash = "");
+  for (const b of part$(".content").querySelectorAll("[data-share]")) b.onclick = () => showShare(shares[b.dataset.share]);
+  on("language", switchLanguage);
+  on("in", () => share({ me: true }));
+  on("out", askSignOut);
+  refreshOnce();
+}
+function askSignOut() {
+  shareSheet(
+    say("退出登录？", "Sign out?"),
+    `<p>${say("已分享的链接仍然有效，乐谱会保留在此设备。再次分享或管理链接时需要重新登录。", "Links you have shared keep working, and scores stay on this device. You need to sign in again to share or manage links.")}</p>${button("sure", say("退出登录", "Sign out"), "solid remove")}${button("keep", say("取消", "Cancel"))}${problem}`,
+    {
+      sure: async () => {
+        await db.auth.signOut({ scope: "local" });
+        await findAccount();
+        await showFolder();
+      },
+      keep: closeFolderSheet,
+    },
+  );
 }
 
 // Who sees a new score ---------------------------------------------------------
@@ -681,8 +731,8 @@ async function finishLogin(code) {
   await findAccount();
   await showFolder();
   if (failed && !account)
-    return folderSheet(say("未能登录", "Not signed in"), `<p>${say("登录链接已失效，或打开的浏览器不同。请重新点「分享」。", "The link has expired or opened in another browser. Please tap Share again.")}</p>`);
-  if (what?.ids && !folder.hidden)
+    return folderSheet(say("未能登录", "Not signed in"), `<p>${say("登录链接已失效，或打开的浏览器不同。请重新登录。", "The link has expired or opened in another browser. Please sign in again.")}</p>`);
+  if ((what?.ids || what?.me) && !folder.hidden)
     try {
       await signedIn(what);
     } catch (error) {

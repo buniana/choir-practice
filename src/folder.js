@@ -31,6 +31,7 @@ const folderIcons = {
   lead: '<circle cx="8.7" cy="8.3" r="2.9"/><path d="M3.5 19q0-5.3 5.2-5.3t5.2 5.3z"/><path d="M18.7 9.5V19M14.8 10.9l2.2-1.25"/><path d="M17.5 8.3l2.2-1.25" stroke-width="3.7"/>',
   group: '<circle cx="8.7" cy="8.3" r="2.9"/><path d="M3.5 19q0-5.3 5.2-5.3t5.2 5.3z"/><path d="M14.6 5.7a2.9 2.9 0 1 1 1 5.5M16.2 13.9q4.3.5 4.3 5.1h-3.3"/>',
   beatbox: '<g transform="rotate(42 12 12)"><circle cx="12" cy="6.1" r="4.3"/><path d="M8.3 4.7q3.7 1.7 7.4 0M8.7 10.3h6.6l-1.2 10q-.1 1-1.1 1h-2q-1 0-1.1-1z"/></g>',
+  account: '<circle cx="12" cy="8" r="3.7"/><path d="M5 19.5q0-5.6 7-5.6t7 5.6z"/>',
   language: '<path d="M2.8 6.3h9.4M7.5 3.9v2.4M10.3 6.3q-1.3 4.9-6.9 7.5M4.9 6.3q1.3 4.3 5.2 6.3M11.9 20.3l4.5-10 4.5 10M13.4 17h6"/>',
   rename: '<path d="M4.5 19.5h3.6L19 8.6q.9-.9 0-1.8L17.2 5q-.9-.9-1.8 0L4.5 15.9zM13 7.4l3.6 3.6"/>',
   list: '<path d="M8.5 6.5h11M8.5 12h11M8.5 17.5h11"/><path d="M4.5 6.5h.01M4.5 12h.01M4.5 17.5h.01" stroke-width="2.2"/>',
@@ -194,12 +195,13 @@ async function showFolder({ added = [], failed = [], clashes = [], updated = [],
   folder.hidden = false;
   closeFolderSheet();
   part$(".device").lang = document.documentElement.lang;
+  if (db && !binder && location.hash === "#me") return showMe();
   drawNav(tab, binder ? say("添加乐谱", "Add scores") : tab ? uiText("导入乐谱") : say("添加", "Add"));
   const last = !listing && !tab && local && list.find(({ id }) => id === songId(local));
   const top = binder
     ? `<div class="row"><button type="button" class="page-tool back" aria-label="${say("返回", "Back")}">${folderIcon("back", 24)}</button><span class="grow"></span>${db && list.length ? `<button type="button" class="page-tool share-all" aria-label="${uiText("分享")}">${folderIcon("share", 24)}</button>` : ""}<button type="button" class="page-tool binder-more" aria-haspopup="dialog" aria-label="${uiText("更多操作：")}${plain(binderTitle(binder))}">${folderIcon("more", 24)}</button></div>
 <div class="foliohead">${coverOf(binder)}<div class="grow"><h1>${plain(binderTitle(binder))}</h1><small>${countText(list.length)}</small>${db ? `<small>${wholeShare(binder.id) ? say("分享中 · 需要密码", "Shared · Passcode on") : list.some(({ id }) => isShared(id)) ? say("部分乐谱已分享", "Some scores are shared") : say("仅自己可见", "Only you")}</small>` : ""}</div></div>`
-    : `<div class="row"><h1>${say(tabs[tab][2], tabs[tab][3])}</h1><button type="button" class="lang" aria-label="${otherLanguage}">${folderIcon("language", 26)}</button></div>`;
+    : `<div class="row"><h1>${say(tabs[tab][2], tabs[tab][3])}</h1>${db ? `<button type="button" class="page-tool account" aria-label="${say("我的", "Me")}">${folderIcon("account", 24)}</button>` : `<button type="button" class="lang" aria-label="${otherLanguage}">${folderIcon("language", 26)}</button>`}</div>`;
   const kept = `<small>${uiText(privateBrowsing ? privateNote : "仅保存在此设备，清除浏览器数据后将丢失")}</small>`;
   const names = (entry) => placeText(entry.id) || say("未放入谱夹", "Not in a binder");
   // Under Scores the binder tells two scores apart better than their bars do.
@@ -225,7 +227,9 @@ ${body}
     if (part$(".share-all")) part$(".share-all").onclick = () => startSharing(list, binder.id);
     for (const b of folder.querySelectorAll(".nav .add, .add-scores")) b.onclick = () => addScores(binder, everything);
   } else {
-    part$(".lang").onclick = switchLanguage;
+    // Without sharing there is no account, so only the language is left.
+    if (db) part$(".account").onclick = () => (location.hash = "me");
+    else part$(".lang").onclick = switchLanguage;
   }
   for (const button of part$(".content").querySelectorAll("[data-binder]"))
     button.onclick = () => (location.hash = binderAddress({ id: button.dataset.binder }));
