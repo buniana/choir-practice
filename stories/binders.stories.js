@@ -9,6 +9,8 @@ export const 来源标签 = () => binder(f.sourceTabs);
 export const 纸页 = () => binder(f.paper);
 export const 底部导航 = () => binder(f.nav);
 export const 弹窗 = () => binder(f.addSheet);
+export const 谱夹菜单 = () => binder(f.binderMenu);
+export const 选择封面 = () => binder(f.coverSheet);
 export const 按钮 = {
   args: { label: "分享整个谱夹", kind: "solid" },
   argTypes: {

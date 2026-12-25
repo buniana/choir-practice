@@ -9,14 +9,14 @@ Import a MuseScore or MusicXML file, choose a voice part and loop the hard bars.
 ## Getting started
 
 1. Open the site and tap **Try demo**, or choose your own .mscz or MusicXML file. On a computer you can also drag files in. If the file is in WeChat, save it to the Files app on your iPhone first.
-2. After an import, the home page is your binder. You can pick several files at once, or tap **+** to add more later. Up to six scores show as a shelf, and more than six show as a list. The switch at the top right changes the view. The **⋯** menu on each score has sharing, versions, rename and delete.
+2. Scores live in binders. Tap **+** on the home page to make a binder and choose its cover, or to import scores. A score can be in several binders; change that under **⋯**, **Put in binders**. The same menu has sharing, versions, rename and delete. **Scores** at the bottom lists everything, and **Recent** sorts by day. Deleting a binder keeps its scores.
 3. The first time you open a score, choose your part. Later scores remember it. Playback starts on **Boost mine**, and you can switch to **Full choir** or **Solo**. Tap a note to jump to it, swipe up or down to turn the page, and drag the short lines on the right to move quickly.
 4. To loop, tap the loop icon, drag across a few bars and tap **Start loop**. For a passage that runs over many pages, tap **Select bars** and type the first and last bar numbers. Tap the tempo at the bottom to set the BPM or follow the tempo changes in the score. The metronome only sounds during playback.
 5. To rename a part, tap your part at the top right, then **Rename parts** at the bottom of the list. This only changes the name on your device. Clear the name to go back to the original.
 
 ### Share with your choir
 
-- Tap the share icon at the top right and tick scores on the shelf, or tap **All** to share the whole binder. The first time, you sign in, name the binder and set a 4-digit passcode. Then copy the link and passcode and send both to your group. Every link has its own passcode, and the passcode is never part of the link. Links you made earlier are in the same place, under **Manage sharing**.
+- Open a binder, tap the share icon at the top right and tick scores, or tap **All** to share the whole binder. For now only the first binder can be shared as a whole; from the others you share the chosen scores. The first time, you sign in, name the binder and set a 4-digit passcode. Then copy the link and passcode and send both to your group. Every link has its own passcode, and the passcode is never part of the link. Links you made earlier are in the same place, under **Manage sharing**.
 - Singers open the link without signing in. They can practise but not change anything.
 - While the whole binder is shared, a newly imported score asks first whether singers should see it. You can keep any score to yourself from its **⋯** menu.
 
@@ -83,6 +83,7 @@ Components read their styles straight from the CSS in `src/`, and `tools/story-f
 | `src/home.*` | Import, demo and continue practising |
 | `src/library.js`, `src/folder.*` | Scores saved on the device and the binder home page |
 | `src/versions.js` | Earlier versions, updating and restoring |
+| `src/shelves.js` | Several binders: which score is where, covers, recent practice |
 | `src/sheets.js` | Buttons and errors in the binder sheets |
 | `src/import.js` | Unzipping, reading MuseScore files, the standard score and line breaks |
 | `src/musicxml.js` | Reading MusicXML |

@@ -18,6 +18,11 @@ const folderIcons = {
   versions: '<path d="M4 12a8 8 0 1 0 2.5-5.8L4.5 8M4 4.5v2.5q0 1.5 1.5 1.5H8M12 8v3.8q0 .5.4.7l2.6 1.5"/>',
   more: '<circle cx="5.5" cy="12" r="1.5" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="1.5" fill="currentColor" stroke="none"/><circle cx="18.5" cy="12" r="1.5" fill="currentColor" stroke="none"/>',
   note: '<path d="M9 17V6.8q0-1 1-1.3l7.5-2q1.3-.3 1.3 1V14.8M9 9.7l9.8-2.6"/><ellipse cx="6.7" cy="17.3" rx="2.4" ry="2" transform="rotate(-18 6.7 17.3)" fill="currentColor"/><ellipse cx="16.5" cy="15.1" rx="2.4" ry="2" transform="rotate(-18 16.5 15.1)" fill="currentColor"/>',
+  binder: '<rect x="4.5" y="3.5" width="15" height="17" rx="3"/><path d="M8 3.5v17M13.3 14.5V8.2l3 1"/><circle cx="12" cy="14.5" r="1.4" fill="currentColor" stroke="none"/>',
+  binderOn: '<rect x="4.5" y="3.5" width="15" height="17" rx="3" fill="currentColor"/><path d="M8 3v18M13.3 14.5V8.2l3 1" stroke="var(--rm-knock)"/><circle cx="12" cy="14.5" r="1.5" fill="var(--rm-knock)" stroke="none"/>',
+  noteOn: '<path d="M9 9.7V6.8q0-1 1-1.3l7.5-2q1.3-.3 1.3 1v2.6z" fill="currentColor"/><path d="M9 17V8M18.8 14.8V6"/><ellipse cx="6.7" cy="17.3" rx="2.4" ry="2" transform="rotate(-18 6.7 17.3)" fill="currentColor"/><ellipse cx="16.5" cy="15.1" rx="2.4" ry="2" transform="rotate(-18 16.5 15.1)" fill="currentColor"/>',
+  versionsOn: '<path d="M4 12a8 8 0 1 0 2.5-5.8L4.5 8M4 4.5v2.5q0 1.5 1.5 1.5H8"/><circle cx="12" cy="12" r="5.7" fill="currentColor" stroke="none"/><path d="M12 9v2.8q0 .5.4.7l2 1.2" stroke="var(--rm-knock)"/>',
+  picture: '<rect x="4" y="5" width="16" height="14" rx="3"/><circle cx="9" cy="9.7" r="1.4"/><path d="M4.500 16.500l3.800-3.400q.7-.6 1.400 0l2.600 2.400 2.800-2.900q.7-.7 1.400 0l3.200 3.200"/>',
   play: '<path d="M8.3 6.3v11.4l9.4 -5.7z" fill="currentColor" stroke-width="3.6"/>',
   treble: '<path d="M10.3 15.3c-1.5-1.2-1.3-3 .1-4 1.3-.9 3.2-.9 4.5 0 1.9 1.3 1.9 3.8.3 5.2-1.9 1.7-5.2 1.7-7.2 0-2.3-2-2-5.2.1-7.5 1.9-2.1 4.8-3.4 4.8-6 0-1.1-.5-1.7-1.1-1.7-1.3 0-2 2-1.6 4l2.3 14.2c.3 1.6-.6 2.6-1.9 2.6-1.1 0-1.8-.7-1.8-1.5"/>',
   treble8: '<g transform="translate(2.2 0) scale(.82)"><path d="M10.3 15.3c-1.5-1.2-1.3-3 .1-4 1.3-.9 3.2-.9 4.5 0 1.9 1.3 1.9 3.8.3 5.2-1.9 1.7-5.2 1.7-7.2 0-2.3-2-2-5.2.1-7.5 1.9-2.1 4.8-3.4 4.8-6 0-1.1-.5-1.7-1.1-1.7-1.3 0-2 2-1.6 4l2.3 14.2c.3 1.6-.6 2.6-1.9 2.6-1.1 0-1.8-.7-1.8-1.5"/></g><circle cx="17.5" cy="16.7" r="1.45"/><circle cx="17.5" cy="20.2" r="1.8"/>',
@@ -37,10 +42,17 @@ let watching = false;
 function watchAddress() {
   if (watching) return;
   watching = true;
-  window.addEventListener("hashchange", () => location.reload());
+  // Between binders and tabs there is nothing to load again.
+  window.addEventListener("hashchange", async () => {
+    const at = new URLSearchParams(location.hash.slice(1));
+    if (folder.hidden || !root.hidden || pageParams.has("s") || at.has("id")) return location.reload();
+    await showFolder();
+    window.scrollTo(0, 0);
+  });
 }
 function folderSheet(title, body) {
   const sheet = part$(".sheet");
+  sheet.classList.remove("all-covers");
   sheet.innerHTML = `<div class="row"><h2 id="folder-title">${title}</h2><button type="button" class="close" aria-label="${uiText("关闭")}">${folderIcon("close", 24)}</button></div>${body}`;
   part$(".close").onclick = closeFolderSheet;
   part$(".veil").hidden = false;
@@ -65,6 +77,9 @@ const failedRows = (failed) =>
     .join("");
 function practise({ id, song }) {
   rememberLast(song);
+  try {
+    sessionStorage.setItem(cameFrom, location.hash);
+  } catch {}
   location.hash = "id=" + id;
 }
 const importedCard = (entry) =>
@@ -139,42 +154,67 @@ function voiceText({ id, song }) {
   }
 }
 const viewKey = "choir:view";
-// Many scores are quicker to scan as a list, unless someone prefers the shelf.
 let chosenView = null;
 try {
   chosenView = localStorage.getItem(viewKey);
 } catch {}
 const moreButton = ({ song }, i) =>
   `<button type="button" class="more" data-more="${i}" aria-haspopup="dialog" aria-label="${uiText("更多操作：")}${plain(song.title)}">${folderIcon("more", 22)}</button>`;
-const listRow = (entry, i) =>
-  `<div class="swipeline"><div class="swipe"><div class="listrow"><button type="button" class="listitem" data-score="${i}"><span class="note">${folderIcon("note", 24)}</span><div class="grow"><b>${plain(entry.song.title)}</b><small>${scoreFacts(entry)}${accessNote(entry)}</small></div></button>${moreButton(entry, i)}</div><button type="button" class="swipe-remove" data-remove="${i}" tabindex="-1" aria-hidden="true">${uiText("删除")}</button></div></div>`;
-const shelfTile = (entry, i) =>
-  `<div class="tile"><button type="button" data-score="${i}"><span class="sheetcover" aria-hidden="true">${coverLines(entry.song)}</span><b>${plain(entry.song.title)}</b><small>${scoreFacts(entry)}${accessNote(entry)}</small></button>${moreButton(entry, i)}</div>`;
+const factsNote = (entry) => scoreFacts(entry) + accessNote(entry);
+const listRow = (entry, i, note = factsNote) =>
+  `<div class="swipeline"><div class="swipe"><div class="listrow"><button type="button" class="listitem" data-score="${i}"><span class="note">${folderIcon("note", 24)}</span><div class="grow"><b>${plain(entry.song.title)}</b><small>${note(entry)}</small></div></button>${moreButton(entry, i)}</div><button type="button" class="swipe-remove" data-remove="${i}" tabindex="-1" aria-hidden="true">${uiText("删除")}</button></div></div>`;
+const shelfTile = (entry, i, note = factsNote) =>
+  `<div class="tile"><button type="button" data-score="${i}"><span class="sheetcover" aria-hidden="true">${coverLines(entry.song)}</span><b>${plain(entry.song.title)}</b><small>${note(entry)}</small></button>${moreButton(entry, i)}</div>`;
 async function showFolder({ added = [], failed = [], clashes = [], updated = [], decided = false } = {}) {
   watchAddress();
   if (db && !account) await findAccount();
-  const list = await shelfList();
-  if (!list.length) {
+  const everything = await shelfList(),
+    binders = bindersFor(everything);
+  if (!everything.length && binders.length < 2) {
     folder.hidden = true;
     return showDesk();
   }
-  // Up to six there is only the shelf, and no switch to think about.
-  const many = list.length > 6,
-    asList = many && chosenView !== "shelf";
+  const { binder, tab } = placeNow(binders),
+    list = binder ? everything.filter(({ id }) => binder.scores.includes(id)) : everything,
+    listing = !!binder || tab === 1;
+  // A list, unless someone prefers the shelf. One score needs no switch.
+  const many = listing && list.length > 1,
+    asList = listing && chosenView !== "shelf";
   desk.hidden = true;
   folder.hidden = false;
   closeFolderSheet();
   part$(".device").lang = document.documentElement.lang;
-  const cover = document.querySelector("#folder-cover").innerHTML;
-  // A shortcut back to the last one. With a single score it would only repeat it.
-  const last = list.length > 1 && local && list.find(({ id }) => id === songId(local));
-  part$(".content").innerHTML = `<div class="row"><h1>${uiText("谱夹")}</h1><button type="button" class="lang">${isEnglish ? "中文" : "EN"}</button>${db ? `<button type="button" class="share-all" aria-label="${uiText("分享")}">${folderIcon("share", 24)}</button>` : ""}<button type="button" class="round" aria-label="${uiText("导入乐谱")}">${folderIcon("plus", 24)}</button></div>
-${last ? `<button type="button" class="resume hero">${cover}<span class="hero-text"><span class="grow"><small>${uiText("继续练习")}</small><b>${plain(last.song.title)}</b><small>${barText(last)}${voiceText(last)}</small></span><span class="go">${folderIcon("play", 20)}</span></span></button>` : ""}
-<section class="library-group"><div class="row"><h2>${uiText("本机乐谱")}</h2>${many ? `<button type="button" class="mode">${folderIcon(asList ? "shelf" : "list", 17)}${uiText(asList ? "书架" : "列表")}</button>` : ""}</div><small>${uiText(privateBrowsing ? privateNote : "仅保存在此设备，清除浏览器数据后将丢失")}</small>
-${asList ? list.map(listRow).join("") : `<div class="shelf">${list.map(shelfTile).join("")}</div>`}</section>
+  drawNav(tab);
+  const last = !listing && !tab && local && list.find(({ id }) => id === songId(local));
+  const add = `<button type="button" class="round" aria-label="${tab ? uiText("导入乐谱") : say("添加", "Add")}">${folderIcon("plus", 24)}</button>`;
+  const top = binder
+    ? `<div class="row"><button type="button" class="page-tool back" aria-label="${say("返回", "Back")}">${folderIcon("back", 24)}</button><span class="grow"></span>${list.length ? `<button type="button" class="page-tool add-scores" aria-label="${say("添加乐谱", "Add scores")}">${folderIcon("plus", 24)}</button>${db ? `<button type="button" class="page-tool share-all" aria-label="${uiText("分享")}">${folderIcon("share", 24)}</button>` : ""}` : ""}<button type="button" class="page-tool binder-more" aria-haspopup="dialog" aria-label="${uiText("更多操作：")}${plain(binderTitle(binder))}">${folderIcon("more", 24)}</button></div>
+<div class="foliohead">${coverOf(binder)}<div class="grow"><h1>${plain(binderTitle(binder))}</h1><small>${countText(list.length)}</small>${db ? `<small>${binder.id === mainBinder && wholeShare() ? say("分享中 · 需要密码", "Shared · Passcode on") : list.some(({ id }) => isShared(id)) ? say("部分乐谱已分享", "Some scores are shared") : say("仅自己可见", "Only you")}</small>` : ""}</div></div>`
+    : `<div class="row"><h1>${say(tabs[tab][2], tabs[tab][3])}</h1><button type="button" class="lang">${isEnglish ? "中文" : "EN"}</button>${add}</div>`;
+  const kept = `<small>${uiText(privateBrowsing ? privateNote : "仅保存在此设备，清除浏览器数据后将丢失")}</small>`;
+  const names = (entry) => placeText(entry.id) || say("未放入谱夹", "Not in a binder");
+  // Under Scores the binder tells two scores apart better than their bars do.
+  const note = tab === 1 && binders.length > 1 ? names : factsNote;
+  const body = listing
+    ? list.length
+      ? `<section class="library-group"><div class="row"><h2>${binder ? say("乐谱", "Scores") : uiText("本机乐谱")}</h2>${many ? `<button type="button" class="mode">${folderIcon(asList ? "shelf" : "list", 17)}${uiText(asList ? "书架" : "列表")}</button>` : ""}</div>${kept}
+${asList ? list.map((e, i) => listRow(e, i, note)).join("") : `<div class="shelf">${list.map((e, i) => shelfTile(e, i, note)).join("")}</div>`}</section>`
+      : `<small class="empty-binder">${say("谱夹里还没有乐谱", "There are no scores yet")}</small><button type="button" class="pill solid add-scores">${say("添加乐谱", "Add scores")}</button>`
+    : tab === 2
+      ? recentGroups(list) || `<small class="library-empty">${say("还没有练习记录", "Nothing practised yet")}</small>`
+      : `${last ? `<button type="button" class="resume hero">${coverOf(holders(last.id)[0])}<span class="hero-text"><span class="grow"><small>${uiText("继续练习")}</small><b>${plain(last.song.title)}</b><small>${barText(last)}${voiceText(last)}</small></span><span class="go">${folderIcon("play", 20)}</span></span></button>` : ""}
+<section class="library-group"><div class="row"><h2>${say("我管理的谱夹", "My binders")}</h2></div>${kept}<div class="shelf">${binders.map((b) => binderTile({ ...b, scores: b.scores.filter((id) => everything.some((e) => e.id === id)) })).join("")}</div></section>`;
+  part$(".content").innerHTML = `${top}
+${body}
 <small class="folder-status" role="status"></small>`;
-  part$(".lang").onclick = switchLanguage;
-  if (db) part$(".share-all").onclick = startSharing;
+  if (binder) {
+    part$(".back").onclick = () => (location.hash = "");
+    part$(".binder-more").onclick = () => binderMenu(binder);
+    if (part$(".share-all")) part$(".share-all").onclick = () => startSharing(list, binder.id === mainBinder);
+    part$(".add-scores").onclick = () => addScores(binder, everything);
+  } else part$(".lang").onclick = switchLanguage;
+  for (const button of part$(".content").querySelectorAll("[data-binder]"))
+    button.onclick = () => (location.hash = binderAddress({ id: button.dataset.binder }));
   if (many) part$(".mode").onclick = async () => {
     chosenView = asList ? "shelf" : "list";
     try {
@@ -192,17 +232,20 @@ ${asList ? list.map(listRow).join("") : `<div class="shelf">${list.map(shelfTile
       if (row?.scrollLeft > 8) row.scrollTo({ left: 0, behavior: "smooth" });
       else practise(list[button.dataset.score]);
     };
+  const adding = part$(".round, .add-scores");
+  if (!binder) adding.onclick = () => (tab ? startImport(binders) : addSheet(binders));
   const picker = part$(".folder-file");
-  part$(".round").onclick = () => {
-    picker.value = "";
-    picker.click();
-  };
   picker.onchange = async () => {
     const files = [...picker.files];
     if (!files.length) return;
-    part$(".round").disabled = true;
+    closeFolderSheet();
+    adding.disabled = true;
     part$(".folder-status").textContent = uiText("正在读谱…");
     const result = await importFiles(files);
+    // The new scores are shown where they went.
+    const target = binders.find((b) => b.id === importInto) || binders[0];
+    if ((result.added.length || result.clashes.length) && target.id !== binder?.id)
+      history.pushState(null, "", binderAddress(target));
     await showFolder(result);
   };
   for (const button of folder.querySelectorAll("[data-remove]"))
@@ -229,10 +272,10 @@ ${asList ? list.map(listRow).join("") : `<div class="shelf">${list.map(shelfTile
       }),
     );
   }
-  const entries = added.map((id) => list.find((e) => e.id === id)).filter(Boolean);
+  const entries = added.map((id) => everything.find((e) => e.id === id)).filter(Boolean);
   // In a shared binder the owner decides first whether singers see the new ones.
   const undecided =
-    db && !decided && wholeShare() ? entries.filter((e) => !isListed(e.id) && !updated.includes(e.id)) : [];
+    db && !decided && wholeShare() ? entries.filter((e) => inMain(e.id) && !isListed(e.id) && !updated.includes(e.id)) : [];
   if (undecided.length)
     askAccess(undecided, () => showFolder({ added, failed, updated, decided: true }));
   else if (entries.length) showImported(entries, failed, updated);
@@ -288,7 +331,10 @@ function scoreMenu(entry) {
       : []),
     ["versions", uiText("版本管理"), () => showVersions(entry), uiText("查看历史版本，或更新乐谱")],
     ["rename", uiText("重命名"), () => renameScore(entry), uiText("在谱夹和练习页中显示")],
-    ...(db && wholeShare()
+    ...(allBinders()?.length > 1
+      ? [["binder", say("放入谱夹", "Put in binders"), () => placeScore(entry), placeText(entry.id) || say("未放入谱夹", "Not in a binder")]]
+      : []),
+    ...(db && wholeShare() && inMain(entry.id)
       ? [
           [
             "eye",
