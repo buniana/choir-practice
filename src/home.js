@@ -4,10 +4,6 @@ function showDesk() {
   watchAddress();
   desk.hidden = false;
   if (privateBrowsing) find(".private").lastChild.textContent = uiText(privateNote);
-  const binderLink = find(".binder-trial");
-  binderLink.hidden = standalone;
-  if (isEnglish) binderLink.href = "./binders.html?lang=en";
-
   for (const question of desk.querySelectorAll(".faq button")) {
     const answer = document.getElementById(
       question.getAttribute("aria-controls"),
@@ -26,7 +22,7 @@ function showDesk() {
     find(".sharing").closest(".faq").hidden = true;
   if (db)
     find(".sharing").textContent = uiText(
-      "目前仅项目所有者可测试。点分享可以复制练习设置，登录曲库后也能主动上传原谱。团员使用前还需开放站点访问并配置团外邮件投递。",
+      "先导入乐谱，再点谱夹旁边的「⋯」，选择「分享」。登录后设置 4 位密码，把链接和密码发给团员。团员不用登录，在手机上打开链接、输入密码就能练习。",
     );
   if (window.matchMedia?.("(pointer:coarse)").matches)
     find("strong").textContent = uiText("导入 MuseScore 乐谱");

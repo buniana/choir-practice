@@ -4,6 +4,7 @@ import css from "./piano-room/room.css?raw";
 import own from "./archive.css?raw";
 import { fonts } from "./piano-room/fonts.js";
 import { icon } from "./piano-room/icons.js";
+import { fixtures as f, binder, screen } from "./stage.js";
 import * as p from "./piano-room/parts.js";
 const style = document.createElement("style");
 style.textContent = fonts + css + own;
@@ -50,5 +51,14 @@ export const 首页的分享 = () =>
 export const 分享弹窗 = () =>
   doc("分享弹窗", "2026 年 12 月 25 日换掉。分享单首时多出一步，现在直接设置密码。再次分享的弹窗改成和「分享谱夹」同一种，单首用乐谱自己的封面。", `
 <div class="framed" style="width:390px;max-width:100%"><div class="rm-sheet">${p.head("分享乐谱", "晚风里的歌<br>仅分享这首乐谱。", "two")}<div class="rm-stack">${p.button("分享这首乐谱")}</div></div></div>`);
+
+// Whole pages with pretend songs. The home page linked to them until 25 December
+// 2026, but they had fallen behind the app and looked like the real thing.
+export const 示例谱夹 = () => screen("sample-binders.html?lang=zh");
+export const 示例谱夹_谱夹内 = () => screen("sample-binders.html?binder=0&lang=zh");
+export const 示例谱夹_英文 = () => screen("sample-binders.html?lang=en");
+export const 示例谱夹_列表和纸页切换 = () => binder(f.binderActions);
+export const 示例谱夹_来源标签 = () => binder(f.sourceTabs);
+export const 示例谱夹_纸页 = () => binder(f.paper);
 
 export const 勾 = () => doc("勾", "2026 年 12 月 25 日换成圆转角。", `<div class="parts">${tick}</div>`);

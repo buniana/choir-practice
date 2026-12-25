@@ -149,9 +149,6 @@ const settings = new URLSearchParams();
 function practiceURL() {
   settings.set("id", id);
   const url = new URL(location.pathname, location.origin);
-  if (binderTrial)
-    for (const name of ["fromBinder", "binderView", "paperPage"])
-      if (pageParams.has(name)) url.searchParams.set(name, pageParams.get(name));
   if (isEnglish) url.searchParams.set("lang", "en");
   url.hash = settings.toString();
   return url.href;
