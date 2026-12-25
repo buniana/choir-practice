@@ -1,7 +1,7 @@
 export default {
   framework: "@storybook/html-vite",
   // Listed one by one: this is also the order in the sidebar.
-  stories: ["piano-room", "prototypes", "foundations", "player", "binders", "home", "screens"].map(
+  stories: ["piano-room", "prototypes", "foundations", "player", "binders", "home", "screens", "archive"].map(
     (name) => `../stories/${name}.stories.js`,
   ),
   addons: ["@storybook/addon-docs", "@storybook/addon-a11y"],
