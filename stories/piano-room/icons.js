@@ -27,7 +27,20 @@ export const icons = {
   treble8: ["高音谱号 8", '<g transform="translate(2.2 0) scale(.82)"><path d="M10.3 15.3c-1.5-1.2-1.3-3 .1-4 1.3-.9 3.2-.9 4.5 0 1.9 1.3 1.9 3.8.3 5.2-1.9 1.7-5.2 1.7-7.2 0-2.3-2-2-5.2.1-7.5 1.9-2.1 4.8-3.4 4.8-6 0-1.1-.5-1.7-1.1-1.7-1.3 0-2 2-1.6 4l2.3 14.2c.3 1.6-.6 2.6-1.9 2.6-1.1 0-1.8-.7-1.8-1.5"/></g><circle cx="17.5" cy="16.7" r="1.45"/><circle cx="17.5" cy="20.2" r="1.8"/>'],
   bass: ["低音谱号", '<path d="M7.3 10.3C5.6 9.7 5 8.3 5.5 7c.7-2 2.8-3.2 5-3.2 3.5 0 5.5 2.3 5.5 5.4 0 5-4.6 8.8-11 11"/><circle cx="7.6" cy="9" r="1.7" fill="currentColor" stroke="none"/><circle cx="20" cy="7" r="1.2" fill="currentColor" stroke="none"/><circle cx="20" cy="11.6" r="1.2" fill="currentColor" stroke="none"/>'],
   close: ["关闭", '<path d="M6 6l12 12M18 6L6 18"/>'],
-  check: ["勾选", '<path d="M5.5 12.5l4.2 4.2L18.5 8"/>'],
+  check: ["勾选", '<path d="M5.3 12.1l2.9 2.9q1.5 1.5 3 0L18.7 7.5"/>'],
+  language: ["切换语言", '<path d="M2.8 6.3h9.4M7.5 3.9v2.4M10.3 6.3q-1.3 4.9-6.9 7.5M4.9 6.3q1.3 4.3 5.2 6.3M11.9 20.3l4.5-10 4.5 10M13.4 17h6"/>'],
+  shelf: ["书架", '<rect x="4" y="4" width="6.5" height="6.5" rx="2"/><rect x="13.5" y="4" width="6.5" height="6.5" rx="2"/><rect x="4" y="13.5" width="6.5" height="6.5" rx="2"/><rect x="13.5" y="13.5" width="6.5" height="6.5" rx="2"/>'],
+  list: ["列表", '<path d="M8.5 6.5h11M8.5 12h11M8.5 17.5h11"/><path d="M4.5 6.5h.01M4.5 12h.01M4.5 17.5h.01" stroke-width="2.2"/>'],
+  rename: ["改名", '<path d="M4.5 19.5h3.6L19 8.6q.9-.9 0-1.8L17.2 5q-.9-.9-1.8 0L4.5 15.9zM13 7.4l3.6 3.6"/>'],
+  lead: ["领唱", '<circle cx="8.7" cy="8.3" r="2.9"/><path d="M3.5 19q0-5.3 5.2-5.3t5.2 5.3z"/><path d="M18.7 9.5V19M14.8 10.9l2.2-1.25"/><path d="M17.5 8.3l2.2-1.25" stroke-width="3.7"/>'],
+  group: ["小组", '<circle cx="8.7" cy="8.3" r="2.9"/><path d="M3.5 19q0-5.3 5.2-5.3t5.2 5.3z"/><path d="M14.6 5.7a2.9 2.9 0 1 1 1 5.5M16.2 13.9q4.3.5 4.3 5.1h-3.3"/>'],
+  beatbox: ["B-box", '<g transform="rotate(42 12 12)"><circle cx="12" cy="6.1" r="4.3"/><path d="M8.3 4.7q3.7 1.7 7.4 0M8.7 10.3h6.6l-1.2 10q-.1 1-1.1 1h-2q-1 0-1.1-1z"/></g>'],
+  // Two colours: black lines, and a shape inside (.tint) that turns green.
+  hearAll: ["听合唱", '<circle class="tint" cx="5.2" cy="9.25" r="2.3"/><path class="tint" d="M2 17.5q0-3.6 3.2-3.9q1.3-.1 2.2.4q-1.5 1.4-1.8 3.5z"/><path d="M6.6 7.2a2.3 2.3 0 1 0-.9 4.3M2 17.5q0-3.6 3.2-3.9"/><g transform="matrix(-1 0 0 1 24 0)"><circle class="tint" cx="5.2" cy="9.25" r="2.3"/><path class="tint" d="M2 17.5q0-3.6 3.2-3.9q1.3-.1 2.2.4q-1.5 1.4-1.8 3.5z"/><path d="M6.6 7.2a2.3 2.3 0 1 0-.9 4.3M2 17.5q0-3.6 3.2-3.9"/></g><circle class="tint" cx="12" cy="8" r="2.9"/><path class="tint" d="M6.8 19q0-5.3 5.2-5.3t5.2 5.3z"/><circle cx="12" cy="8" r="2.9"/><path d="M6.8 19q0-5.3 5.2-5.3t5.2 5.3z"/>'],
+  hearMine: ["突出我的", '<path d="M6.6 7.2a2.3 2.3 0 1 0-.9 4.3M2 17.5q0-3.6 3.2-3.9"/><g transform="matrix(-1 0 0 1 24 0)"><path d="M6.6 7.2a2.3 2.3 0 1 0-.9 4.3M2 17.5q0-3.6 3.2-3.9"/></g><circle class="tint" cx="12" cy="8" r="2.9"/><path class="tint" d="M6.8 19q0-5.3 5.2-5.3t5.2 5.3z"/><circle cx="12" cy="8" r="2.9"/><path d="M6.8 19q0-5.3 5.2-5.3t5.2 5.3z"/>'],
+  hearOnly: ["只听我的", '<circle class="tint" cx="12" cy="8" r="2.9"/><path class="tint" d="M6.8 19q0-5.3 5.2-5.3t5.2 5.3z"/><circle cx="12" cy="8" r="2.9"/><path d="M6.8 19q0-5.3 5.2-5.3t5.2 5.3z"/>'],
+  metronomeTint: ["节拍器（打开）", '<path class="tint" d="M10.6 3.5h2.8q1.5 0 1.9 1.5l3.1 13.2q.5 2.3-1.9 2.3H7.5q-2.4 0-1.9-2.3L8.7 5q.4-1.5 1.9-1.5z"/><path d="M10.6 3.5h2.8q1.5 0 1.9 1.5l3.1 13.2q.5 2.3-1.9 2.3H7.5q-2.4 0-1.9-2.3L8.7 5q.4-1.5 1.9-1.5zM6.4 15h11.2"/><g class="needle"><path d="M12 15l5-9.5"/><circle cx="14.6" cy="10.1" r="1.3" fill="currentColor" stroke="none"/></g>'],
+  loopTint: ["循环（打开）", '<rect class="tint" x="4" y="6.5" width="16" height="11" rx="3.5"/><path class="track" d="M4 11.5V10Q4 6.5 7.5 6.5H19.2Q20 6.5 20 7.3V14Q20 17.5 16.5 17.5H4.8Q4 17.5 4 16.7Z" stroke-dasharray="18.8 6.58"/><path class="head" d="M-2.2-3l2.3 2.3q.7.7 0 1.4L-2.2 3" transform="translate(19.119 6.5)"/><g transform="rotate(180 12 12)"><path class="head" d="M-2.2-3l2.3 2.3q.7.7 0 1.4L-2.2 3" transform="translate(19.119 6.5)"/></g>'],
   expand: ["展开", '<path d="M6 9.5l5.1 5.1c.6.6 1.2.6 1.8 0L18 9.5"/>'],
 };
 export const icon = (name, size = 24) =>

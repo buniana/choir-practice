@@ -54,7 +54,7 @@ function openPlayer(song, shared = null) {
       page.width > 20
         ? Math.max(
             1,
-            Math.min(wide ? 8 : 5, Math.floor(page.height / (lineHeight * 0.91))),
+            Math.min(wide ? 8 : 6, Math.floor(page.height / (lineHeight * 0.91))),
           )
         : 4,
     // The width that fills the line exactly at the height each row gets.

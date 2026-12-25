@@ -78,7 +78,7 @@
   inset: 2px 0;
   z-index: -1;
   border-radius: 999px;
-  background: var(--rm-sage-pale);
+  background: var(--rm-card);
 }
 #ch-phone .part .mine {
   overflow: hidden;
@@ -100,6 +100,15 @@
 #ch-phone .part[data-clef="bass"] .clef {
   margin: 0 5px 0 -5px;
 }
+#ch-phone .part:is([data-clef="lead"], [data-clef="group"]) .clef {
+  margin: 0 5px 0 -3px;
+}
+#ch-phone .part[data-clef="beatbox"] .clef {
+  margin: 0 6px 0 -2px;
+}
+#ch-phone .share {
+  margin-right: -10px;
+}
 #ch-phone .clef svg,
 #ch-phone .tick svg,
 #ch-phone .arrow svg {
@@ -120,30 +129,6 @@
   --ease: cubic-bezier(0.22, 1, 0.32, 1);
   --spring: cubic-bezier(0.23, 1.25, 0.36, 1);
   --glide: cubic-bezier(0.22, 0.75, 0.18, 1);
-}
-#ch-phone .menu {
-  position: relative;
-  padding: 4px;
-  background: var(--soft);
-  border-radius: 25px;
-  display: flex;
-  margin: 8px 0 12px;
-}
-#ch-phone .menu::before {
-  content: "";
-  position: absolute;
-  left: 4px;
-  top: 4px;
-  bottom: 4px;
-  width: calc((100% - 8px) / 3);
-  border-radius: 24px;
-  background: var(--ink);
-  transform: translate3d(var(--slide, 0%), 0, 0);
-  transition: transform 320ms var(--spring);
-}
-#ch-phone .controls .speed {
-  font-variant-numeric: tabular-nums;
-  padding: 0 8px;
 }
 #ch-phone .tempo-panel {
   text-align: center;
@@ -249,23 +234,6 @@
 #ch-phone .tempo-panel button:disabled {
   opacity: 0.38;
 }
-#ch-phone .menu button {
-  position: relative;
-  flex: 1;
-  min-height: 34px;
-  color: var(--hint);
-  font-size: 15px;
-  transition: color 160ms ease;
-}
-/* 34px pill, 44px target. */
-#ch-phone .menu button::after {
-  content: "";
-  position: absolute;
-  inset: -5px 0;
-}
-#ch-phone .menu button[aria-pressed="true"] {
-  color: var(--paper);
-}
 #ch-phone .notes {
   display: block;
   width: 100%;
@@ -273,6 +241,22 @@
   position: relative;
   border-radius: 14px;
   overflow: hidden;
+}
+/* The bars of a loop: one block a line, with the corners of the line being sung. */
+#ch-phone .notes.ranged,
+#ch-phone .notes.ranged svg {
+  overflow: visible;
+}
+#ch-phone .notes.ranged::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  top: 3px;
+  bottom: 3px;
+  left: var(--from);
+  right: var(--until);
+  border-radius: var(--rm-r-small);
+  background: var(--rm-singing);
 }
 #ch-phone .notes svg {
   display: block;
@@ -477,8 +461,6 @@
   font-size: 13px;
 }
 #ch-phone .jump .location {
-  color: var(--mark);
-  font-size: 13px;
   white-space: nowrap;
 }
 #ch-phone .play {
@@ -493,14 +475,6 @@
   width: 30px;
   height: 30px;
 }
-#ch-phone .controls button {
-  font-size: 17px;
-  font-weight: 400;
-}
-#ch-phone .loop[aria-pressed="true"] {
-  color: var(--paper);
-  background: var(--ink);
-}
 #ch-phone .foot {
   text-align: center;
   font-size: 13px;
@@ -511,10 +485,6 @@
 /* The bar at the bottom: controls, or the loop editor, and one line of help. */
 #ch-phone :is(.controls, .loopEditor, .foot) {
   margin-inline: -16px;
-}
-/* The same paper as the score, with one line between them. */
-#ch-phone :is(.controls, .loopEditor) {
-  border-top: 1px solid var(--rm-line);
 }
 #ch-phone .foot {
   padding: 0 16px max(12px, env(safe-area-inset-bottom));
@@ -631,34 +601,217 @@
 }
 #ch-phone .controls {
   display: grid;
-  grid-template-columns: 1fr 72px 1fr;
-  gap: 0;
+  grid-template-columns: 1fr 1fr 72px 1fr 1fr;
+  align-items: center;
+  justify-items: center;
   padding: 12px 14px 4px;
 }
-#ch-phone .tools {
-  display: flex;
-  justify-content: space-evenly;
-  align-items: center;
+/* A tool: its icon, and its name below. */
+#ch-phone .tool {
+  flex-direction: column;
+  gap: 0;
+  height: 60px;
+  padding: 0;
+  overflow: visible;
 }
-#ch-phone .speed {
-  justify-self: center;
-}
-#ch-phone .metro {
-  width: 44px;
-  position: relative;
-  height: 44px;
-}
-#ch-phone .metro[aria-pressed="true"] {
-  background: var(--ink);
-  color: var(--paper);
-}
-#ch-phone .controls .tools .icon {
+#ch-phone .tool .icon {
   width: 30px;
-  height: 30px;
+  height: 44px;
+  overflow: visible;
 }
-#ch-phone .metro.hit {
-  background: var(--mark);
-  color: var(--paper);
+#ch-phone .tool .word {
+  font-size: 12px;
+  line-height: 16px;
+  color: var(--hint);
+}
+#ch-phone .tool[aria-pressed="true"] .word {
+  color: var(--ink);
+  font-weight: 500;
+}
+/* The lines stay black. The shape inside turns green: this voice is heard,
+   this tool is on. */
+#ch-phone .tint {
+  fill: transparent;
+  stroke: none;
+  transition: fill 65ms;
+}
+#ch-phone :is(.hear, .hears) .tint,
+#ch-phone .tool[aria-pressed="true"] .tint {
+  fill: var(--rm-sage);
+}
+#ch-phone .hear {
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+#ch-phone :is(.wing, .me) {
+  transform-box: view-box;
+  transform-origin: 12px 13px;
+}
+#ch-phone .wing {
+  transition:
+    translate 340ms cubic-bezier(0.3, 0, 0.1, 1),
+    scale 340ms cubic-bezier(0.3, 0, 0.1, 1),
+    opacity 220ms ease-out 20ms;
+}
+#ch-phone .wing .tint {
+  transition: opacity 260ms ease-out;
+}
+#ch-phone .hear:is([data-mix="1"], [data-mix="2"]) .wing .tint {
+  opacity: 0;
+}
+#ch-phone .hear[data-mix="2"] .wing {
+  translate: 5px 0.8px;
+  scale: 0.86;
+  opacity: 0;
+  transition-delay: 0s, 0s, 100ms;
+}
+#ch-phone .hearing {
+  position: relative;
+  justify-self: stretch;
+  display: grid;
+  justify-items: center;
+}
+#ch-phone .hears {
+  --tip: 38px;
+  position: absolute;
+  z-index: 4;
+  bottom: calc(100% + 4px);
+  left: calc(50% - var(--tip));
+  width: 176px;
+  padding: 8px;
+  border: 1px solid var(--rm-edge);
+  border-radius: var(--rm-r-card);
+  background: var(--paper);
+  box-shadow: 0 8px 28px #22201b2e;
+  transform-origin: var(--tip) 100%;
+  animation: toolRise 160ms ease-out;
+}
+#ch-phone .hears::after {
+  content: "";
+  position: absolute;
+  left: var(--tip);
+  bottom: -7px;
+  width: 12px;
+  height: 12px;
+  margin-left: -6px;
+  transform: rotate(45deg);
+  background: var(--paper);
+  border: solid var(--rm-edge);
+  border-width: 0 1px 1px 0;
+}
+#ch-phone .hears button {
+  position: relative;
+  z-index: 1;
+  width: 100%;
+  height: 48px;
+  gap: 12px;
+  padding: 0 12px;
+  justify-content: flex-start;
+  border-radius: var(--rm-r-small);
+  font-size: 17px;
+  line-height: 24px;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+#ch-phone .hears .icon {
+  width: 26px;
+  height: 26px;
+}
+#ch-phone .hears .over {
+  background: var(--soft);
+}
+#ch-phone .hears [aria-checked="true"] {
+  background: var(--rm-singing);
+  font-weight: 500;
+}
+@keyframes toolRise {
+  from {
+    opacity: 0;
+    scale: 0.94;
+  }
+}
+/* The note and the equals sign are drawn like the icons, not taken from a font. */
+#ch-phone .speed {
+  translate: -5px;
+}
+#ch-phone .tempo {
+  display: flex;
+  align-items: center;
+  gap: 4.5px;
+  height: 44px;
+  font-size: 17px;
+}
+#ch-phone .tempo svg {
+  width: 22.4px;
+  height: 26px;
+  flex: none;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+#ch-phone .tempo b {
+  font-weight: 400;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.035em;
+}
+#ch-phone .speed .word {
+  translate: 5px;
+}
+#ch-phone .needle {
+  transform-box: view-box;
+  transform-origin: 12px 15px;
+  transition: rotate 300ms ease-out;
+}
+#ch-phone .loop .head {
+  transform-box: view-box;
+  transform-origin: 0 0;
+}
+/* A chosen part on its way to its button. */
+#ch-phone .flyer {
+  position: fixed;
+  z-index: 11;
+  left: 0;
+  top: 0;
+  width: 28px;
+  height: 28px;
+  pointer-events: none;
+}
+#ch-phone .flyer > svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+#ch-phone .flyer.opens {
+  left: auto;
+  overflow: hidden;
+  background: var(--soft);
+}
+#ch-phone .part.copy {
+  position: absolute;
+  left: 0;
+  top: -2px;
+  max-width: none;
+  margin: 0;
+  transition: none;
+}
+#ch-phone .part.copy::before {
+  content: none;
+}
+#ch-phone .part.copy .mine {
+  overflow: visible;
+}
+#ch-phone .letter {
+  display: inline-block;
+  white-space: pre;
+}
+#ch-phone .part.waiting > *,
+#ch-phone .part.waiting::before {
+  opacity: 0;
 }
 #ch-phone .choices button {
   gap: 8px;
@@ -725,19 +878,24 @@
   font-size: 13px;
   gap: 4px;
 }
+/* Leaving a loop sits next to its range. */
+#ch-phone .looped {
+  display: inline-flex;
+  align-items: center;
+}
+#ch-phone .leaveLoop {
+  min-width: 32px;
+  margin-block: -6px;
+  color: var(--mark);
+}
+#ch-phone .leaveLoop .icon {
+  width: 16px;
+  height: 16px;
+  stroke-width: 1.9;
+}
 #ch-phone .notes .zone {
   fill: transparent;
   pointer-events: none;
-}
-#ch-phone .notes .zone.inRange {
-  fill: var(--tone);
-  fill-opacity: 0.8;
-}
-#ch-phone .looping .notes[aria-current="true"] {
-  background: transparent;
-}
-#ch-phone .notes .zone.picking {
-  fill-opacity: 0.98;
 }
 #ch-phone .notes .grip {
   display: none;
@@ -804,11 +962,6 @@
 #ch-phone .notes {
   transition: background-color 155ms var(--glide);
 }
-#ch-phone .zone {
-  transition:
-    fill 120ms ease,
-    fill-opacity 120ms ease;
-}
 #ch-phone .notes [data-at] rect[rx] {
   transition: fill 75ms ease-out;
 }
@@ -829,12 +982,6 @@
     opacity 160ms,
     background-color 160ms,
     color 160ms;
-}
-#ch-phone .controls .metro {
-  transition:
-    transform 250ms var(--spring),
-    background-color 65ms,
-    color 65ms;
 }
 #ch-phone .app button:not(.notes):not(.rail button):active {
   transform: scale(0.94);
@@ -1023,6 +1170,46 @@ body {
   font-size: 15px;
   overflow-wrap: anywhere;
 }
+/* The icon of a part: the clef from the score, or its role. */
+#ch-phone .roles {
+  min-width: 0;
+  margin: 16px 0 0;
+  padding: 0;
+  border: 0;
+}
+#ch-phone .roles legend {
+  padding: 0;
+  margin-bottom: 6px;
+}
+#ch-phone .roles > div {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 8px;
+}
+#ch-phone .choices .roles button {
+  flex-direction: column;
+  justify-content: center;
+  gap: 4px;
+  min-width: 0;
+  height: 76px;
+  min-height: 0;
+  margin: 0;
+  padding: 0;
+  border-radius: var(--rm-r-tile);
+  background: var(--rm-paper);
+  box-shadow: inset 0 0 0 1px var(--edge);
+  font-size: 13px;
+  line-height: 18px;
+  text-align: center;
+}
+#ch-phone .choices .roles [aria-pressed="true"] {
+  box-shadow: inset 0 0 0 2px var(--ink);
+  font-weight: 500;
+}
+#ch-phone .roles svg {
+  width: 28px;
+  height: 28px;
+}
 #ch-phone .voice-rename-row small {
   display: block;
   margin-top: 2px;
@@ -1065,9 +1252,6 @@ body {
   height: clamp(24px, var(--rail-height), min(224px, 70%));
 }
 @media (max-height: 700px) {
-  #ch-phone .menu {
-    margin: 6px 0;
-  }
   #ch-phone .app {
     padding-top: max(6px, env(safe-area-inset-top));
   }
@@ -1088,10 +1272,6 @@ html:lang(en) #ch-phone .part {
 }
 html:lang(en) #ch-phone .source {
   text-wrap: balance;
-}
-html:lang(en) #ch-phone .menu button {
-  font-size: clamp(12px, 3.6vw, 14px);
-  padding: 0 3px;
 }
 html:lang(en) #ch-phone .jump {
   font-size: 12px;
@@ -1135,8 +1315,24 @@ html:lang(en) #ch-phone .foot {
     font-size: 14px;
   }
 }
-/* Tablets. The same parts, with the listening modes beside the title so the
-   score gets the height. */
+@media (max-width: 374px) {
+  #ch-phone .controls {
+    padding-inline: 6px;
+  }
+  #ch-phone .tempo {
+    font-size: 15px;
+  }
+  #ch-phone .hears {
+    --tip: 30px;
+  }
+}
+/* Without movement the hand rests, so the green keeps the beat. */
+@media (prefers-reduced-motion: reduce) {
+  #ch-phone .metro.hit[aria-pressed="true"] .tint {
+    fill: color-mix(in srgb, var(--rm-singing-ink) 35%, var(--rm-sage));
+  }
+}
+/* Tablets. The same parts, larger. */
 @media (min-width: 700px) and (min-height: 600px) {
   #ch-phone {
     max-width: none;
@@ -1157,18 +1353,6 @@ html:lang(en) #ch-phone .foot {
   #ch-phone .sub {
     font-size: 13px;
   }
-  #ch-phone .library {
-    flex: none;
-    width: calc(50% - 162px);
-    margin-right: auto;
-  }
-  #ch-phone .menu {
-    position: absolute;
-    top: 4px;
-    left: calc(50% - 150px);
-    width: 300px;
-    margin: 0;
-  }
   #ch-phone .score {
     margin-inline: -32px;
   }
@@ -1186,18 +1370,8 @@ html:lang(en) #ch-phone .foot {
     width: 32px;
     height: 32px;
   }
-  #ch-phone .controls .speed {
-    width: 96px;
-    min-height: 52px;
-    font-size: 17px;
-  }
-  #ch-phone .tools {
-    justify-content: center;
-    gap: 40px;
-  }
-  #ch-phone .tools button {
-    width: 52px;
-    height: 52px;
+  #ch-phone .controls {
+    padding-inline: 12%;
   }
   #ch-phone .jump span,
   #ch-phone .jump .location,

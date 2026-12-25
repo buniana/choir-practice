@@ -8,9 +8,8 @@
   --rm-sage: #bacbaf;
   --rm-sage-light: #c6d4bc;
   --rm-sage-pale: #d3dec9;
-  --rm-oat: #e0d6bf;
-  --rm-singing: #f9eed0;
-  --rm-singing-ink: #8a4a22;
+  --rm-singing: #e6eddf;
+  --rm-singing-ink: #41654c;
   --rm-ink: #22201b;
   --rm-muted: #5b5548;
   --rm-line: #ebe3d3;
@@ -48,6 +47,7 @@
 .room :where(button, input):focus-visible { outline: 2px solid var(--rm-ink); outline-offset: 2px; }
 .room :where(h1, h2, h3, p) { margin: 0; }
 .rm-icon { display: block; flex: none; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
+.rm-icon .tint { fill: var(--rm-sage); stroke: none; }
 
 /* Buttons */
 .rm-button { display: grid; place-items: center; width: 100%; height: 54px; border-radius: var(--rm-r-full); background: var(--rm-ink); color: var(--rm-bg); font: var(--rm-button); }
@@ -66,7 +66,7 @@
 .rm-switch [aria-pressed="true"] { color: var(--rm-bg); }
 
 /* Voice button. The clef is trimmed to its drawn width so every gap is 8. */
-.rm-voice { position: relative; display: inline-flex; align-items: center; height: 40px; padding: 0 12px 0 16px; border-radius: var(--rm-r-full); background: var(--rm-sage-pale); }
+.rm-voice { position: relative; display: inline-flex; align-items: center; height: 40px; padding: 0 12px 0 16px; border-radius: var(--rm-r-full); background: var(--rm-card); }
 .rm-voice > svg:first-child { margin: 0 1px 0 -6px; }
 .rm-voice.treble8 > svg:first-child { margin: 0 4px 0 -7px; }
 .rm-voice.bass > svg:first-child { margin: 0 5px 0 -5px; }
@@ -143,19 +143,22 @@
 .rm-binder .rm-cover { width: 100%; }
 .rm-binder b { display: block; padding: 8px 8px 0; font: var(--rm-button); }
 .rm-binder small { display: block; padding: 0 8px; font: var(--rm-small); color: var(--rm-muted); }
-.rm-nav { display: grid; grid-template-columns: repeat(3, 1fr); height: 84px; background: var(--rm-bg); border-top: 1px solid var(--rm-line); }
-.rm-nav button { display: grid; justify-items: center; align-content: start; gap: 4px; padding-top: 8px; font: var(--rm-small); color: var(--rm-muted); }
-.rm-nav i { display: grid; place-items: center; width: 56px; height: 32px; border-radius: var(--rm-r-full); }
-.rm-nav [aria-current="page"] { color: var(--rm-ink); font-weight: 500; }
-.rm-nav [aria-current="page"] i { background: var(--rm-sage-pale); --rm-knock: var(--rm-sage-pale); }
+.rm-nav { display: flex; justify-content: center; gap: 10px; padding: 0 16px 14px; }
+.rm-nav > * { height: 58px; border-radius: var(--rm-r-full); background: var(--rm-bg); box-shadow: 0 0 0 1px var(--rm-edge), 0 8px 28px #22201b2e; }
+.rm-nav > span { display: flex; padding: 5px; }
+.rm-nav > button { display: grid; place-items: center; width: 58px; }
+.rm-nav > button svg { stroke-width: 2.1; }
+.rm-nav [data-tab] { display: flex; align-items: center; gap: 8px; height: 48px; padding: 0 14px; border-radius: var(--rm-r-full); font: 500 15px/20px var(--rm-font); color: var(--rm-muted); }
+.rm-nav [aria-current="page"] { color: var(--rm-ink); background: var(--rm-sage-pale); --rm-knock: var(--rm-sage-pale); }
 
-/* Practice page bars. The bottom bar touches the edges, so no corners. */
+/* Practice page. */
 .rm-practice-head { display: flex; align-items: center; height: 54px; padding: 0 14px 0 10px; }
 .rm-practice-head h1 { flex: 1; font: var(--rm-card-title); letter-spacing: -0.01em; }
-.rm-player { display: grid; grid-template-columns: 1fr 1fr 72px 1fr 1fr; align-items: center; justify-items: center; height: 124px; padding: 0 14px 20px; background: var(--rm-oat); font: var(--rm-list); }
-.rm-player > :first-child { grid-column: 1 / 3; }
-.rm-player > .tool { width: 44px; height: 44px; display: grid; place-items: center; border-radius: 50%; }
-.rm-player > .tool[aria-pressed="true"] { background: var(--rm-ink); color: var(--rm-bg); }
+.rm-player { display: grid; grid-template-columns: 1fr 1fr 72px 1fr 1fr; align-items: center; justify-items: center; padding: 12px 14px 20px; }
+.rm-player > .tool { display: grid; justify-items: center; font: 400 12px/16px var(--rm-font); color: var(--rm-muted); }
+.rm-player > .tool i { display: grid; place-items: center; height: 44px; color: var(--rm-ink); font: var(--rm-list); }
+.rm-player > .tool[aria-pressed="true"] { color: var(--rm-ink); font-weight: 500; }
+.rm-player > .tool[aria-pressed="false"] .tint { fill: none; }
 
 /* Phone frame for the clickable draft */
 .rm-phone { position: relative; width: 390px; max-width: 100%; height: 780px; margin: 24px auto; border-radius: 28px; overflow: hidden; outline: 1px solid var(--rm-edge); }

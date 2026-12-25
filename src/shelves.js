@@ -104,18 +104,16 @@ function wayBack() {
     return "";
   }
 }
-function drawNav(tab) {
+// The plus stays in the same place and adds to the page that is open.
+function drawNav(tab, add) {
   const nav = part$(".nav");
   nav.hidden = false;
-  nav.setAttribute("aria-label", say("主导航", "Main"));
-  nav.innerHTML = tabs
-    .map(
-      ([, icon, zh, en], i) =>
-        `<button type="button" aria-current="${i === tab}"><i>${folderIcon(icon + (i === tab ? "On" : ""), 24)}</i><span class="nav-label">${say(zh, en)}</span></button>`,
-    )
-    .join("");
-  [...nav.children].forEach((b, i) => {
-    b.onclick = () => (location.hash = tabs[i][0] && "tab=" + tabs[i][0]);
+  floatingNav(nav, {
+    label: say("主导航", "Main"),
+    items: tabs.map(([, icon, zh, en]) => ({ name: say(zh, en), icon: iconLines(icon), on: iconLines(icon + "On") })),
+    at: tab,
+    pick: (i) => (location.hash = tabs[i][0] && "tab=" + tabs[i][0]),
+    add,
   });
 }
 
@@ -142,6 +140,22 @@ function startImport(binders) {
   );
   sheet.querySelectorAll("[data-binder]").forEach((row, i) => {
     row.onclick = () => pickFiles(binders[i]);
+  });
+}
+// Sharing picks scores on the page of their binder, so that page opens first.
+async function shareFrom(binder, everything) {
+  history.pushState(null, "", binderAddress(binder));
+  await showFolder();
+  return startSharing(everything.filter(({ id }) => binder.scores.includes(id)), binder.id);
+}
+function shareWhich(binders, everything) {
+  if (binders.length < 2) return shareFrom(binders[0], everything);
+  const sheet = folderSheet(
+    say("选择要分享的谱夹", "Choose a binder to share"),
+    `<div class="failedlist" tabindex="0">${binders.map((b) => binderRow(b)).join("")}</div>`,
+  );
+  sheet.querySelectorAll("[data-binder]").forEach((row, i) => {
+    row.onclick = () => shareFrom(binders[i], everything);
   });
 }
 const sheetRow = (name, icon, title, note, look = "") =>
@@ -305,12 +319,20 @@ function placeScore(entry) {
 }
 
 // One binder -------------------------------------------------------------------
-function binderMenu(binder) {
+function binderMenu(binder, list) {
   const removable = binder.id !== mainBinder;
   shareSheet(
     plain(binderTitle(binder)),
-    `<div class="sheetmenu">${sheetRow("name", "rename", uiText("重命名"), say("更改谱夹名称", "Change the name of the binder"))}${sheetRow("cover", "picture", say("更换封面", "Change cover"), say("从插画中选择", "Choose a picture"))}${removable ? sheetRow("remove", "trash", say("删除谱夹", "Delete binder"), say("乐谱会保留在「全部乐谱」中", "Its scores stay under Scores"), "trash") : ""}</div>`,
-    { name: () => renameBinder(binder), cover: () => pickCover(binder), remove: () => deleteBinder(binder) },
+    `<div class="sheetmenu">${db && list.length ? sheetRow("share", "share", uiText("分享"), say("分享整个谱夹，或选择部分乐谱", "The whole binder, or some of its scores")) : ""}${sheetRow("name", "rename", uiText("重命名"), say("更改谱夹名称", "Change the name of the binder"))}${sheetRow("cover", "picture", say("更换封面", "Change cover"), say("从插画中选择", "Choose a picture"))}${removable ? sheetRow("remove", "trash", say("删除谱夹", "Delete binder"), say("乐谱会保留在「全部乐谱」中", "Its scores stay under Scores"), "trash") : ""}</div>`,
+    {
+      share: () => {
+        closeFolderSheet();
+        return startSharing(list, binder.id);
+      },
+      name: () => renameBinder(binder),
+      cover: () => pickCover(binder, list),
+      remove: () => deleteBinder(binder),
+    },
   );
 }
 function renameBinder(binder) {
@@ -329,8 +351,8 @@ function renameBinder(binder) {
 }
 // The page changes at once. Singers get the new cover too; if that fails now, it
 // goes along the next time the binder is shared.
-const pickCover = (binder) =>
-  allCovers(knownCover(binder), () => binderMenu(binder), async (cover) => {
+const pickCover = (binder, list) =>
+  allCovers(knownCover(binder), () => binderMenu(binder, list), async (cover) => {
     changeBinders((list) => (list.find((b) => b.id === binder.id).cover = cover));
     await showFolder();
     if (!db || !mine) return;

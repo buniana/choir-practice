@@ -41,7 +41,7 @@ export const 说明 = () =>
   doc("琴房", "颜色、字体、按钮和页面已经用到网站里，见「基础」和「完整页面」。「别人分享的谱夹」还是原型。数值和 Figma 里「新设计系统（琴房）」一致。", `
 <h2>为什么换掉原来的</h2>
 <table><tr><th>地方</th><th>原来</th><th>琴房</th></tr>${[
-  ["颜色", "黑白灰，绿色表示播放和选中", "米白和鼠尾草绿。颜色只放在底上，选中用黑色，正在唱的用黄底深棕字"],
+  ["颜色", "黑白灰，绿色表示播放和选中", "米白和鼠尾草绿。颜色只放在底上，选中用黑色，正在唱的用浅绿底深绿字"],
   ["字体", "系统字体", "中文思源黑体，英文和数字 Instrument Sans。标题细，按钮中等"],
   ["圆角", "12、14、24", "大卡片和弹窗 28，小卡片 20，密码格 18，歌的小方块 12，按钮全圆"],
   ["间距", "没有统一", "只用 4、8、12、16、20、24、32"],
@@ -53,7 +53,7 @@ export const 说明 = () =>
 
 const colours = [
   ["背景", "bg", "页面和弹窗"], ["卡片", "card", "次要按钮、切换的底"], ["封面底", "cover", "乐谱卡片"], ["纸", "paper", "乐谱、输入框"],
-  ["主色", "sage", "鼠尾草绿"], ["主色浅", "sage-light", "继续练习"], ["主色更浅", "sage-pale", "右上角的声部"], ["燕麦", "oat", "练习页底部"],
+  ["主色", "sage", "鼠尾草绿"], ["主色浅", "sage-light", "继续练习"], ["主色更浅", "sage-pale", "底部导航选中、已复制"],
   ["正在唱的行", "singing", "只用在这里"], ["正在唱的字", "singing-ink", "音符、歌词、小节"], ["文字", "ink", "文字、图标、黑色按钮"], ["次要文字", "muted", "说明"],
   ["分隔线", "line", "列表"], ["边框", "edge", "输入框、密码格"], ["删除", "danger", "关闭、删除"],
 ];
@@ -69,14 +69,14 @@ export const 文字 = () =>
   doc("文字", "中文是思源黑体，英文和数字是 Instrument Sans。两种字体的上下留白调成一样，按钮里的字才会在正中间。", `<h2>字号</h2><table>${type.map(([n, v, s, t]) => `<tr><td style="width:120px">${n}<br><small>${s}</small></td><td style="font:var(--rm-${v})">${t}</td></tr>`).join("")}</table>`);
 
 export const 图标 = () =>
-  doc("图标", "24 × 24，线宽 1.5，圆角，只用黑色，深色底上用浅色。", `<h2>全部图标</h2><div class="grid" style="grid-template-columns:repeat(auto-fill,minmax(96px,1fr))">${Object.entries(icons).map(([k, [n]]) => `<div>${icon(k, 32)}<small>${n}</small></div>`).join("")}</div>`);
+  doc("图标", "24 × 24，线宽 1.5，圆角，线条只用黑色，深色底上用浅色。练习页的工具打开以后，里面填主色。", `<h2>全部图标</h2><div class="grid" style="grid-template-columns:repeat(auto-fill,minmax(96px,1fr))">${Object.entries(icons).map(([k, [n]]) => `<div>${icon(k, 32)}<small>${n}</small></div>`).join("")}</div>`);
 
 export const 按钮和切换 = () =>
   doc("按钮和切换", "主按钮和次要按钮高 54。切换可以点，黑色块会滑过去。声部按钮的谱号有宽有窄，空隙都是 8。", `
 <h2>按钮</h2>${parts(`<div class="rm-stack">${p.button("复制链接和密码")}${p.button("管理分享", "secondary")}</div>`, `<div style="display:flex;gap:16px;align-items:center">${p.play()}${p.play("small")}${p.round("share", "分享")}${p.round("add", "添加", "filled")}</div>`)}
 <h2>切换</h2>${parts(p.segments())}
 <h2>声部</h2><div class="parts" style="gap:12px">${p.voice()}${p.voice("男高", "treble8")}${p.voice("男低", "bass")}</div>
-<h2>已复制（没有变）</h2><span class="rm-toast-note">${icon("check", 18)}已复制</span>`);
+<h2>已复制</h2><span class="rm-toast-note">${icon("check", 18)}已复制</span>`);
 
 export const 弹窗和列表 = () =>
   doc("弹窗和列表", "弹窗里的列表用单独的图标，对齐第一行字。歌的列表用方块和音符，分隔线从文字开始。圆的是按钮，方的是内容。", `<h2>弹窗</h2>${parts(
@@ -95,10 +95,10 @@ export const 封面 = () =>
   doc("封面", "48 张，每张都有方的和横的两种裁法，用的是同一张图。", themes.map(([t, , list]) => `<h2>${t}</h2><div class="grid" style="grid-template-columns:repeat(auto-fill,104px);gap:16px">${list.map(([id, n]) => `<div>${p.cover(id, n)}<small style="margin-top:4px">${n}</small></div>`).join("")}</div>`).join(""));
 
 export const 练习页的栏 = () =>
-  doc("练习页的栏", "底部的栏贴着屏幕边，所以没有圆角。节拍器和循环打开以后是黑底，可以点一下看。", `<h2>顶部和底部</h2><div class="parts"><div style="width:390px;max-width:100%">${p.practiceHead()}</div></div><div class="parts" style="margin-top:16px"><div style="width:390px;max-width:100%">${p.player()}</div></div>`);
+  doc("练习页的栏", "线条一直是黑色，打开以后里面填主色，字也变黑变粗。节拍器和循环可以点一下看。会动的在「组件/练习页」。", `<h2>顶部和底部</h2><div class="parts"><div style="width:390px;max-width:100%">${p.practiceHead()}</div></div><div class="parts" style="margin-top:16px"><div style="width:390px;max-width:100%">${p.player()}</div></div>`);
 
 export const 底部导航 = () =>
-  doc("底部导航", "选中的用浅绿底加实心图标，字也变黑变粗，所以不只靠颜色。", `<h2>三个标签</h2><div class="parts">${[0, 1, 2].map((i) => `<div style="width:390px;max-width:100%">${p.nav(i)}</div>`).join("")}</div>`);
+  doc("底部导航", "浮在页面上，只有选中的写名字，所以不只靠颜色。加号单独放在旁边。会动的在「组件/谱夹」。", `<h2>三个标签</h2><div class="parts">${[0, 1, 2].map((i) => `<div style="width:390px;max-width:100%">${p.nav(i)}</div>`).join("")}</div>`);
 
 // Several binders, as first agreed. The app has its own now.
 export const 可以点的谱夹 = () => {
@@ -114,7 +114,7 @@ export const 可以点的谱夹 = () => {
   const box = node(`<div class="rm-phone"><div class="page"></div><div class="foot"></div><div class="over"></div></div>`);
   const page = box.querySelector(".page"), foot = box.querySelector(".foot"), over = box.querySelector(".over");
   const safe = (text) => Object.assign(document.createElement("i"), { textContent: text }).innerHTML;
-  const head = (text) => `<header><h1>${text}</h1><button class="rm-round filled" data-go="add" aria-label="添加">${icon("add")}</button></header>`;
+  const head = (text) => `<header><h1>${text}</h1>${text === "谱夹" ? p.round("share", "分享") : ""}${p.round("language", "Switch to English")}</header>`;
   const show = (html) => {
     page.innerHTML = html;
     page.scrollTop = 0;
@@ -135,7 +135,7 @@ export const 可以点的谱夹 = () => {
       show(`${head("最近练习")}<h2>今天</h2>${p.pageRow("晚风里的歌", "冬季音乐会 · 第 5 小节")}${p.pageRow("归途", "春季专场 · 第 12 小节")}<h2>昨天</h2>${p.pageRow("清晨练声", "日常练声 · 第 1 小节")}`);
   };
   const open = (b) => {
-    const tools = b.from ? "" : `${b.songs.length ? p.round("add", "添加乐谱") + p.round("share", "分享") : ""}${p.round("more", "更多操作")}`;
+    const tools = b.from ? "" : `${b.songs.length ? p.round("share", "分享") : ""}${p.round("more", "更多操作")}`;
     show(`<div class="bar"><button class="rm-round" data-go="home" aria-label="返回">${icon("back")}</button><span></span>${tools}</div>
 <div class="inside">${p.cover(b.cover, names[b.cover])}<div><h1>${safe(b.title)}</h1><small>${b.songs.length} 首</small><small>${b.from ? `来自 ${b.from} · 仅供查看和练习` : b.note}</small></div></div>
 ${b.songs.length ? b.songs.map((t) => p.pageRow(t, "16 小节 · 4 个声部")).join("") : `<p class="none">谱夹里还没有乐谱</p>${p.button("添加乐谱")}`}`);

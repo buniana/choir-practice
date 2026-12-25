@@ -35,10 +35,12 @@ export const coverGrid = (list, on) =>
 export const resume = (id = "07", title = "晚风里的歌", note = "第 5 小节 · 女高声部") =>
   `<button class="rm-resume"><img src="${coverUrl(id)}" alt=""${id === "07" ? ' style="object-position:top"' : ""}><span><span><small>继续练习</small><b>${title}</b><small>${note}</small></span><span class="rm-play small">${icon("play", 20)}</span></span></button>`;
 export const practiceHead = () =>
-  `<header class="rm-practice-head">${round("back", "返回")}<h1>晚风里的歌</h1>${round("share", "分享")}${voice()}</header>`;
+  `<header class="rm-practice-head">${round("back", "返回")}<h1>晚风里的歌</h1>${voice()}${round("share", "分享")}</header>`;
+const tool = (name, text, on) =>
+  `<button class="tool"${on === undefined ? "" : ` aria-pressed="${on}"`}><i>${icon(name, 30)}</i>${text}</button>`;
 export const player = () =>
-  `<div class="rm-player"><button>♩ = 88</button>${play()}<button class="tool" aria-label="节拍器" aria-pressed="false">${icon("metronome", 30)}</button><button class="tool" aria-label="循环" aria-pressed="false">${icon("loop", 30)}</button></div>`;
+  `<div class="rm-player">${tool("hearMine", "突出我的")}<button class="tool"><i>♩ = 88</i>速度</button>${play()}${tool("metronomeTint", "节拍器", true)}${tool("loopTint", "循环", false)}</div>`;
 export const binder = (id, title, note, at = "") =>
   `<button class="rm-binder" data-open="${at}">${cover(id)}<b>${title}</b><small>${note}</small></button>`;
 export const nav = (at = 0) =>
-  `<nav class="rm-nav" aria-label="主导航">${[["binder", "谱夹"], ["song", "全部乐谱"], ["history", "最近练习"]].map(([name, text], i) => `<button data-tab="${i}"${i === at ? ' aria-current="page"' : ""}><i>${icon(i === at ? name + "On" : name)}</i>${text}</button>`).join("")}</nav>`;
+  `<nav class="rm-nav" aria-label="主导航"><span>${[["binder", "谱夹"], ["song", "全部乐谱"], ["history", "最近练习"]].map(([name, text], i) => `<button data-tab="${i}" aria-label="${text}"${i === at ? ' aria-current="page"' : ""}>${icon(i === at ? name + "On" : name)}${i === at ? text : ""}</button>`).join("")}</span><button data-go="add" aria-label="添加">${icon("add", 26)}</button></nav>`;

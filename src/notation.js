@@ -17,6 +17,22 @@ let customNames = {};
 try {
   customNames = JSON.parse(localStorage.getItem(namesKey)) || {};
 } catch {}
+// An icon for a part, next to its own name. The clef on the score stays.
+const roleNames = [["", "高音谱号"], ["lead", "领唱"], ["group", "小组"], ["beatbox", "B-box"]],
+  rolesKey = "choir:roles:" + id,
+  roleOf = (name) =>
+    /b[ -]*box|beat|打击|口技/i.test(name)
+      ? "beatbox"
+      : /小组|重唱|group/i.test(name)
+        ? "group"
+        : /领唱|独唱|solo|lead/i.test(name)
+          ? "lead"
+          : "";
+let roles = {};
+try {
+  for (const [j, role] of Object.entries(JSON.parse(localStorage.getItem(rolesKey)) || {}))
+    if (role && roleNames.some(([known]) => known === role)) roles[j] = role;
+} catch {}
 const voices = standardNames.map((name, j) =>
   typeof customNames[j] === "string" && customNames[j] ? customNames[j] : name,
 );
@@ -24,16 +40,21 @@ const voices = standardNames.map((name, j) =>
 const spoken = (name) =>
     isEnglish ? name : name.replace(/^[SATB](\S*) ([女男][高低]声部)$/, (_, n, voice) => voice + (n && " " + n)),
   brief = (name) => (isEnglish ? name : spoken(name).replace(/^([女男][高低])声部/, "$1")),
-  clefIcon = (j) => {
-    const clef = frame.clefOf(j);
+  // The clef printed on the score, unless the singer gave the part its role.
+  signOf = (j) => roles[j] || frame.clefOf(j),
+  clefIcon = (j, clef = signOf(j)) => {
     return iconLines(folderIcons[clef] ? clef : "note");
   };
-function renameVoice(index, text) {
+function renameVoice(index, text, role = "") {
   const name = text.trim().slice(0, 20);
   if (name && name !== standardNames[index]) customNames[index] = name;
   else delete customNames[index];
   voices[index] = customNames[index] || standardNames[index];
+  if (role) roles[index] = role;
+  else delete roles[index];
   try {
+    if (Object.keys(roles).length) localStorage.setItem(rolesKey, JSON.stringify(roles));
+    else localStorage.removeItem(rolesKey);
     if (Object.keys(customNames).length)
       localStorage.setItem(namesKey, JSON.stringify(customNames));
     else localStorage.removeItem(namesKey);
@@ -41,7 +62,7 @@ function renameVoice(index, text) {
   draw();
 }
 const rows = all(".notes").slice(0, linesPerPage),
-  mixes = all(".menu button"),
+  mixes = ["听合唱", "突出我的", "只听我的"],
   pages = Math.ceil(song.lines.length / linesPerPage);
 const byTick = Array.from({ length: totalTicks }, () => []);
 song.events.forEach((list, j) =>
