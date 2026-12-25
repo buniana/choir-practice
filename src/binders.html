@@ -14,7 +14,7 @@
  color-scheme:light;
  --rm-bg:#fbf9f2;--rm-card:#efe9db;--rm-cover:#efe8d8;--rm-paper:#fffdf6;
  --rm-sage:#bacbaf;--rm-sage-light:#c6d4bc;--rm-sage-pale:#d3dec9;
- --rm-singing:#f9eed0;--rm-singing-ink:#8a4a22;
+ --rm-singing:#e6eddf;--rm-singing-ink:#41654c;
  --rm-ink:#22201b;--rm-muted:#5b5548;--rm-line:#ebe3d3;--rm-edge:#ddd2bc;--rm-danger:#a8413a;
  --rm-veil:#22201b66;
  --rm-r-card:28px;--rm-r-small:20px;--rm-r-cell:18px;--rm-r-tile:12px;--rm-r-paper:8px;
@@ -33,7 +33,7 @@ body{margin:0;background:var(--rm-bg)}
 #songfoliopreview button{font:inherit;color:inherit;background:none;border:0;display:flex;align-items:center;justify-content:center;gap:6px;padding:0;min-height:44px;border-radius:14px;text-align:left;transition:transform .2s,background .2s;touch-action:manipulation}
 #songfoliopreview button:active{transform:scale(.94)}
 #songfoliopreview .main{display:flex;flex-direction:column;min-height:100dvh;padding-top:env(safe-area-inset-top)}
-#songfoliopreview .lang{margin-left:auto;font-size:15px;color:var(--sub);min-width:44px}
+#songfoliopreview .lang{margin:0 -6px 0 auto;min-width:44px}
 #songfoliopreview .device[lang=en] .shelf b{font-size:16px}
 #songfoliopreview .device[lang=en] .shelf small{font-size:12px}
 #songfoliopreview .device[lang=en] h1{font-size:32px}
@@ -142,13 +142,24 @@ body{margin:0;background:var(--rm-bg)}
 #songfoliopreview div.listitem{display:flex;align-items:center}
 #songfoliopreview .listitem b{display:block;font-size:17px;line-height:25px;font-weight:400}
 #songfoliopreview .listitem>.folioicon:last-child{color:var(--sub)}
-#songfoliopreview .nav{display:flex;position:sticky;bottom:0;z-index:4;padding:8px 8px calc(8px + env(safe-area-inset-bottom));border-top:1px solid var(--line);background:var(--paper)}
-#songfoliopreview .nav i{display:grid;place-items:center;width:56px;height:32px;border-radius:999px}
-#songfoliopreview .nav [aria-current=true] i{background:var(--rm-sage-pale);--rm-knock:var(--rm-sage-pale)}
-#songfoliopreview .nav[hidden]{display:none}
-#songfoliopreview .nav button{flex-direction:column;gap:4px;min-height:48px;min-width:0;flex:1 1 0;font-size:13px;color:var(--sub);text-align:center}
-#songfoliopreview .nav-label{line-height:16px}
-#songfoliopreview .nav button[aria-current=true]{font-weight:500;color:var(--ink)}
+/* The navigation floats over the page. Adding has its own button beside it. */
+#songfoliopreview .nav{display:flex;justify-content:center;gap:10px;position:sticky;bottom:0;z-index:4;padding:0 16px calc(14px + env(safe-area-inset-bottom));pointer-events:none}
+#songfoliopreview .nav[hidden],#songfoliopreview .nav [hidden]{display:none}
+#songfoliopreview .nav::before{content:"";position:absolute;z-index:-1;inset:-24px 0 0;background:linear-gradient(color-mix(in srgb,var(--paper) 0%,transparent),color-mix(in srgb,var(--paper) 90%,transparent) 70%)}
+#songfoliopreview .nav>*{height:58px;pointer-events:auto;background:var(--paper);border-radius:99px;box-shadow:0 0 0 1px var(--rm-edge),0 8px 28px #22201b2e}
+#songfoliopreview .nav .tabs{position:relative;flex:none;display:flex;padding:5px;width:var(--total)}
+#songfoliopreview .nav .mark{position:absolute;left:0;top:5px;width:var(--reach);height:48px;border-radius:99px;background:var(--rm-sage-pale);transform:translateX(var(--start))}
+#songfoliopreview .nav .tabs button{flex:none;width:var(--width);min-height:48px;border-radius:99px;transform:none;transition:none}
+#songfoliopreview .nav i{position:absolute;left:0;top:17px;display:grid;transform:translateX(var(--icon));pointer-events:none}
+#songfoliopreview .nav i>span{grid-area:1/1;width:24px;height:24px;transition:opacity .18s}
+#songfoliopreview .nav i svg{width:24px;height:24px}
+#songfoliopreview .nav .on{opacity:0;--rm-knock:var(--rm-sage-pale)}
+#songfoliopreview .nav [aria-current=true] .on{opacity:1}
+#songfoliopreview .nav [aria-current=true] .off{opacity:0}
+#songfoliopreview .nav .tabs button:not([aria-current=true]) .off{color:var(--sub)}
+#songfoliopreview .nav-label{position:absolute;left:0;top:19px;white-space:nowrap;font-size:15px;line-height:20px;font-weight:500;opacity:0;transform:translateX(calc(var(--name) - 6px));transition:opacity .09s,transform .09s;pointer-events:none}
+#songfoliopreview .nav [aria-current=true] .nav-label{opacity:1;transform:translateX(var(--name));transition:opacity .2s .2s,transform .28s .18s cubic-bezier(.2,.7,.3,1)}
+#songfoliopreview .nav .add{flex:none;width:58px;color:var(--ink)}
 #songfoliopreview .veil{position:fixed;inset:0;background:var(--rm-veil);display:flex;flex-direction:column;align-items:center;justify-content:flex-end;z-index:5}
 #songfoliopreview .toast{display:flex;align-items:center;gap:8px;flex:none;margin-bottom:12px;padding:8px 16px 8px 12px;border-radius:999px;background:var(--rm-sage-pale);color:var(--rm-ink);font-size:15px;line-height:24px;font-weight:500;opacity:0;transform:translateY(6px) scale(.96);transition:opacity .15s,transform .21s cubic-bezier(.22,1,.32,1);pointer-events:none}
 #songfoliopreview .toast .folioicon svg{stroke-width:1.8}
@@ -308,8 +319,6 @@ body{margin:0;background:var(--rm-bg)}
  #songfoliopreview .main .pill{max-width:360px;margin-inline:auto}
  #songfoliopreview :is(.unlock,.reading-binder){max-width:440px;margin-inline:auto}
  #songfoliopreview :is(.unlock,.reading-binder) .pill{max-width:none}
- #songfoliopreview .nav{justify-content:center}
- #songfoliopreview .nav button{flex:0 1 150px}
 }
 @media(hover:hover){#songfoliopreview .shelf button:hover>.book{transform:translateY(-3px)}}
 @keyframes folioRise{from{transform:translateY(30px);opacity:.5}}
@@ -321,13 +330,15 @@ body{margin:0;background:var(--rm-bg)}
 </div>
 <script>
 (()=>{
+// INSERT_NAV
 const root=document.getElementById('songfoliopreview'),q=s=>root.querySelector(s),phone=q('.device'),stage=q('.content'),veil=q('.veil'),sheet=q('.sheet');
 const iconPaths = {
  'treble':'<path d="M10.3 15.3c-1.5-1.2-1.3-3 .1-4 1.3-.9 3.2-.9 4.5 0 1.9 1.3 1.9 3.8.3 5.2-1.9 1.7-5.2 1.7-7.2 0-2.3-2-2-5.2.1-7.5 1.9-2.1 4.8-3.4 4.8-6 0-1.1-.5-1.7-1.1-1.7-1.3 0-2 2-1.6 4l2.3 14.2c.3 1.6-.6 2.6-1.9 2.6-1.1 0-1.8-.7-1.8-1.5"/>',
+ 'language':'<path d="M2.8 6.3h9.4M7.5 3.9v2.4M10.3 6.3q-1.3 4.9-6.9 7.5M4.9 6.3q1.3 4.3 5.2 6.3M11.9 20.3l4.5-10 4.5 10M13.4 17h6"/>',
  'chevron-left':'<path d="M15 5l-6.1 6.1q-.9.9 0 1.8L15 19"/>',
  'chevron-right':'<path d="M9.5 6l5.1 5.1q.9.9 0 1.8L9.5 18"/>',
  'plus':'<path d="M12 5v14M5 12h14"/>',
- 'check':'<path d="M5.5 12.5l4.2 4.2L18.5 8"/>',
+ 'check':'<path d="M5.3 12.1l2.9 2.9q1.5 1.5 3 0L18.7 7.5"/>',
  'x':'<path d="M6 6l12 12M18 6L6 18"/>',
  'share':'<path d="M12 15V4M8 7.5l3.3-3.2q.7-.65 1.4 0L16 7.5M6.7 11Q5 11 5 12.7V17.5q0 3 3 3h8q3 0 3-3v-4.8Q19 11 17.3 11"/>',
  'music-2':'<path d="M9 17V6.8q0-1 1-1.3l7.5-2q1.3-.3 1.3 1V14.8M9 9.7l9.8-2.6"/><ellipse cx="6.7" cy="17.3" rx="2.4" ry="2" transform="rotate(-18 6.7 17.3)" fill="currentColor"/><ellipse cx="16.5" cy="15.1" rx="2.4" ry="2" transform="rotate(-18 16.5 15.1)" fill="currentColor"/>',
@@ -475,10 +486,10 @@ function render(){
  }
  }else{
  const top=['谱夹','全部乐谱','最近练习'][tab];
- h='<div class="row"><h1>'+top+'</h1>'+btn('lang',english?'中文':'EN','lang')+btn('add',ico('plus',24),'round',tab===0?'添加':'导入乐谱')+'</div>';
+ h='<div class="row"><h1>'+top+'</h1>'+btn('lang',ico('language',26),'lang',english?'切换到中文':'Switch to English')+'</div>';
  if(tab===0){
  h+=btn('resume',cover(last<0?-1:last)+'<span class="hero-text"><span class="grow"><small>继续练习</small><b>'+song+'</b><small>'+scoreSource(last)+' · 第 '+bar+' 小节</small></span><span class="go">'+ico('play',20)+'</span></span>','resume hero');
- h+=group('我管理的谱夹',binderTiles(true),btn('layout',ico(list?'layout-grid':'list',17)+(list?'书架':'列表'),'mode'));
+ h+=group('我管理的谱夹',binderTiles(true),btn('layout',ico(list?'layout-grid':'list',20)+(list?'书架':'列表'),'mode'));
  h+=group('别人分享的谱夹',binderTiles(false));
  }else if(tab===1){
  h+=scoreTabs();
@@ -491,8 +502,12 @@ function render(){
  stage.innerHTML='<div class="row preview-label"><a href="'+importHome.href+'">导入首页</a><span>试用谱夹</span></div>'+h;
  stage.classList.toggle('paper-screen',showsPaper);
  q('.nav').hidden=showsPaper||unlocking>=0;
- q('.nav').innerHTML=['谱夹','全部乐谱','最近练习'].map((name,i)=>btn('tab'+i,'<i>'+ico(['folders','library','history'][i]+(i===tab?'-on':''),24)+'</i><span class="nav-label">'+name+'</span>')).join('');
- Array.from(q('.nav').children).forEach((b,i)=>b.setAttribute('aria-current',String(i===tab)));
+ if(!q('.nav').hidden){
+ const add=folder<0&&translate(tab===0?'添加':'导入乐谱');
+ const plus=floatingNav(q('.nav'),{label:'主导航',at:tab,add,pick:()=>{},items:['谱夹','全部乐谱','最近练习'].map((name,i)=>{const kind=['folders','library','history'][i];return {name:translate(name),icon:ico(kind,24),on:ico(kind+'-on',24)}})});
+ plus.dataset.go='add';
+ q('.nav').querySelectorAll('.tabs button').forEach((b,i)=>b.dataset.go='tab'+i);
+ }
  icons();
  if(unlocking>=0){watchUnlock();return}
  if(folder===0){

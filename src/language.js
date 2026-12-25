@@ -46,10 +46,8 @@ if (isEnglish) {
       node.setAttribute("aria-label", uiText(node.getAttribute("aria-label"))),
     );
 }
+// Written in the language it leads to, for whoever cannot read this one.
+const otherLanguage = isEnglish ? "切换到中文" : "Switch to English";
 const langSwitch = document.querySelector("#desk .language");
-langSwitch.textContent = isEnglish ? "中文" : "EN";
-langSwitch.setAttribute(
-  "aria-label",
-  isEnglish ? "切换到中文" : "Switch to English",
-);
+langSwitch.setAttribute("aria-label", otherLanguage);
 langSwitch.onclick = switchLanguage;

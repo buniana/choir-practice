@@ -104,18 +104,16 @@ function wayBack() {
     return "";
   }
 }
-function drawNav(tab) {
+function drawNav(tab, canAdd) {
   const nav = part$(".nav");
   nav.hidden = false;
-  nav.setAttribute("aria-label", say("主导航", "Main"));
-  nav.innerHTML = tabs
-    .map(
-      ([, icon, zh, en], i) =>
-        `<button type="button" aria-current="${i === tab}"><i>${folderIcon(icon + (i === tab ? "On" : ""), 24)}</i><span class="nav-label">${say(zh, en)}</span></button>`,
-    )
-    .join("");
-  [...nav.children].forEach((b, i) => {
-    b.onclick = () => (location.hash = tabs[i][0] && "tab=" + tabs[i][0]);
+  floatingNav(nav, {
+    label: say("主导航", "Main"),
+    items: tabs.map(([, icon, zh, en]) => ({ name: say(zh, en), icon: iconLines(icon), on: iconLines(icon + "On") })),
+    at: tab,
+    pick: (i) => (location.hash = tabs[i][0] && "tab=" + tabs[i][0]),
+    // Inside a binder the plus at the top adds to that binder.
+    add: canAdd && (tab ? uiText("导入乐谱") : say("添加", "Add")),
   });
 }
 

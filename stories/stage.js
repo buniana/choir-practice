@@ -10,10 +10,8 @@ function node(html) {
     for (const attr of ["aria-pressed", "aria-selected", "aria-current"]) {
       if (!b.hasAttribute(attr)) continue;
       const peers = [...b.parentElement.children].filter((x) => x.hasAttribute(attr));
-      if (b.closest(".tools")) b.setAttribute(attr, String(b.getAttribute(attr) !== "true"));
+      if (b.closest(".controls")) b.setAttribute(attr, String(b.getAttribute(attr) !== "true"));
       else peers.forEach((x) => x.setAttribute(attr, String(x === b)));
-      const menu = b.closest(".menu");
-      if (menu) menu.style.setProperty("--slide", peers.indexOf(b) * 100 + "%");
     }
     if (b.hasAttribute("aria-expanded")) {
       const open = b.getAttribute("aria-expanded") !== "true";

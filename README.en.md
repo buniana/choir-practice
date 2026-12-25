@@ -10,9 +10,9 @@ Import a MuseScore or MusicXML file, choose a voice part and loop the hard bars.
 
 1. Open the site and tap **Try demo**, or choose your own .mscz or MusicXML file. On a computer you can also drag files in. If the file is in WeChat, save it to the Files app on your iPhone first.
 2. Scores live in binders. Tap **+** on the home page to make a binder and choose its cover, or to import scores. A score can be in several binders; change that under **⋯**, **Put in binders**. The same menu has sharing, versions, rename and delete. **Scores** at the bottom lists everything, and **Recent** sorts by day. Deleting a binder keeps its scores.
-3. The first time you open a score, choose your part. Later scores remember it. Playback starts on **Boost mine**, and you can switch to **Full choir** or **Solo**. Tap a note to jump to it, swipe up or down to turn the page, and drag the short lines on the right to move quickly.
-4. To loop, tap the loop icon, drag across a few bars and tap **Start loop**. For a passage that runs over many pages, tap **Select bars** and type the first and last bar numbers. Tap the tempo at the bottom to set the BPM or follow the tempo changes in the score. The metronome only sounds during playback.
-5. To rename a part, tap your part at the top right, then **Rename parts** at the bottom of the list. This only changes the name on your device. Clear the name to go back to the original.
+3. The first time you open a score, choose your part. Later scores remember it. Playback starts on **Boost mine**, and a tap on the icon at the bottom left switches to **Solo** or **Full choir**; hold it to choose. Tap a note to jump to it, swipe up or down to turn the page, and drag the short lines on the right to move quickly.
+4. To loop, tap the loop icon, drag across a few bars and tap **Start loop**. For a passage that runs over many pages, tap **Select bars** and type the first and last bar numbers. A note outside the loop does not end it: tap the cross beside the range, or the loop icon. Tap the tempo at the bottom to set the BPM or follow the tempo changes in the score. The metronome only sounds during playback.
+5. To rename a part, tap your part at the top right, then **Rename parts** at the bottom of the list. You can also give it an icon: lead, group or B-box. This only changes your device. Clear the name to go back to the original.
 
 ### Share with your choir
 

@@ -34,11 +34,12 @@ const source = [
   read("library.js"),
   read("versions.js"),
   read("folder.js"),
+  read("nav.js"),
   read("shelves.js"),
   read("home.js"),
   read("start.js").replace(
     "// INSERT_PLAYER",
-    [read("notation.js"), read("player.js"), read("actions.js")].join("\n"),
+    [read("notation.js"), read("player.js"), read("tools.js"), read("actions.js")].join("\n"),
   ),
 ].join("\n");
 // The binder cover is inlined once, so the single-file demo has it too.
@@ -99,5 +100,6 @@ for (const [name, family] of [["Room Chinese", "noto-sans-sc"], ["Room Latin", "
 writeFileSync("dist/fonts/room.css", faces.replace(/\n\s*/g, ""));
 rmSync("dist/covers", { recursive: true, force: true });
 cpSync("src/covers", "dist/covers", { recursive: true });
-for (const file of ["app.webmanifest", "choir.png", "binders.html"])
+for (const file of ["app.webmanifest", "choir.png"])
   copyFileSync("src/" + file, "dist/" + file);
+writeFileSync("dist/binders.html", read("binders.html").replace("// INSERT_NAV", () => read("nav.js")));

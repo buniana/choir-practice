@@ -18,7 +18,12 @@ test("四声部、速度、节拍器和本机读谱入口", () => {
   const { q, w } = page();
   assert.equal(q(".name").textContent, "晚风里的歌");
   assert.ok(q("svg [data-at]"));
-  assert.equal(q(".menu [aria-pressed=true]").textContent, "突出我的");
+  assert.equal(q(".hear .word").textContent, "突出我的");
+  q(".hear").click();
+  assert.equal(q(".hear .word").textContent, "只听我的");
+  assert.equal(q(".hears [aria-checked=true]").textContent, "只听我的");
+  q(".hears button").click();
+  assert.equal(q(".hear .word").textContent, "听合唱");
   q(".part").click();
   q(".choices button:nth-child(3)").click();
   assert.equal(q(".part .mine").textContent, "男高");
@@ -446,7 +451,7 @@ test("English link opens the portfolio view, translates controls and keeps lyric
   const { w, q } = page("?lang=en");
   assert.equal(w.document.documentElement.lang, "en");
   assert.equal(q("h1").textContent, "Practice your part");
-  assert.equal(q(".language").textContent, "中文");
+  assert.equal(q(".language").getAttribute("aria-label"), "切换到中文");
   assert.ok(!/[一-龥]/u.test(q("#desk section").textContent));
   q(".example").click();
   assert.equal(q(".name").textContent, "Evening Breeze");
@@ -565,5 +570,48 @@ test("输入起止小节号可以跨页设置循环，超出范围时不能完�
   assert.equal(q(".commitLoop").disabled, false);
   q(".cancelLoop").click();
   assert.equal(q(".loop").getAttribute("aria-pressed"), "false");
+  w.close();
+});
+
+test("循环时点范围外的音不会退出，点叉才退出；声部可以换图标并保存", () => {
+  const { w, q } = page("#id=demo&bar=1&end=2");
+  const looping = () => q(".loop").getAttribute("aria-pressed");
+  const at = q(".location").textContent;
+  w.document.querySelectorAll(".live .notes")[2].click();
+  assert.equal(looping(), "true");
+  assert.equal(q(".location").textContent, at);
+  assert.ok(q(".live .ranged"));
+  q(".leaveLoop").click();
+  assert.equal(looping(), "false");
+  assert.equal(q(".leaveLoop").hidden, true);
+  assert.equal(q(".live .ranged"), null);
+  w.document.querySelectorAll(".live .notes")[2].click();
+  assert.notEqual(q(".location").textContent, at);
+
+  const pressed = () => q(".roles [aria-pressed=true]").textContent;
+  const form = () => {
+    q(".part").click();
+    q(".choices .quiet").click();
+    q(".voice-rename-row").click();
+  };
+  form();
+  assert.equal(pressed(), "高音谱号");
+  const input = q(".voice-names input");
+  input.value = "Solo 领唱";
+  input.dispatchEvent(new w.Event("input", { bubbles: true }));
+  assert.equal(pressed(), "领唱");
+  w.document.querySelectorAll(".roles button")[3].click();
+  input.dispatchEvent(new w.Event("input", { bubbles: true }));
+  assert.equal(pressed(), "B-box");
+  q(".voice-name-actions .primary").click();
+  assert.equal(q(".part").dataset.clef, "beatbox");
+  assert.equal(w.localStorage.getItem("choir:roles:demo"), '{"0":"beatbox"}');
+  q(".sheet button").click();
+  form();
+  assert.equal(pressed(), "B-box");
+  q(".roles button").click();
+  q(".voice-name-actions .primary").click();
+  assert.equal(q(".part").dataset.clef, "treble");
+  assert.equal(w.localStorage.getItem("choir:roles:demo"), null);
   w.close();
 });

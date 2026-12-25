@@ -191,7 +191,7 @@ function draw() {
       );
     lastSelecting = !!selection;
   }
-  q(".editLoop").hidden = !loop || !!selection;
+  q(".editLoop").hidden = q(".leaveLoop").hidden = !loop || !!selection;
   if (loop)
     q(".editLoop").textContent =
       uiText("循环 ") + describe(left, right) + uiText("  ·  修改");
@@ -213,8 +213,8 @@ function draw() {
         : uiText("退出循环");
   }
   q(".part .mine").textContent = brief(voices[part]);
-  if (q(".part").dataset.clef !== frame.clefOf(part)) {
-    q(".part").dataset.clef = frame.clefOf(part);
+  if (q(".part").dataset.clef !== signOf(part)) {
+    q(".part").dataset.clef = signOf(part);
     q(".part .clef").innerHTML = clefIcon(part);
   }
   // The band behind the line being sung slides from line to line.
@@ -222,14 +222,15 @@ function draw() {
   live.classList.toggle("lit", lit >= 0);
   live.classList.toggle("still", prevView !== key || !live.style.getPropertyValue("--line"));
   if (lit >= 0) live.style.setProperty("--line", lit);
-  q(".menu").style.setProperty("--slide", mix * 100 + "%");
-  mixes.forEach((b, i) => b.setAttribute("aria-pressed", i === mix));
+  blockLoop(bounds);
+  drawHearing();
+  paceLoop();
   const pageLabel = pg + 1 + " / " + pages + uiText(" 页");
   if (q(".jump span").textContent !== pageLabel)
     q(".jump span").textContent = pageLabel;
   q(".location").textContent = selection
     ? (isEnglish ? "Bars " : "第 ") + describe(...range(pg)) + uiText(" 小节")
-    : uiText("♪  第 ") + measure + uiText(" 小节");
+    : (isEnglish ? "Bar " : "第 ") + measure + uiText(" 小节");
   q(".location").hidden = !selection && pg !== currentPage();
   q(".back").hidden = !!selection || pg === currentPage();
   q(".back").textContent = uiText("回到第 ") + measure + uiText(" 小节");
@@ -294,6 +295,26 @@ function draw() {
           ? uiText("点循环图标可退出循环")
           : notice);
   if (q(".foot").textContent !== hint) q(".foot").textContent = hint;
+}
+// Neighbouring bars of a range join into one block a line, drawn like the line
+// being sung and as wide where it reaches the ends.
+let blocked = "";
+function blockLoop(bounds) {
+  const key = bounds && [view, ...bounds, live.clientWidth, live.clientHeight].join();
+  if (key === blocked) return;
+  blocked = key;
+  for (const r of rows) {
+    const on = (bounds && !r.disabled && r.zones.filter((z) => z.measure >= bounds[0] && z.measure < bounds[1])) || [];
+    r.classList.toggle("ranged", on.length > 0);
+    if (!on.length) continue;
+    const row = r.getBoundingClientRect(),
+      page = notationBounds(r),
+      at = (x) => page.left - row.left + (x * page.width) / staffWidth,
+      first = on[0] === r.zones[0],
+      last = on.at(-1) === r.zones.at(-1);
+    r.style.setProperty("--from", (first ? -14 : at(on[0].begin + 1)) + "px");
+    r.style.setProperty("--until", (last ? -14 : row.width - at(on.at(-1).end - 1)) + "px");
+  }
 }
 const keys = new Map();
 function pianoKey(note) {
@@ -441,7 +462,7 @@ function setMix() {
     out.gain.setTargetAtTime(amp, context.currentTime, 0.01);
   });
 }
-function clickAt(time, accent) {
+function clickAt(time, accent, beat) {
   const hit = context.createBufferSource();
   hit.buffer = woodblock(accent);
   const vol = context.createGain();
@@ -453,6 +474,7 @@ function clickAt(time, accent) {
   flashTimer = setTimeout(
     () => {
       if (!playing || !metro) return;
+      swing(beat);
       q(".metro").classList.add("hit");
       clearTimeout(pulseTimer);
       pulseTimer = setTimeout(() => q(".metro").classList.remove("hit"), 105);
@@ -466,6 +488,7 @@ function silence() {
   clearTimeout(flashTimer);
   clearTimeout(pulseTimer);
   q(".metro").classList.remove("hit");
+  if (!playing) restNeedle();
   for (const node of [bus, clickBus]) {
     if (!node) continue;
     node.gain.cancelScheduledValues(context.currentTime);
@@ -524,7 +547,7 @@ function run(nextStart) {
     due.forEach(([j, , p]) => sample(j, p));
     const at = Math.max(context.currentTime + 0.006, target);
     const inBar = pos - starts[barAt(pos)];
-    if (inBar % beatOf(barAt(pos)) === 0) clickAt(at, inBar === 0);
+    if (inBar % beatOf(barAt(pos)) === 0) clickAt(at, inBar === 0, beatOf(barAt(pos)) * tick);
     due.forEach(([j, d, p, late]) => strike(j, d, p, at + late * tick, tick));
     target = at + tick;
     draw();
@@ -560,7 +583,8 @@ function change() {
   save();
 }
 function go(t) {
-  if (loop && (t < starts[left] || t >= starts[right])) loop = false;
+  // Outside the loop there is nothing to jump to: it ends with its own buttons.
+  if (loop && (t < starts[left] || t >= starts[right])) return stillLooping();
   pos = Math.floor(t + 0.01);
   browsing = null;
   change();
@@ -585,15 +609,6 @@ q(".play").onclick = async () => {
     draw();
   }
 };
-mixes.forEach(
-  (b, i) =>
-    (b.onclick = () => {
-      mix = i;
-      setMix();
-      draw();
-      save();
-    }),
-);
 function pickRange() {
   selection = {
     anchor: null,
@@ -999,11 +1014,14 @@ panel.onpointerup = (e) => {
     releasePage(g, g.from - Math.sign(dy));
   } else if (g.shift !== undefined) releasePage(g, null);
 };
-panel.onpointercancel = (e) => {
-  if (gesture?.id === e.pointerId) abortDrag();
-};
-panel.onlostpointercapture = (e) => {
-  if (gesture?.id === e.pointerId) abortDrag();
+// When the browser takes the finger away in the middle of a drag, the bars
+// chosen so far stay chosen.
+panel.onpointercancel = panel.onlostpointercapture = (e) => {
+  if (gesture?.id !== e.pointerId) return;
+  if (!gesture.picking || !gesture.dragging) return abortDrag();
+  clearTimeout(gesture.wait);
+  gesture = null;
+  draw();
 };
 panel.oncontextmenu = (e) => {
   if (selection || gesture?.rail) e.preventDefault();
@@ -1060,7 +1078,7 @@ function showNotice(message, warning = false) {
       "d",
       warning
         ? "M12 8v5m0 3v.1M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0"
-        : "M5.5 12.5l4.2 4.2L18.5 8",
+        : "M5.3 12.1l2.9 2.9q1.5 1.5 3 0L18.7 7.5",
     );
   toast.classList.toggle("warning", warning);
   toast.querySelector("span").textContent = message;
@@ -1154,11 +1172,15 @@ function menu(from, title, options, selected, action) {
       b.append(m);
     }
     b.onclick = () => {
+      const from = clefFrom(b),
+        before = part;
       action(i);
       close();
       setMix();
       draw();
       save();
+      flyToPart(from);
+      if (part !== before) settleNotes();
     };
     q(".choices").append(b);
   });
@@ -1241,9 +1263,32 @@ function editVoiceName(index) {
   input.maxLength = 20;
   input.setAttribute("aria-describedby", "voice-name-help");
   field.append(label, input);
+  // The typed name suggests an icon, until one is picked by hand.
+  let role = roles[index] || "",
+    picked = !!role;
+  const icons = document.createElement("fieldset");
+  icons.className = "roles";
+  icons.innerHTML = `<legend>${uiText("图标")}</legend><div>${roleNames.map(([name, text]) => `<button type="button">${clefIcon(index, name || frame.clefOf(index))}${uiText((!name && { bass: "低音谱号", drums: "打击乐" }[frame.clefOf(index)]) || text)}</button>`).join("")}</div>`;
+  const options = [...icons.querySelectorAll("button")],
+    showRole = () =>
+      options.forEach((b, i) => b.setAttribute("aria-pressed", roleNames[i][0] === role));
+  options.forEach(
+    (b, i) =>
+      (b.onclick = () => {
+        role = roleNames[i][0];
+        picked = true;
+        showRole();
+      }),
+  );
+  input.oninput = () => {
+    if (picked) return;
+    role = roleOf(input.value);
+    showRole();
+  };
+  showRole();
   const help = document.createElement("p");
   help.id = "voice-name-help";
-  help.textContent = uiText("留空会使用原名。名称保存在这台设备。");
+  help.textContent = uiText("留空会使用原名，名称和图标保存在这台设备");
   const footer = document.createElement("div");
   footer.className = "voice-name-actions";
   const cancel = document.createElement("button");
@@ -1256,11 +1301,11 @@ function editVoiceName(index) {
   saveButton.textContent = uiText("保存名称");
   form.onsubmit = (event) => {
     event.preventDefault();
-    renameVoice(index, input.value);
+    renameVoice(index, input.value, role);
     editVoices(index);
   };
   footer.append(cancel, saveButton);
-  form.append(field, help, footer);
+  form.append(field, icons, help, footer);
   choices.append(form);
   sheet.scrollTop = 0;
   fitVoiceEditor();
@@ -1271,7 +1316,7 @@ q(".part").onclick = chooseVoice;
 function drawTempo() {
   const now = rate(pos),
     [, speed, word] = mark(pos);
-  q(".speed").textContent = "♩ = " + now;
+  q(".tempo b").textContent = now;
   q(".speed").setAttribute(
     "aria-label",
     uiText("练习速度 ") + now + uiText(" BPM，点击调整"),
@@ -1316,7 +1361,10 @@ q(".metro").onclick = () => {
     clickBus.gain.cancelScheduledValues(context.currentTime);
     clickBus.gain.setValueAtTime(metro ? 1 : 0, context.currentTime);
   }
-  if (!metro) q(".metro").classList.remove("hit");
+  if (!metro) {
+    q(".metro").classList.remove("hit");
+    restNeedle();
+  }
   draw();
   save();
 };

@@ -29,7 +29,6 @@ const out = {};
   const { q, html, window } = open("index.html", "#id=demo");
   for (const [name, s] of Object.entries({
     header: ".player > .line",
-    menu: ".menu",
     controls: ".controls",
     jump: ".jump",
     notes: ".lines.live .notes",
@@ -37,6 +36,14 @@ const out = {};
     loopEditor: ".loopEditor",
   }))
     out[name] = html("#ch-phone " + s);
+  // The three ways to listen, and the tools switched on.
+  out.hearing = [0, 1, 2].map((i) => {
+    q(`.hears button:nth-child(${i + 1})`).click();
+    return html(".hearing");
+  });
+  q(".hears button:nth-child(2)").click();
+  q(".metro").click();
+  out.controlsOn = html(".controls").replace(/(class="tool loop"[^>]*)aria-pressed="false"/, '$1aria-pressed="true"');
   q(".part").click();
   out.voiceSheet = html("#ch-phone .sheet");
   q(".choices .quiet").click();
@@ -71,8 +78,6 @@ for (const [name, button] of [
   for (const [name, s] of Object.entries({
     resume: ".resume",
     shelf: ".shelf",
-    nav: ".nav",
-    round: ".round",
   }))
     out[name] = html(p + s);
   q("[data-go=tab1]").click();

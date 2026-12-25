@@ -1,10 +1,14 @@
 import { fixtures as f, player, playerSheet } from "./stage.js";
 export default { title: "组件/练习页" };
 const toast = (text) =>
-  `<div class="sheet-toast visible" role="status"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5.5 12.5l4.2 4.2L18.5 8"/></svg><span></span></div>`.replace("<span></span>", `<span>${text}</span>`);
+  `<div class="sheet-toast visible" role="status"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5.3 12.1l2.9 2.9q1.5 1.5 3 0L18.7 7.5"/></svg><span></span></div>`.replace("<span></span>", `<span>${text}</span>`);
 export const 顶部栏 = () => player(f.header);
-export const 试听方式 = () => player(f.menu);
 export const 播放控件 = () => player(f.controls);
+export const 播放控件_打开 = () => player(f.controlsOn);
+export const 听法 = () =>
+  player(`<div class="controls" style="grid-template-columns:repeat(3,1fr)">${f.hearing.join("")}</div>`);
+export const 听法菜单 = () =>
+  player(`<div style="height:180px"></div>${f.controls.replace(/(class="hears"[^>]*) hidden=""/, "$1")}`);
 export const 一行谱 = () => player(`<div style="height:130px">${f.notes}</div>`);
 export const 位置和回到播放处 = {
   args: { bar: 12 },
