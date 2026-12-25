@@ -110,7 +110,7 @@ export const 个人界面 = () => {
     `<nav class="rm-nav" aria-label="主导航"><span>${[["binder", "谱夹"], ["song", "全部乐谱"], ["history", "最近练习"], ["account", "我的"]].map(([name, text], i) => `<button data-tab="${i}" aria-label="${text}"${i === at ? ' aria-current="page"' : ""}>${icon(i === at && i < 3 ? name + "On" : name)}${i === at ? text : ""}</button>`).join("")}</span><button aria-label="添加">${icon("add", 26)}</button></nav>`;
   const home = (tools) => `${head("谱夹", ...tools)}${p.resume("23", "晚风里的歌", "冬季音乐会 · 第 5 小节")}<h2>我管理的谱夹</h2><div class="rm-binders">${p.binder("23", "冬季音乐会", "6 首 · 分享中")}${p.binder("13", "日常练声", "3 首")}</div>`;
   const shares = `<h2>正在分享</h2>${p.pageRow("冬季音乐会", "整个谱夹 · 密码 2468", "forward").replace(/<i>.*?<\/i>/s, `<img src="${p.coverUrl("23")}" alt="" style="width:44px;height:44px;border-radius:var(--rm-r-tile)">`)}${p.pageRow("归途", "仅这首乐谱 · 密码 1357", "forward")}`;
-  const settings = (out) => `<h2>设置</h2>${p.row("language", "语言", "Switch to English")}${out ? p.row("signOut", "退出登录", "乐谱会保留在此设备", "danger") : ""}`;
+  const settings = (out) => `<h2>设置</h2>${p.row("language", "语言", "Switch to English")}${out ? p.row("signOut", "退出登录", "乐谱会保留在此设备", "danger") + p.row("trash", "删除账号", "关闭所有分享，并删除已上传的乐谱", "danger") : ""}`;
   const mail = `<small style="display:block;margin:-8px 4px 0;color:var(--rm-muted)">lina@example.org</small>`;
   const back = `<div class="bar">${p.round("back", "返回")}<span></span></div>`;
   const signIn = `<p style="margin:0 4px 16px;color:var(--rm-muted)">登录后可以分享谱夹，并管理分享链接。乐谱仍保存在此设备。</p>${p.button("登录")}`;

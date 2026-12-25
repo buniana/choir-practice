@@ -649,7 +649,7 @@ function showMe() {
   part$(".content").innerHTML = `<div class="row"><button type="button" class="page-tool back" aria-label="${say("返回", "Back")}">${folderIcon("back", 24)}</button></div>
 <div class="me"><h1>${say("我的", "Me")}</h1>${account ? `<small>${plain(account.email || "")}</small>` : `<p class="plain">${say("登录后可以分享谱夹，并管理分享链接。乐谱仍保存在此设备。", "Signing in lets you share binders and manage their links. Scores stay on this device.")}</p>${button("in", say("登录", "Sign in"), "solid")}${problem}`}</div>
 ${account ? `<section class="library-group"><div class="row"><h2>${say("正在分享", "Shared")}</h2></div>${list}</section>` : ""}
-<section class="library-group"><div class="row"><h2>${say("设置", "Settings")}</h2></div><div class="sheetmenu">${row("language", "language", say("语言", "Language"), otherLanguage)}${account ? row("out", "out", say("退出登录", "Sign out"), say("乐谱会保留在此设备", "Scores stay on this device"), "trash") : ""}</div></section>
+<section class="library-group"><div class="row"><h2>${say("设置", "Settings")}</h2></div><div class="sheetmenu">${row("language", "language", say("语言", "Language"), otherLanguage)}${account ? row("out", "out", say("退出登录", "Sign out"), say("乐谱会保留在此设备", "Scores stay on this device"), "trash") + row("erase", "trash", say("删除账号", "Delete account"), say("关闭所有分享，并删除已上传的乐谱", "Stops all sharing and deletes uploaded scores"), "trash") : ""}</div></section>
 <small class="folder-status" role="status"></small>`;
   const on = (name, run) => {
     const target = part$(`.content [data-do=${name}]`);
@@ -660,6 +660,7 @@ ${account ? `<section class="library-group"><div class="row"><h2>${say("正在�
   on("language", switchLanguage);
   on("in", () => share({ me: true }));
   on("out", askSignOut);
+  on("erase", askDeleteAccount);
   refreshOnce();
 }
 function askSignOut() {
@@ -671,6 +672,29 @@ function askSignOut() {
         await db.auth.signOut({ scope: "local" });
         await findAccount();
         await showFolder();
+      },
+      keep: closeFolderSheet,
+    },
+  );
+}
+function askDeleteAccount() {
+  const n = mine?.shares.length || 0;
+  shareSheet(
+    say("删除账号？", "Delete your account?"),
+    `<p>${n ? say(`正在分享的 ${n} 个链接将立即失效，团员无法再打开。`, `${n === 1 ? "The link you share stops" : `The ${n} links you share stop`} working at once.`) + "<br>" : ""}${say("邮箱和已上传的乐谱将从服务器删除，无法恢复。此设备上的乐谱会保留。", "Your email address and uploaded scores are deleted from the server for good. Scores on this device stay.")}</p>${button("sure", say("删除账号", "Delete account"), "solid remove")}${button("keep", say("取消", "Cancel"))}${problem}`,
+    {
+      sure: async () => {
+        try {
+          await rpc("delete_choir_account");
+        } catch (error) {
+          // Before 006_delete_account.sql has run.
+          if (error?.code !== "PGRST202") throw error;
+          throw shownError(say("暂时无法删除账号，请稍后重试。", "Accounts cannot be deleted right now. Please try again later."));
+        }
+        await db.auth.signOut({ scope: "local" });
+        await findAccount();
+        await showFolder();
+        folderSheet(say("账号已删除", "Account deleted"), `<p>${say("分享链接已失效，此设备上的乐谱仍然保留。", "Your links no longer work. The scores on this device are still here.")}</p>`);
       },
       keep: closeFolderSheet,
     },
