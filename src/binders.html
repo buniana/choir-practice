@@ -4,7 +4,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="light">
 <link rel="stylesheet" href="./fonts/room.css">
-<title>示例谱夹</title>
+<title>示例谱夹</title><link rel="icon" href="./choir.png">
 <body>
 <div id="songfoliopreview">
 <style>
@@ -13,7 +13,7 @@
 :root{
  color-scheme:light;
  --rm-bg:#fbf9f2;--rm-card:#efe9db;--rm-cover:#efe8d8;--rm-paper:#fffdf6;
- --rm-sage:#bacbaf;--rm-sage-light:#c6d4bc;--rm-sage-pale:#d3dec9;--rm-oat:#e0d6bf;
+ --rm-sage:#bacbaf;--rm-sage-light:#c6d4bc;--rm-sage-pale:#d3dec9;
  --rm-singing:#f9eed0;--rm-singing-ink:#8a4a22;
  --rm-ink:#22201b;--rm-muted:#5b5548;--rm-line:#ebe3d3;--rm-edge:#ddd2bc;--rm-danger:#a8413a;
  --rm-veil:#22201b66;
@@ -85,7 +85,7 @@ body{margin:0;background:var(--rm-bg)}
 #songfoliopreview .share-all{min-width:44px;margin-inline:-6px}
 /* Choosing what to share, on the shelf or the list itself. */
 /* Clipped rather than hidden, so the head can stay in view while scrolling. */
-#songfoliopreview .device:has(.pickhead){overflow:clip}
+#songfoliopreview .device:has(:is(.pickhead,.nav)){overflow:clip}
 #songfoliopreview .pickhead{position:sticky;top:env(safe-area-inset-top);z-index:3;display:grid;grid-template-columns:1fr auto 1fr;align-items:center;min-height:56px;padding-inline:4px;gap:8px;background:var(--paper);box-shadow:0 -60px 0 60px var(--paper);clip-path:inset(-120px -40px 0)}
 #songfoliopreview .pickhead button{font-size:17px;justify-self:start;min-width:44px;justify-content:flex-start}
 #songfoliopreview .pickhead .stop{justify-self:end;justify-content:flex-end}
@@ -103,36 +103,31 @@ body{margin:0;background:var(--rm-bg)}
 #songfoliopreview .pickbar .pill+.pill{margin-top:12px}
 #songfoliopreview .content:has(.pickbar){padding-bottom:calc(110px + env(safe-area-inset-bottom))}
 #songfoliopreview .content:has(.pickbar .pill+.pill){padding-bottom:calc(170px + env(safe-area-inset-bottom))}
-#songfoliopreview .book{color:var(--letter);width:100%;height:136px;background:var(--cloth);border-radius:4px 10px 10px 4px;position:relative;box-shadow:0 3px 4px light-dark(#2222,#0004),inset 0 1px light-dark(#fff3,#fff1);overflow:hidden;transition:transform .33s cubic-bezier(.2,.8,.2,1)}
-#songfoliopreview .book::after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,#0002,transparent 3%,#fff1 6%,#0002 7%,transparent 8.5%),repeating-linear-gradient(0deg,transparent 0 2px,#00000006 2px 3px);pointer-events:none}
-#songfoliopreview .book svg{width:100%;height:100%}
-#songfoliopreview .book em{position:absolute;left:16%;top:14%;font:italic 18px/1.05 Georgia,serif;white-space:pre-line}
-#songfoliopreview .mini{width:44px;height:54px;border-radius:3px 5px 5px 3px;flex-shrink:0}
-/* The binder cover of the app: the piano, the same picture square or wide. */
-#songfoliopreview .book.piano{width:104px;height:104px;border-radius:var(--rm-r-small);background:var(--rm-cover) var(--piano) center/cover;box-shadow:none}
-#songfoliopreview .book.piano::after{content:none}
+/* A binder is always an illustration, square on the shelf and wide on the card. */
+#songfoliopreview .book{width:100%;aspect-ratio:1;background:var(--rm-cover) center/cover;border-radius:var(--rm-r-small)}
+#songfoliopreview .book.piano{background-image:var(--piano)}
+#songfoliopreview .mini{width:44px;height:44px;border-radius:var(--rm-r-tile);flex-shrink:0}
 /* Continue practising: the picture above, the score and a play button below. */
 #songfoliopreview .resume.hero{display:block;padding:0;overflow:hidden}
 #songfoliopreview .resume.hero:active{transform:scale(.98)}
-#songfoliopreview .hero .book.piano{width:100%;height:146px;border-radius:0;background-position:top}
+#songfoliopreview .hero .book{width:100%;height:146px;aspect-ratio:auto;border-radius:0}
+#songfoliopreview .hero .book.piano{background-position:top}
 #songfoliopreview .hero-text{display:flex;align-items:center;gap:12px;padding:12px 16px 16px 20px}
 #songfoliopreview .go{display:grid;place-items:center;flex:none;width:50px;height:50px;border-radius:50%;background:var(--ink);color:var(--paper)}
-#songfoliopreview .compact .book{height:106px}
-#songfoliopreview .compact .mini{height:48px}
 #songfoliopreview .listitem{position:relative;gap:12px;width:100%;min-height:72px;border-radius:0;padding:12px 8px 12px 4px;justify-content:flex-start}
 /* The line starts at the text, and the last row has none. */
 #songfoliopreview :is(.listitem,.swipeline)::after{content:"";position:absolute;inset:auto 0 0 60px;height:1px;background:var(--line)}
-#songfoliopreview :is(.listitem:last-child,.listrow .listitem,.swipeline:last-child)::after{content:none}
+#songfoliopreview :is(.listitem:last-child,.listitem:has(+.pill),.listrow .listitem,.swipeline:last-child)::after{content:none}
 #songfoliopreview div.listitem{display:flex;align-items:center}
 #songfoliopreview .listitem b{display:block;font-size:17px;line-height:25px;font-weight:400}
 #songfoliopreview .listitem>.folioicon:last-child{color:var(--sub)}
-#songfoliopreview .nav{display:flex;position:sticky;bottom:0;z-index:4;padding:8px 10px calc(12px + env(safe-area-inset-bottom));border-top:1px solid var(--line);background:var(--paper)}
+#songfoliopreview .nav{display:flex;position:sticky;bottom:0;z-index:4;padding:8px 8px calc(8px + env(safe-area-inset-bottom));border-top:1px solid var(--line);background:var(--paper)}
+#songfoliopreview .nav i{display:grid;place-items:center;width:56px;height:32px;border-radius:999px}
+#songfoliopreview .nav [aria-current=true] i{background:var(--rm-sage-pale);--rm-knock:var(--rm-sage-pale)}
 #songfoliopreview .nav[hidden]{display:none}
-#songfoliopreview .nav button{flex-direction:column;gap:4px;min-height:48px;min-width:0;flex:1 1 0;font-size:12px;color:var(--sub);text-align:center}
+#songfoliopreview .nav button{flex-direction:column;gap:4px;min-height:48px;min-width:0;flex:1 1 0;font-size:13px;color:var(--sub);text-align:center}
 #songfoliopreview .nav-label{line-height:16px}
-#songfoliopreview .nav button[data-go=tab1] .folioicon>svg{translate:1px 0}
 #songfoliopreview .nav button[aria-current=true]{font-weight:500;color:var(--ink)}
-#songfoliopreview .nav button[aria-current=true] svg{stroke-width:2.3}
 #songfoliopreview .veil{position:fixed;inset:0;background:var(--rm-veil);display:flex;flex-direction:column;align-items:center;justify-content:flex-end;z-index:5}
 #songfoliopreview .toast{display:flex;align-items:center;gap:8px;flex:none;margin-bottom:12px;padding:8px 16px 8px 12px;border-radius:999px;background:var(--rm-sage-pale);color:var(--rm-ink);font-size:15px;line-height:24px;font-weight:500;opacity:0;transform:translateY(6px) scale(.96);transition:opacity .15s,transform .21s cubic-bezier(.22,1,.32,1);pointer-events:none}
 #songfoliopreview .toast .folioicon svg{stroke-width:1.8}
@@ -191,7 +186,7 @@ body{margin:0;background:var(--rm-bg)}
 #songfoliopreview .main[inert] .solid{background:var(--soft);color:var(--sub)}
 #songfoliopreview .tinted{background:var(--rm-sage-pale);color:var(--ink)}
 #songfoliopreview .foliohead{margin:12px 0 12px;padding-inline:4px;display:flex;gap:16px;align-items:center}
-#songfoliopreview .foliohead .book{width:104px;height:104px}
+#songfoliopreview .foliohead .book{width:104px;flex:none}
 #songfoliopreview .foliohead h1{font-size:24px;line-height:34px;letter-spacing:-.01em}
 #songfoliopreview .foliohead b{font-size:18px;line-height:26px;font-weight:500}
 #songfoliopreview .note{display:grid;place-items:center;flex:none;width:44px;height:44px;background:var(--soft);border-radius:var(--rm-r-tile);color:var(--ink)}
@@ -217,7 +212,7 @@ body{margin:0;background:var(--rm-bg)}
 /* Keeps its place, so nothing moves when it appears. */
 #songfoliopreview .coderow .mode[hidden]{visibility:hidden}
 #songfoliopreview .unlock h1{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;overflow-wrap:anywhere}
-#songfoliopreview .unlock .book{width:104px;height:104px;margin:48px 0 20px}
+#songfoliopreview .unlock .book{width:104px;margin:48px 0 20px}
 #songfoliopreview .unlock{padding-inline:8px}
 #songfoliopreview .unlock form{margin:20px 0 0}
 #songfoliopreview .unlock .pill{margin-top:16px}
@@ -238,52 +233,21 @@ body{margin:0;background:var(--rm-bg)}
 #songfoliopreview .binder-view button>span{display:grid;place-items:center;width:100%;height:var(--segment-height);padding-inline:6px;border-radius:999px;white-space:nowrap}
 #songfoliopreview .binder-view button:is([aria-pressed=true],[aria-selected=true])>span{background:var(--ink);color:var(--paper)}
 @media(hover:hover){#songfoliopreview .binder-view button:is([aria-pressed=false],[aria-selected=false]):hover>span{background:color-mix(in srgb,var(--soft),var(--ink) 7%)}}
-#songfoliopreview .foliohead.winter-head{margin-top:12px;gap:13px}
-#songfoliopreview .winter-head .book{width:48px;height:62px}
 #songfoliopreview .reading-binder{margin-top:10px}
 #songfoliopreview .paper-screen{touch-action:pan-y pinch-zoom;user-select:none}
 #songfoliopreview :is(.binding,.sheetcover){
- --folio-paper:light-dark(#fffcf4,#e9e0cc);
- --folio-ink:light-dark(#302d27,#292821);
- --folio-cream:light-dark(#e7ddca,#bcb099);
+ --folio-paper:var(--rm-paper);
+ --folio-ink:var(--rm-ink);
+ --folio-cream:var(--rm-card);
 }
-#songfoliopreview .binding{
- background:light-dark(#275447,#1c4138);
- position:relative;padding:9px 13px 13px 29px;border-radius:7px 15px 15px 7px;
- background-image:linear-gradient(90deg,#fff1 11px,#0005 23px,#0002 34px,transparent 46px);
- box-shadow:0 6px 14px light-dark(#17302530,#0005),inset 4px 0 #0003;
- color:var(--folio-ink)
-}
-#songfoliopreview .binder-rings{
- position:absolute;left:8px;top:12%;bottom:15%;z-index:2;
- display:flex;flex-direction:column;justify-content:space-between;pointer-events:none
-}
-#songfoliopreview .binder-rings i{
- position:relative;width:33px;height:14px;border-radius:50%;
- border:3px solid #a4a8a5;border-top-color:#edf0ea;border-bottom-color:#686f68;
- box-shadow:0 2px 2px #0006,inset 0 1px #fff8;transform:rotate(-9deg)
-}
-#songfoliopreview .binder-rings i::before,#songfoliopreview .binder-rings i::after{
- content:"";position:absolute;width:8px;height:8px;top:0;border-radius:50%;background:#312f29;z-index:-1
-}
-#songfoliopreview .binder-rings i::before{left:-2px}
-#songfoliopreview .binder-rings i::after{right:-2px}
-#songfoliopreview .leaf-stack{
- position:relative;isolation:isolate;min-height:346px;aspect-ratio:3/3.7;
- border-radius:2px 8px 8px 2px;
- box-shadow:2px 2px var(--folio-cream),4px 4px 0 -1px var(--folio-paper);
- overflow:hidden
-}
-#songfoliopreview .leaf{
- position:absolute;inset:0;display:flex;flex-direction:column;
- padding:24px 23px 50px 26px;text-align:center;color:var(--folio-ink);
- background:linear-gradient(90deg,#59462421,transparent 7%),var(--folio-paper)
-}
-#songfoliopreview .leaf h2{
- min-height:2.15em;display:grid;place-content:center;font:600 clamp(21px,5.5vw,28px)/1.08 Georgia,serif;
- overflow-wrap:anywhere
-}
-#songfoliopreview .leaf small{color:#5d574a}
+/* An open binder: the paper lies on a card, held by three plain rings. */
+#songfoliopreview .binding{position:relative;padding:16px 16px 20px 32px;border-radius:var(--rm-r-card);background:var(--rm-sage-light);color:var(--folio-ink)}
+#songfoliopreview .binder-rings{position:absolute;left:18px;top:14%;bottom:14%;z-index:2;display:flex;flex-direction:column;justify-content:space-between;pointer-events:none}
+#songfoliopreview .binder-rings i{position:relative;width:28px;height:6px;border-radius:999px;background:var(--rm-ink)}
+#songfoliopreview .leaf-stack{position:relative;isolation:isolate;min-height:346px;aspect-ratio:3/3.7;border-radius:var(--rm-r-paper);box-shadow:4px 4px var(--rm-card);overflow:hidden}
+#songfoliopreview .leaf{position:absolute;inset:0;display:flex;flex-direction:column;padding:24px 20px 48px 28px;text-align:center;color:var(--folio-ink);background:var(--folio-paper)}
+#songfoliopreview .leaf h2{min-height:34px;display:grid;place-content:center;font-size:24px;line-height:34px;letter-spacing:-.01em;font-weight:300;overflow-wrap:anywhere}
+#songfoliopreview .leaf small{color:var(--sub)}
 #songfoliopreview .leaf-music{display:grid;flex:1;align-content:space-evenly;min-height:0}
 #songfoliopreview .leaf-music svg{display:block;width:100%;height:auto;color:var(--folio-ink)}
 #songfoliopreview .leaf-edge,#songfoliopreview .leaf-fold{position:absolute;inset:0;pointer-events:none}
@@ -300,7 +264,7 @@ body{margin:0;background:var(--rm-bg)}
 #songfoliopreview .page-corner::after{
  content:"";position:absolute;bottom:0;right:0;width:41px;height:41px;pointer-events:none;
  clip-path:polygon(100% 0,100% 100%,0 100%);
- background:linear-gradient(135deg,transparent 46%,#b4a483 50%,var(--folio-paper) 54%,var(--folio-cream) 75%,#97886e);
+ background:linear-gradient(135deg,transparent 49%,var(--rm-edge) 50%,var(--folio-cream) 52%);
  transition:width .25s,height .25s
 }
 #songfoliopreview .page-corner.prev::after{left:0;transform:scaleX(-1)}
@@ -317,7 +281,7 @@ body{margin:0;background:var(--rm-bg)}
  #songfoliopreview .device{width:min(100%,1050px)}
  #songfoliopreview .content{padding:16px 32px 28px}
  #songfoliopreview .resume.hero{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);align-items:center}
- #songfoliopreview .hero .book.piano{height:200px}
+ #songfoliopreview .hero .book{height:200px}
  #songfoliopreview .hero-text{padding:16px 24px}
  #songfoliopreview .shelf{grid-template-columns:repeat(auto-fill,minmax(165px,1fr));gap:26px 22px}
  #songfoliopreview .main .pill{max-width:360px;margin-inline:auto}
@@ -326,7 +290,7 @@ body{margin:0;background:var(--rm-bg)}
  #songfoliopreview .nav{justify-content:center}
  #songfoliopreview .nav button{flex:0 1 150px}
 }
-@media(hover:hover){#songfoliopreview button:hover>.book{transform:translateY(-3px) rotate(-1deg)}}
+@media(hover:hover){#songfoliopreview .shelf button:hover>.book{transform:translateY(-3px)}}
 @keyframes folioRise{from{transform:translateY(30px);opacity:.5}}
 @media(prefers-reduced-motion:reduce){#songfoliopreview *{transition:none!important;animation:none!important}}
 </style>
@@ -338,26 +302,31 @@ body{margin:0;background:var(--rm-bg)}
 (()=>{
 const root=document.getElementById('songfoliopreview'),q=s=>root.querySelector(s),phone=q('.device'),stage=q('.content'),veil=q('.veil'),sheet=q('.sheet');
 const iconPaths = {
- 'chevron-left':'M15 6l-6 6 6 6',
- 'chevron-right':'M9 6l6 6-6 6',
- 'plus':'M12 5v14M5 12h14',
- 'check':'m5 12 5 5 9-10',
- 'x':'M6 6l12 12M6 18L18 6',
- 'share':'M12 15V3m-4 4 4-4 4 4M6 10H5a2 2 0 0 0-2 2v7a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7a2 2 0 0 0-2-2h-1',
- 'music-2':'M9 18V5l10-2v13M9 18a3 3 0 1 1-3-3c2 0 3 1 3 3zm10-2a3 3 0 1 1-3-3c2 0 3 1 3 3z',
- 'list':'M8 6h12M8 12h12M8 18h12M4 6h.1M4 12h.1M4 18h.1',
- 'layout-grid':'M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z',
- 'folders':'M3 8V5h7l2 2h8v12H3zM3 11H1v10h16',
- 'library':'M4 4v16M9 4v16M14 5v15M18 5l3 15',
- 'history':'M3 12a9 9 0 1 1 3 7M3 12V6m0 6h6m3-5v5l3 2',
- 'lock-keyhole':'M5 11h14v10H5zM8 11V7a4 4 0 0 1 8 0v4m-4 4v2',
- 'users':'M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2m20 0v-2a4 4 0 0 0-3-4M13 7a4 4 0 1 1-8 0 4 4 0 0 1 8 0m5-4a4 4 0 0 1 0 8',
- 'eye':'M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12zm10-3a3 3 0 1 0 0 6 3 3 0 0 0 0-6',
- 'link':'M10 13l4-4m-6 6-2 2a3 3 0 0 1-4-4l4-4a3 3 0 0 1 4 0m4 0 2-2a3 3 0 0 1 4 4l-4 4a3 3 0 0 1-4 0',
+ 'treble':'<path d="M10.3 15.3c-1.5-1.2-1.3-3 .1-4 1.3-.9 3.2-.9 4.5 0 1.9 1.3 1.9 3.8.3 5.2-1.9 1.7-5.2 1.7-7.2 0-2.3-2-2-5.2.1-7.5 1.9-2.1 4.8-3.4 4.8-6 0-1.1-.5-1.7-1.1-1.7-1.3 0-2 2-1.6 4l2.3 14.2c.3 1.6-.6 2.6-1.9 2.6-1.1 0-1.8-.7-1.8-1.5"/>',
+ 'chevron-left':'<path d="M15 5l-6.1 6.1q-.9.9 0 1.8L15 19"/>',
+ 'chevron-right':'<path d="M9.5 6l5.1 5.1q.9.9 0 1.8L9.5 18"/>',
+ 'plus':'<path d="M12 5v14M5 12h14"/>',
+ 'check':'<path d="M5.5 12.5l4.2 4.2L18.5 8"/>',
+ 'x':'<path d="M6 6l12 12M18 6L6 18"/>',
+ 'share':'<path d="M12 15V4M8 7.5l3.3-3.2q.7-.65 1.4 0L16 7.5M6.7 11Q5 11 5 12.7V17.5q0 3 3 3h8q3 0 3-3v-4.8Q19 11 17.3 11"/>',
+ 'music-2':'<path d="M9 17V6.8q0-1 1-1.3l7.5-2q1.3-.3 1.3 1V14.8M9 9.7l9.8-2.6"/><ellipse cx="6.7" cy="17.3" rx="2.4" ry="2" transform="rotate(-18 6.7 17.3)" fill="currentColor"/><ellipse cx="16.5" cy="15.1" rx="2.4" ry="2" transform="rotate(-18 16.5 15.1)" fill="currentColor"/>',
+ 'list':'<path d="M8.5 6.5h11M8.5 12h11M8.5 17.5h11"/><path d="M4.5 6.5h.01M4.5 12h.01M4.5 17.5h.01" stroke-width="2.2"/>',
+ 'layout-grid':'<rect x="4" y="4" width="6.5" height="6.5" rx="2"/><rect x="13.5" y="4" width="6.5" height="6.5" rx="2"/><rect x="4" y="13.5" width="6.5" height="6.5" rx="2"/><rect x="13.5" y="13.5" width="6.5" height="6.5" rx="2"/>',
+ 'folders':'<rect x="4.5" y="3.5" width="15" height="17" rx="3"/><path d="M8 3.5v17M13.3 14.5V8.2l3 1"/><circle cx="12" cy="14.5" r="1.4" fill="currentColor" stroke="none"/>',
+ 'library':'<path d="M9 17V6.8q0-1 1-1.3l7.5-2q1.3-.3 1.3 1V14.8M9 9.7l9.8-2.6"/><ellipse cx="6.7" cy="17.3" rx="2.4" ry="2" transform="rotate(-18 6.7 17.3)" fill="currentColor"/><ellipse cx="16.5" cy="15.1" rx="2.4" ry="2" transform="rotate(-18 16.5 15.1)" fill="currentColor"/>',
+ 'history':'<path d="M4 12a8 8 0 1 0 2.5-5.8L4.5 8M4 4.5v2.5q0 1.5 1.5 1.5H8M12 8v3.8q0 .5.4.7l2.6 1.5"/>',
+ 'folders-on':'<rect x="4.5" y="3.5" width="15" height="17" rx="3" fill="currentColor"/><path d="M8 3v18M13.3 14.5V8.2l3 1" stroke="var(--rm-knock)"/><circle cx="12" cy="14.5" r="1.5" fill="var(--rm-knock)" stroke="none"/>',
+ 'library-on':'<path d="M9 9.7V6.8q0-1 1-1.3l7.5-2q1.3-.3 1.3 1v2.6z" fill="currentColor"/><path d="M9 17V8M18.8 14.8V6"/><ellipse cx="6.7" cy="17.3" rx="2.4" ry="2" transform="rotate(-18 6.7 17.3)" fill="currentColor"/><ellipse cx="16.5" cy="15.1" rx="2.4" ry="2" transform="rotate(-18 16.5 15.1)" fill="currentColor"/>',
+ 'history-on':'<path d="M4 12a8 8 0 1 0 2.5-5.8L4.5 8M4 4.5v2.5q0 1.5 1.5 1.5H8"/><circle cx="12" cy="12" r="5.7" fill="currentColor" stroke="none"/><path d="M12 9v2.8q0 .5.4.7l2 1.2" stroke="var(--rm-knock)"/>',
+ 'lock-keyhole':'<rect x="5" y="10.5" width="14" height="10" rx="3"/><path d="M8 10.5V7.5a4 4 0 0 1 8 0v3M12 14.3v2.4"/>',
+ 'users':'<circle cx="8" cy="7.5" r="3"/><circle cx="16" cy="7.5" r="3"/><path d="M2.5 20v-2.5a5.5 5.5 0 0 1 11 0V20M10.5 20v-2.5a5.5 5.5 0 0 1 11 0V20"/>',
+ 'eye':'<path d="M2.5 12C5 7.5 8.3 5.5 12 5.5s7 2 9.5 6.5c-2.5 4.5-5.8 6.5-9.5 6.5S5 16.5 2.5 12z"/><circle cx="12" cy="12" r="3"/>',
+ 'link':'<path d="M10 14a4 4 0 0 0 5.7 0l3-3A4 4 0 0 0 13 5.3l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3A4 4 0 0 0 11 18.7l1-1"/>',
+ 'play':'<path d="M8.3 6.3v11.4l9.4 -5.7z" fill="currentColor" stroke-width="3.6"/>',
 };
-const ico=(name,n=20)=>'<span class="folioicon" aria-hidden="true" style="width:'+n+'px;height:'+n+'px"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round"><path d="'+iconPaths[name]+'"/></svg></span>';
+const ico=(name,n=20)=>'<span class="folioicon" aria-hidden="true" style="width:'+n+'px;height:'+n+'px"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round">'+iconPaths[name]+'</svg></span>';
 const btn=(act,label,cls='',aria='')=>'<button class="cursor-interaction '+cls+'" data-go="'+act+'" '+(aria?'aria-label="'+aria+'"':'')+'>'+label+'</button>';
-const backButton=(action)=>btn(action,ico('chevron-left',18)+'<span>返回</span>','back-button');
+const backButton=(action)=>btn(action,ico('chevron-left',24)+'<span>返回</span>','back-button');
 const copy=(t,s)=>'<div class="grow"><b>'+t+'</b><small>'+s+'</small></div>';
 const pill=(a,t,style='')=>btn(a,t,'pill '+style);
 const evening='晚风里的歌';
@@ -368,15 +337,10 @@ const sets=[
  ['日常练声','Warm up','我管理',[warmup]],
  ['春季专场','Spring','来自 Alex',[evening]]
 ];
-const pal=[['#245849','#1e493d','#faf0d3'],['#b9593e','#964835','#ffe4c2'],['#e8d9bc','#d4c09f','#56452c'],['#465a80','#394b70','#f6e8cc']];
-const art=[
- '<circle cx="117" cy="53" r="17" fill="currentColor"/><path d="M0 111 54 70 77 93 101 72 170 117V148H0Z" fill="currentColor" opacity=".24"/><path d="M0 127 92 85 126 102 170 86V145H0Z" fill="currentColor" opacity=".55"/><path d="M0 144 57 105 96 121 170 91V149H0Z" fill="currentColor"/>',
- '<path d="M19 143 142 31 82 143M90 143 158 55 139 143" fill="currentColor" opacity=".42"/><path d="M0 137h50v-12h21v-12h21v-12h21v-12h21v-12h28v72H0" fill="currentColor"/><path d="M128 26l2 8 8 2-8 2-2 8-2-8-8-2 8-2Z" fill="currentColor"/>',
- Array.from({length:9},(_,i)=>'<path d="M0 '+(66+i*7)+' C49 '+(46+i*8)+' 83 '+(166-i*5)+' 170 '+(39+i*8)+'" fill="none" stroke="currentColor" stroke-width="1.3"/>').join('')+'<ellipse cx="90" cy="106" rx="8" ry="6" fill="currentColor"/><path d="M97 106V64" stroke="currentColor" stroke-width="2"/>',
- Array.from({length:9},(_,i)=>'<ellipse cx="102" cy="67" rx="11" ry="36" transform="rotate('+40*i+' 102 103)" fill="currentColor" opacity=".77"/>').join('')+'<circle cx="102" cy="103" r="14" fill="var(--cloth)"/>'
-];
+// Four of the illustrated covers. A binder made here gets the piano, as in the app.
+const pictures=['snow','theatre','metronome','blossom'];
 function cover(i,mini=false){
- const palette=i%pal.length,p=pal[palette];return '<div aria-hidden="true" class="book '+(mini?'mini':'')+'" style="--cloth:light-dark('+p[0]+','+p[1]+');--letter:light-dark('+p[2]+','+p[2]+')"><svg viewBox="0 0 160 144" preserveAspectRatio="xMidYMid slice">'+art[palette]+'</svg>'+(mini?'':'<em>'+sets[i][1]+'</em>')+'</div>';
+ return '<div aria-hidden="true" class="book '+(mini?'mini':'')+'" style="background-image:url(./covers/'+(pictures[i]||'piano')+'.webp)"></div>';
 }
 let tab=0,folder=-1,list=false,locked=true,codes={},privateCopy=false,bar=3,last=0,song=evening;
 const opt={compact:false};
@@ -417,8 +381,9 @@ const title=(i)=>i<0?'本机副本':escapeText(sets[i][0]);
 const scoreSource=(i)=>i>=0&&!mine(i)?sets[i][2]+' · '+title(i):title(i);
 const gate=i=>i===1&&locked;
 const meta=i=>sets[i][3].length+' 首 · '+(i===1&&locked?'待解锁':sets[i][2]);
-const noteIcon='<span class="note">'+ico('music-2')+'</span>';
-const row=(a,t,s,i)=>btn(a,(i===-1?noteIcon:cover(i,true))+copy(t,s)+ico('chevron-right',16),'listitem');
+const noteIcon='<span class="note">'+ico('music-2',24)+'</span>';
+// A binder shows its cover, a score shows the note.
+const row=(a,t,s,i)=>btn(a,(a.startsWith('open')?cover(i,true):noteIcon)+copy(t,s)+ico('chevron-right',20),'listitem');
 const group=(heading,body,actions='')=>'<section class="library-group">'+(actions?'<div class="row"><h2>'+heading+'</h2>'+actions+'</div>':'<h2>'+heading+'</h2>')+body+'</section>';
 function scoreTabs(){
  const labels=['我管理的','别人分享的','本机乐谱'];
@@ -473,12 +438,12 @@ function render(){
  }else if(folder>=0){
  const f=sets[folder],owned=mine(folder)&&visiting!==folder,winter=folder===0;
  const actions=winter
- ?'<div class="binder-actions">'+(owned?btn('share',ico('share',18),'binder-share','分享谱夹'):'')
+ ?'<div class="binder-actions">'+(owned?btn('share',ico('share',24),'binder-share','分享谱夹'):'')
  +'<div class="binder-view" role="group" aria-label="'+translate('浏览方式')+'">'
  +btn('paperBack','<span>列表</span>')+btn('paperOpen','<span>纸页</span>')+'</div></div>'
- :owned?btn('share',ico('share',18)+'分享谱夹','mode'):'';
+ :owned?btn('share',ico('share',20)+'分享谱夹','mode'):'';
  h='<div class="row">'+backButton('back')+actions+'</div>';
- h+='<div class="foliohead'+(winter?' winter-head':'')+'">'+cover(folder,true)+'<div class="grow"><h1>'+title(folder)+'</h1><small>'+(owned||!mine(folder)?meta(folder):f[3].length+' 首')+'</small><small>'+(owned?(codes[folder]?'分享中 · 需要密码':'仅自己可见'):'已加入 · 只读')+'</small></div></div>';
+ h+='<div class="foliohead'+(winter?' winter-head':'')+'">'+cover(folder)+'<div class="grow"><h1>'+title(folder)+'</h1><small>'+(owned||!mine(folder)?meta(folder):f[3].length+' 首')+'</small><small>'+(owned?(codes[folder]?'分享中 · 需要密码':'仅自己可见'):'已加入 · 只读')+'</small></div></div>';
  if(showsPaper){
  h+=paperView();
  }else{
@@ -489,9 +454,9 @@ function render(){
  }
  }else{
  const top=['谱夹','全部乐谱','最近练习'][tab];
- h='<div class="row"><h1>'+top+'</h1>'+btn('lang',english?'中文':'EN','lang')+btn('add',ico('plus',23),'round',tab===0?'添加':'导入乐谱')+'</div>';
+ h='<div class="row"><h1>'+top+'</h1>'+btn('lang',english?'中文':'EN','lang')+btn('add',ico('plus',24),'round',tab===0?'添加':'导入乐谱')+'</div>';
  if(tab===0){
- h+=btn('resume',(last<0?noteIcon:cover(last,true))+'<div class="grow"><small>继续练习</small><b>'+song+'</b><small>'+scoreSource(last)+' · 第 '+bar+' 小节</small></div>'+ico('chevron-right',18),'resume');
+ h+=btn('resume',cover(last<0?-1:last)+'<span class="hero-text"><span class="grow"><small>继续练习</small><b>'+song+'</b><small>'+scoreSource(last)+' · 第 '+bar+' 小节</small></span><span class="go">'+ico('play',20)+'</span></span>','resume hero');
  h+=group('我管理的谱夹',binderTiles(true),btn('layout',ico(list?'layout-grid':'list',17)+(list?'书架':'列表'),'mode'));
  h+=group('别人分享的谱夹',binderTiles(false));
  }else if(tab===1){
@@ -505,7 +470,7 @@ function render(){
  stage.innerHTML='<div class="row preview-label"><a href="'+importHome.href+'">导入首页</a><span>试用谱夹</span></div>'+h;
  stage.classList.toggle('paper-screen',showsPaper);
  q('.nav').hidden=showsPaper||unlocking>=0;
- q('.nav').innerHTML=['谱夹','全部乐谱','最近练习'].map((name,i)=>btn('tab'+i,ico(['folders','library','history'][i],22)+'<span class="nav-label">'+name+'</span>')).join('');
+ q('.nav').innerHTML=['谱夹','全部乐谱','最近练习'].map((name,i)=>btn('tab'+i,'<i>'+ico(['folders','library','history'][i]+(i===tab?'-on':''),24)+'</i><span class="nav-label">'+name+'</span>')).join('');
  Array.from(q('.nav').children).forEach((b,i)=>b.setAttribute('aria-current',String(i===tab)));
  icons();
  if(unlocking>=0){watchUnlock();return}
@@ -518,13 +483,14 @@ function render(){
 function paperLeaf(page){
  const staff=(line)=>{
  const notes=Array.from({length:6},(_,i)=>{
- const x=44+i*26;
- const y=37-4*((page+line+i*2+(i===4?1:0))%7);
- return '<ellipse cx="'+x+'" cy="'+y+'" rx="5.5" ry="3.6" transform="rotate(-16 '+x+' '+y+')" fill="currentColor"/><path d="M'+(x+5)+' '+y+'v-18" stroke="currentColor"/>';
+ const x=48+i*22+(i>2?16:0);
+ const y=37-3*((page+line+i*2+(i===4?1:0))%7);
+ const stem=y<25?'M'+(x-4.6)+' '+(y+1)+'v19':'M'+(x+4.6)+' '+(y-1)+'v-19';
+ return '<ellipse cx="'+x+'" cy="'+y+'" rx="4.6" ry="3.2" transform="rotate(-20 '+x+' '+y+')" fill="currentColor"/><path d="'+stem+'" stroke="currentColor"/>';
  }).join('');
- return '<svg viewBox="0 0 200 50" aria-hidden="true"><path d="M1 12H199M1 18H199M1 24H199M1 30H199M1 36H199M116 12V36M199 12V36" fill="none" stroke="currentColor" opacity=".65"/><text x="5" y="37" font-family="serif" font-size="30" fill="currentColor">𝄞</text>'+notes+'</svg>';
+ return '<svg viewBox="0 0 200 50" aria-hidden="true"><path d="M1 12.5H199M1 18.5H199M1 24.5H199M1 30.5H199M1 36.5H199" stroke="var(--rm-muted)" stroke-width=".6"/><path d="M116 12.5v24M198.5 12.5v24" stroke="currentColor" stroke-width=".8"/><g transform="translate(-2 4) scale(1.75)" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round">'+iconPaths.treble+'</g>'+notes+'</svg>';
  };
- return '<h2>'+winterScores[page]+'</h2><small>'+translate('谱面预览')+'</small><div class="leaf-music">'+[0,1,2].map(staff).join('')+'</div>';
+ return '<h2>'+translate(winterScores[page])+'</h2><small>'+translate('谱面预览')+'</small><div class="leaf-music">'+[0,1,2].map(staff).join('')+'</div>';
 }
 function paperView(){
  return '<section class="reading-binder">'
@@ -579,7 +545,7 @@ function paintFold(state,pull,lift){
  edge.style.clipPath=front;
  edge.style.background='linear-gradient('+angle+'deg,transparent '+stop(-28)+',#2f261b28 '+stop(0)+')';
  fold.style.clipPath=polygon(reflected);
- fold.style.background='linear-gradient('+angle+'deg,var(--folio-paper) '+stop(-66)+',var(--folio-cream) '+stop(-18)+',#9c8e74 '+stop(0)+')';
+ fold.style.background='linear-gradient('+angle+'deg,var(--folio-paper) '+stop(-66)+',var(--folio-cream) '+stop(-18)+',var(--rm-edge) '+stop(0)+')';
  edge.hidden=fold.hidden=false;
 }
 function beginTurn(dir){
@@ -667,10 +633,16 @@ function releaseSwipe(e){
  const fast=e.timeStamp-gesture.start<220&&fold.pull>=32;
  finishTurn(fold,released&&(fast||fold.pull>=Math.min(64,fold.width*.22)));
 }
+// Phone keyboards cover the bottom of the page, so the sheet moves above them.
+if(window.visualViewport){
+ const lift=()=>{const {height,offsetTop}=visualViewport;veil.style.paddingBottom=Math.max(0,innerHeight-height-offsetTop)+'px'};
+ visualViewport.addEventListener('resize',lift);
+ visualViewport.addEventListener('scroll',lift);
+}
 let toastTimer;
 function close(){veil.hidden=true;q('.toast').classList.remove('visible');q('.main').inert=false}
 function show(t,body){
- sheet.innerHTML='<div class="row"><h2 id="folio-title">'+t+'</h2>'+btn('close',ico('x',22),'close','关闭')+'</div>'+body;
+ sheet.innerHTML='<div class="row"><h2 id="folio-title">'+t+'</h2>'+btn('close',ico('x',24),'close','关闭')+'</div>'+body;
  q('.main').inert=true;veil.hidden=false;icons();
 }
 // Same steps and wording as the sharing prototype. Nothing is uploaded here.
@@ -690,7 +662,7 @@ function watchCells(box,changed){
 const codeOf=i=>mine(i)?codes[i]||arriving||'2468':'2468';
 function unlockPage(i){
  const n=sets[i][3].length;
- return '<div class="row">'+backButton('back')+'</div><div class="unlock">'+cover(i,true)+'<h1>'+title(i)+'</h1><p class="plain">'+say(n+' 首乐谱 · 请输入密码',(n===1?'1 score':n+' scores')+' · Enter the passcode')+'</p><form class="binder-form code-form">'+cells+'<button class="pill solid">'+say('打开','Open')+'</button></form><p class="plain ask">'+say('没有密码？请联系分享者。','No passcode? Ask whoever shared this.')+'</p><small class="ask">'+say('示例密码：','Demo passcode: ')+codeOf(i)+'</small></div>';
+ return '<div class="row">'+backButton('back')+'</div><div class="unlock">'+cover(i)+'<h1>'+title(i)+'</h1><p class="plain">'+say(n+' 首乐谱 · 请输入密码',(n===1?'1 score':n+' scores')+' · Enter the passcode')+'</p><form class="binder-form code-form">'+cells+'<button class="pill solid">'+say('打开','Open')+'</button></form><p class="plain ask">'+say('没有密码？请联系分享者。','No passcode? Ask whoever shared this.')+'</p><small class="ask">'+say('示例密码：','Demo passcode: ')+codeOf(i)+'</small></div>';
 }
 function watchUnlock(){
  const page=q('.unlock'),i=unlocking,error=t=>page.querySelector('[role=alert]').textContent=t;
@@ -747,7 +719,7 @@ function copyShare(){
  const name=translate(sets[folder][0]);
  navigator.clipboard?.writeText(say('【合唱练习】'+name+'，密码 '+codes[folder]+'，点击链接开始练习：','[Choir Practice] '+name+', passcode '+codes[folder]+'. Open to practise: ')+url.href).then(()=>{
  const toast=q('.toast');
- toast.innerHTML=ico('check',17)+'<span>'+translate('已复制')+'</span>';
+ toast.innerHTML=ico('check',20)+'<span>'+translate('已复制')+'</span>';
  toast.classList.add('visible');
  clearTimeout(toastTimer);
  toastTimer=setTimeout(()=>toast.classList.remove('visible'),1600);
@@ -755,10 +727,10 @@ function copyShare(){
 }
 function shared(){
  const n=sets[folder][3].length;
- show('分享谱夹','<div class="foliohead winter-head">'+cover(folder,true)+copy(title(folder),say(n+' 首 · 包含之后添加的乐谱',(n===1?'1 score':n+' scores')+', plus any added later'))+'</div><div class="row"><b>谱夹密码</b><b>'+codes[folder]+'</b></div>'+pill('copyShare',say('复制链接和密码','Copy link and passcode'),'solid')+pill('manageShare',say('管理分享','Manage sharing')));
+ show('分享谱夹','<div class="foliohead winter-head">'+cover(folder)+copy(title(folder),say(n+' 首 · 包含之后添加的乐谱',(n===1?'1 score':n+' scores')+', plus any added later'))+'</div><div class="row"><b>谱夹密码</b><b>'+codes[folder]+'</b></div>'+pill('copyShare',say('复制链接和密码','Copy link and passcode'),'solid')+pill('manageShare',say('管理分享','Manage sharing')));
 }
 function manageShare(){
- const item=(act,icon,t,d,c='')=>btn(act,ico(icon,22)+copy(t,d),'listitem '+c);
+ const item=(act,icon,t,d,c='')=>btn(act,ico(icon,24)+copy(t,d),'listitem '+c);
  show(say('管理分享','Manage sharing'),'<div class="sheetmenu">'
  +item('copyShare','link',say('复制链接和密码','Copy link and passcode'),say('正在分享：整个谱夹','Sharing the whole binder'))
  +item('newCode','lock-keyhole',say('更改密码','Change passcode'),say('当前密码：','Current passcode: ')+codes[folder])

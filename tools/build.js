@@ -42,6 +42,7 @@ const source = [
 ].join("\n");
 // The binder cover is inlined once, so the single-file demo has it too.
 const piano = `:root{--piano:url(data:image/webp;base64,${readFileSync("src/covers/piano.webp", "base64")})}`;
+const logo = `:root{--logo:url(data:image/webp;base64,${readFileSync("src/logo.webp", "base64")})}`;
 const { outputFiles } = await build({
   stdin: { contents: source, resolveDir: process.cwd() },
   bundle: true,
@@ -61,16 +62,16 @@ const html = `<!doctype html>
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="合唱练习">
-<link rel="apple-touch-icon" href="./choir.png"><link rel="manifest" href="./app.webmanifest">
+<link rel="icon" href="./choir.png"><link rel="apple-touch-icon" href="./choir.png"><link rel="manifest" href="./app.webmanifest">
 <meta name="color-scheme" content="light"><meta name="referrer" content="no-referrer">
-<title>合唱练习</title><link rel="stylesheet" href="./fonts/room.css"><style>${piano + read("player.css") + read("home.css") + binderStyles}</style></head>
+<title>合唱练习</title><link rel="stylesheet" href="./fonts/room.css"><style>${piano + logo + read("player.css") + read("home.css") + binderStyles}</style></head>
 <body>${read("home.html") + read("folder.html") + read("player.html")}<script>${outputFiles[0].text.replace(/<\/script/gi, "<\\/script")}</script>${statistics}</body></html>`;
 mkdirSync("dist", { recursive: true });
 if (portfolio) {
   const standalone = html
     .replace('lang="zh-CN"', 'lang="en"')
     .replace(
-      '<link rel="apple-touch-icon" href="./choir.png"><link rel="manifest" href="./app.webmanifest">',
+      '<link rel="icon" href="./choir.png"><link rel="apple-touch-icon" href="./choir.png"><link rel="manifest" href="./app.webmanifest">',
       "",
     )
     .replace('<link rel="stylesheet" href="./fonts/room.css">', "");
@@ -95,5 +96,8 @@ for (const [name, family] of [["Room Chinese", "noto-sans-sc"], ["Room Latin", "
     copyFileSync(from + "files/" + file, "dist/fonts/" + file);
 }
 writeFileSync("dist/fonts/room.css", faces.replace(/\n\s*/g, ""));
+mkdirSync("dist/covers", { recursive: true });
+for (const name of ["snow", "theatre", "metronome", "blossom", "piano"])
+  copyFileSync(`src/covers/${name}.webp`, `dist/covers/${name}.webp`);
 for (const file of ["app.webmanifest", "choir.png", "binders.html"])
   copyFileSync("src/" + file, "dist/" + file);

@@ -8,6 +8,7 @@ export default {
   // The built app, so the screen stories run the real pages.
   staticDirs: [
     { from: "../dist", to: "/app" },
+    { from: "../dist/covers", to: "/covers" },
     { from: "../stories/generated/prototypes", to: "/prototypes" },
     { from: "../node_modules/@fontsource-variable/noto-sans-sc/files", to: "/fonts/chinese" },
     { from: "../node_modules/@fontsource-variable/instrument-sans/files", to: "/fonts/latin" },

@@ -1,15 +1,21 @@
+<script>
+  // The logo greets each new visit; the app loads beneath it.
+  try {
+    if (!sessionStorage.getItem("choir:opened")) {
+      sessionStorage.setItem("choir:opened", "1");
+      const opening = document.createElement("div");
+      opening.className = "opening";
+      opening.setAttribute("aria-hidden", "true");
+      opening.append(document.createElement("span"));
+      opening.addEventListener("animationend", () => opening.remove());
+      document.body.append(opening);
+    }
+  } catch {}
+</script>
 <main id="desk" hidden>
   <header>
     <div class="brand">
-      <svg width="27" height="26" viewBox="0 0 28 26" aria-hidden="true">
-        <path
-          d="M3 10v7M10 4v18M17 7v12M24 9v6"
-          fill="none"
-          stroke="currentColor"
-          stroke-width="4"
-          stroke-linecap="round"
-        /></svg
-      >合唱练习
+      <span class="mark"></span>合唱练习
     </div>
     <button class="language" type="button">EN</button>
     <button class="example">试听示例 <span>↗</span></button>
