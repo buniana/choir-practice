@@ -843,6 +843,17 @@
 #ch-phone .app .play:active {
   transform: scale(0.89);
 }
+/* The title is part of the way back, but only the arrow answers the finger. */
+#ch-phone .app button.library.leadsBack:not(.notes):not(.rail button):active {
+  transform: none;
+  opacity: 1;
+}
+#ch-phone .leadsBack .backArrow {
+  transition: transform 150ms var(--glide);
+}
+#ch-phone .leadsBack:active .backArrow {
+  transform: scale(0.88);
+}
 #ch-phone .rail button::after,
 #ch-phone .rail::before {
   transition-timing-function: var(--spring);
