@@ -49,7 +49,12 @@ function showDesk() {
     const { added, failed, clashes } = await importFiles(files);
     choose.disabled = false;
     notice.textContent = "";
-    if (added.length || clashes.length) showFolder({ added, failed, clashes });
+    if (added.length || clashes.length) {
+      // The first scores are shown in the binder they went into.
+      const [first] = allBinders() || [];
+      if (first) history.replaceState(null, "", binderAddress(first));
+      showFolder({ added, failed, clashes });
+    }
     else
       notice.textContent = failed
         .map(([name, why]) => (failed.length > 1 ? name + "：" : "") + why)

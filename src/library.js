@@ -65,6 +65,7 @@ async function shelfAdd(song, file) {
     store.transaction.onabort = store.transaction.onerror = () =>
       reject(Error("浏览器无法保存乐谱，请检查可用空间和存储设置。"));
   });
+  fileScore(id, !old);
   return id;
 }
 async function shelfRename(entry, title) {
@@ -82,6 +83,7 @@ async function shelfRemove(ids) {
     store.transaction.oncomplete = resolve;
     store.transaction.onabort = () => reject(store.transaction.error);
   });
+  forgetScores(ids);
   if (local && ids.includes(songId(local))) {
     localStorage.removeItem(localKey);
     local = null;

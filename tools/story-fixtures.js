@@ -2,6 +2,7 @@
 // component stories cannot drift from the app. Output is not committed.
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { JSDOM } from "jsdom";
+import { IDBFactory } from "fake-indexeddb";
 function open(file, tail = "") {
   const { window } = new JSDOM(readFileSync("dist/" + file, "utf8"), {
     url: "https://example.org/" + tail,
@@ -89,6 +90,27 @@ for (const [name, button] of [
   out.binderActions = html(p + ".binder-actions");
   q("[data-go=paperOpen]").click();
   out.paper = html(p + ".reading-binder");
+  window.close();
+}
+{
+  // Two binders of someone's own, without scores: enough for their sheets.
+  const { window } = new JSDOM(readFileSync("dist/index.html", "utf8"), {
+    url: "https://example.org/#binder=b",
+    runScripts: "dangerously",
+    beforeParse(w) {
+      w.TextDecoder = TextDecoder;
+      w.indexedDB = new IDBFactory();
+      const binder = (id, title, cover) => ({ id, title, cover, scores: [] });
+      w.localStorage.setItem("choir:binders", JSON.stringify([binder("main", "", "07"), binder("b", "冬季音乐会", "23")]));
+    },
+  });
+  const p = "#songfoliopreview ",
+    find = (s) => window.document.querySelector(p + s);
+  for (let i = 0; i < 200 && !find(".binder-more"); i++) await new Promise((r) => setTimeout(r, 10));
+  find(".binder-more").click();
+  out.binderMenu = find(".sheet").outerHTML;
+  find("[data-do=cover]").click();
+  out.coverSheet = find(".sheet").outerHTML;
   window.close();
 }
 mkdirSync("stories/generated", { recursive: true });

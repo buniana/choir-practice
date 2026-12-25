@@ -1,9 +1,9 @@
 // The draft of the design system. The look is in the app; several binders, the
-// bottom bar and the cover picker are still only here.
+// bottom bar and the cover picker started here.
 import css from "./piano-room/room.css?raw";
 import { fonts } from "./piano-room/fonts.js";
 import { icon, icons } from "./piano-room/icons.js";
-import { picks, themes } from "./piano-room/covers.js";
+import { picks, themes } from "../src/covers.js";
 import * as p from "./piano-room/parts.js";
 const style = document.createElement("style");
 style.textContent = fonts + css;
@@ -38,7 +38,7 @@ const doc = (title, note, html) => node(`<div class="rm-doc"><h1>${title}</h1><p
 const parts = (...list) => `<div class="parts">${list.map((x) => `<div class="w">${x}</div>`).join("")}</div>`;
 
 export const 说明 = () =>
-  doc("琴房", "颜色、字体、按钮和页面已经用到网站里，见「基础」和「完整页面」。多个谱夹、底部导航和选封面还是原型。数值和 Figma 里「新设计系统（琴房）」一致。", `
+  doc("琴房", "颜色、字体、按钮和页面已经用到网站里，见「基础」和「完整页面」。「别人分享的谱夹」还是原型。数值和 Figma 里「新设计系统（琴房）」一致。", `
 <h2>为什么换掉原来的</h2>
 <table><tr><th>地方</th><th>原来</th><th>琴房</th></tr>${[
   ["颜色", "黑白灰，绿色表示播放和选中", "米白和鼠尾草绿。颜色只放在底上，选中用黑色，正在唱的用黄底深棕字"],
@@ -92,7 +92,7 @@ export const 乐谱和谱夹 = () =>
   doc("乐谱和谱夹", "选乐谱时可以点卡片。继续练习显示这首歌所在谱夹的封面。", `<h2>乐谱卡片</h2>${parts(`<div class="rm-shelf">${p.score("晚风里的歌", 1)}${p.score("清晨练声", 2)}</div>`, `<div class="rm-shelf">${p.score("归途", 3, true)}${p.score("山谷回声", 4, false)}</div>`)}<h2>继续练习</h2>${parts(p.resume(), p.resume("40", "雪落无声"))}`);
 
 export const 封面 = () =>
-  doc("封面", "48 张，每张都有方的和横的两种裁法，用的是同一张图。", themes.map(([t, list]) => `<h2>${t}</h2><div class="grid" style="grid-template-columns:repeat(auto-fill,104px);gap:16px">${list.map(([id, n]) => `<div>${p.cover(id, n)}<small style="margin-top:4px">${n}</small></div>`).join("")}</div>`).join(""));
+  doc("封面", "48 张，每张都有方的和横的两种裁法，用的是同一张图。", themes.map(([t, , list]) => `<h2>${t}</h2><div class="grid" style="grid-template-columns:repeat(auto-fill,104px);gap:16px">${list.map(([id, n]) => `<div>${p.cover(id, n)}<small style="margin-top:4px">${n}</small></div>`).join("")}</div>`).join(""));
 
 export const 练习页的栏 = () =>
   doc("练习页的栏", "底部的栏贴着屏幕边，所以没有圆角。节拍器和循环打开以后是黑底，可以点一下看。", `<h2>顶部和底部</h2><div class="parts"><div style="width:390px;max-width:100%">${p.practiceHead()}</div></div><div class="parts" style="margin-top:16px"><div style="width:390px;max-width:100%">${p.player()}</div></div>`);
@@ -100,9 +100,9 @@ export const 练习页的栏 = () =>
 export const 底部导航 = () =>
   doc("底部导航", "选中的用浅绿底加实心图标，字也变黑变粗，所以不只靠颜色。", `<h2>三个标签</h2><div class="parts">${[0, 1, 2].map((i) => `<div style="width:390px;max-width:100%">${p.nav(i)}</div>`).join("")}</div>`);
 
-// Several binders. Only this draft: the app still has one.
+// Several binders, as first agreed. The app has its own now.
 export const 可以点的谱夹 = () => {
-  const names = Object.fromEntries(themes.flatMap(([, list]) => list));
+  const names = Object.fromEntries(themes.flatMap(([, , list]) => list));
   const songs = ["晚风里的歌", "清晨练声", "归途", "山谷回声", "星河渡口", "雪落无声"];
   const binders = [
     { title: "冬季音乐会", cover: "23", songs, note: "分享中 · 需要密码" },
@@ -153,7 +153,7 @@ ${b.songs.length ? b.songs.map((t) => p.pageRow(t, "16 小节 · 4 个声部")).
     over.querySelector("input").value = title;
   };
   const all = () =>
-    sheet(`<div class="rm-sheet-head back"><button class="rm-round" data-go="form" aria-label="返回">${icon("back")}</button><h2>选择封面</h2></div><div class="scroll">${themes.map(([t, list]) => `<section><div class="rm-label">${t}</div>${p.coverGrid(list, picked)}</section>`).join("")}</div>`);
+    sheet(`<div class="rm-sheet-head back"><button class="rm-round" data-go="form" aria-label="返回">${icon("back")}</button><h2>选择封面</h2></div><div class="scroll">${themes.map(([t, , list]) => `<section><div class="rm-label">${t}</div>${p.coverGrid(list, picked)}</section>`).join("")}</div>`);
   const create = () => {
     if (!title.trim()) return over.querySelector("input").focus();
     const made = { title: title.trim(), cover: picked, songs: [], note: "仅自己可见" };

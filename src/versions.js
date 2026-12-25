@@ -85,6 +85,7 @@ async function putVersion(entry, next, restored = null) {
     store.transaction.onabort = store.transaction.onerror = () =>
       reject(shownError(uiText("浏览器无法保存乐谱，请检查可用空间和存储设置。")));
   });
+  relabelScore(entry.id, id);
   if (JSON.stringify(song.names) === JSON.stringify(next.song.names)) carrySettings(entry.id, id);
   if (local && songId(local) === entry.id) {
     local = next.song;

@@ -126,7 +126,7 @@ function openPlayer(song, shared = null) {
   } else if (shared || (shelf && !song.demo && !song.demoId)) {
     leadsBack();
     q(".library").onclick = () => {
-      location.hash = "";
+      location.hash = shared ? "" : wayBack();
     };
   }
   if (binderTrial) {
@@ -136,7 +136,10 @@ function openPlayer(song, shared = null) {
   }
 }
 async function start() {
-  if (window.indexedDB) await openShelf();
+  if (window.indexedDB) {
+    await openShelf();
+    await openBinders();
+  }
   if (db) {
     const token = pageParams.get("s");
     if (/^[0-9a-f]{32}$/.test(token || "")) return openGuest(token);
@@ -159,6 +162,7 @@ async function start() {
       return;
     }
     rememberLast(kept.song);
+    markPractised(kept.id);
     return openPlayer(kept.song);
   }
   openPlayer(trialId === "demo" ? demo() : fallback);

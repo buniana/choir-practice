@@ -1,4 +1,4 @@
-import { readFileSync, mkdirSync, writeFileSync, copyFileSync } from "node:fs";
+import { readFileSync, mkdirSync, writeFileSync, copyFileSync, cpSync, rmSync } from "node:fs";
 import { build } from "esbuild";
 const read = (name) => readFileSync("src/" + name, "utf8");
 const portfolio = process.argv.includes("--portfolio");
@@ -34,6 +34,7 @@ const source = [
   read("library.js"),
   read("versions.js"),
   read("folder.js"),
+  read("shelves.js"),
   read("home.js"),
   read("start.js").replace(
     "// INSERT_PLAYER",
@@ -96,8 +97,7 @@ for (const [name, family] of [["Room Chinese", "noto-sans-sc"], ["Room Latin", "
     copyFileSync(from + "files/" + file, "dist/fonts/" + file);
 }
 writeFileSync("dist/fonts/room.css", faces.replace(/\n\s*/g, ""));
-mkdirSync("dist/covers", { recursive: true });
-for (const name of ["snow", "theatre", "metronome", "blossom", "piano"])
-  copyFileSync(`src/covers/${name}.webp`, `dist/covers/${name}.webp`);
+rmSync("dist/covers", { recursive: true, force: true });
+cpSync("src/covers", "dist/covers", { recursive: true });
 for (const file of ["app.webmanifest", "choir.png", "binders.html"])
   copyFileSync("src/" + file, "dist/" + file);

@@ -52,7 +52,7 @@ const isListed = (id) => !!cloudScore(id)?.listed;
 const isShared = (id) =>
   (!!wholeShare() && isListed(id)) || !!mine?.shares.some((s) => s.scores.includes(id));
 const accessText = (id) =>
-  !wholeShare()
+  !wholeShare() || !inMain(id)
     ? isShared(id)
       ? ` · <span class="access">${say("已分享", "Shared")}</span>`
       : ""
@@ -116,9 +116,8 @@ async function replaceInCloud(entry, next) {
 
 // Sharing --------------------------------------------------------------------
 // What is being shared: { ids, whole, bar }.
-async function startSharing() {
-  const list = await shelfList();
-  if (list.length > 1) return pickScores(list);
+async function startSharing(list, main) {
+  if (list.length > 1) return pickScores(list, main);
   // With one score there is nothing to pick.
   const [{ id, song }] = list,
     shares = mine?.shares || [];
@@ -127,19 +126,21 @@ async function startSharing() {
   showLinks();
 }
 // Picking happens on the shelf itself, so nobody has to match names to covers.
-function pickScores(list) {
+// Only the first binder has a link of its own to all of it; from another binder
+// the chosen scores are shared.
+function pickScores(list, main) {
   const chosen = new Set(),
     // Scores kept private are only shared when picked one by one.
-    open = list.filter(({ id }) => !wholeShare() || isListed(id)).map(({ id }) => id),
+    open = list.filter(({ id }) => !main || !wholeShare() || isListed(id)).map(({ id }) => id),
     has = (ids) => ids.length > 0 && ids.every((id) => chosen.has(id)),
-    isWhole = () => chosen.size === list.length || (chosen.size === open.length && has(open)),
+    isWhole = () => main && (chosen.size === list.length || (chosen.size === open.length && has(open))),
     links = mine?.shares.length;
   const content = part$(".content"),
     top = content.querySelector(".row");
   top.className = "pickhead";
   top.innerHTML = `<button type="button" class="every"></button><div><h1 tabindex="-1">${say("选择乐谱", "Choose scores")}</h1><small role="status"></small></div><button type="button" class="stop">${say("取消", "Cancel")}</button>`;
-  const resume = content.querySelector(".resume");
-  if (resume) resume.inert = true;
+  part$(".nav").hidden = true;
+  content.querySelector(".foliohead")?.remove();
   for (const extra of content.querySelectorAll(".mode, .more, .swipe-remove")) extra.remove();
   content.insertAdjacentHTML(
     "beforeend",
@@ -312,6 +313,12 @@ let draftName = "";
 async function create(what) {
   if (!mine) await refreshMine();
   if (mine) return confirmShare(what);
+  // A binder that has a name already is not asked for one.
+  const [main] = allBinders() || [];
+  if (main?.title) {
+    draftName = main.title;
+    return setCode(what);
+  }
   nameBinder(what);
 }
 function nameBinder(what) {

@@ -1,8 +1,8 @@
 // The markup of each part, shared by the stories.
 import { icon } from "./icons.js";
 const scores = import.meta.glob("./scores/*.svg", { eager: true, query: "?url", import: "default" });
-const covers = import.meta.glob("./covers/*.webp", { eager: true, query: "?url", import: "default" });
-export const coverUrl = (id) => covers[`./covers/${id}.webp`];
+const covers = import.meta.glob("../../src/covers/*.webp", { eager: true, query: "?url", import: "default" });
+export const coverUrl = (id) => covers[`../../src/covers/${id}.webp`];
 export const button = (text, kind = "") => `<button class="rm-button ${kind}">${text}</button>`;
 export const round = (name, label, kind = "") =>
   `<button class="rm-round ${kind}" aria-label="${label}">${icon(name)}</button>`;

@@ -106,6 +106,23 @@ body{margin:0;background:var(--rm-bg)}
 /* A binder is always an illustration, square on the shelf and wide on the card. */
 #songfoliopreview .book{width:100%;aspect-ratio:1;background:var(--rm-cover) center/cover;border-radius:var(--rm-r-small)}
 #songfoliopreview .book.piano{background-image:var(--piano)}
+#songfoliopreview .covers{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+#songfoliopreview .covers button{position:relative;min-width:0;min-height:0;padding:0;border-radius:var(--rm-r-small)}
+#songfoliopreview .covers img{display:block;width:100%;aspect-ratio:1;object-fit:cover;border-radius:var(--rm-r-small);background:var(--rm-cover)}
+#songfoliopreview .covers [aria-pressed=true]::before{content:"";position:absolute;inset:-4px;border:2px solid var(--ink);border-radius:24px}
+#songfoliopreview .covers .folioicon{position:absolute;right:4px;bottom:4px;display:none;place-items:center;border-radius:50%;background:var(--ink);color:var(--paper)}
+#songfoliopreview .covers .folioicon svg{width:16px;height:16px}
+#songfoliopreview .covers [aria-pressed=true] .folioicon{display:grid}
+#songfoliopreview .cover-label{display:flex;justify-content:space-between;align-items:center;padding:20px 8px 8px}
+#songfoliopreview .cover-label button{font-size:15px;color:var(--sub);gap:4px;min-height:24px;position:relative}
+#songfoliopreview .cover-label button::after{content:"";position:absolute;inset:-10px -8px}
+#songfoliopreview .covers+.pill{margin-top:24px}
+#songfoliopreview .all-covers{display:flex;flex-direction:column;overflow:hidden}
+#songfoliopreview .all-covers>.row{padding-left:0;justify-content:flex-start;flex:none}
+#songfoliopreview .all-covers .scroll{overflow-y:auto;overscroll-behavior:contain;margin:0 -16px -16px;padding:0 16px 16px}
+#songfoliopreview .all-covers .cover-label:first-child{padding-top:8px}
+#songfoliopreview .empty-binder{display:block;padding:24px 8px 20px;text-align:center}
+#songfoliopreview .page-tool{min-width:44px;color:var(--ink)}
 #songfoliopreview .mini{width:44px;height:44px;border-radius:var(--rm-r-tile);flex-shrink:0}
 /* Continue practising: the picture above, the score and a play button below. */
 #songfoliopreview .resume.hero{display:block;padding:0;overflow:hidden}
@@ -338,9 +355,9 @@ const sets=[
  ['春季专场','Spring','来自 Alex',[evening]]
 ];
 // Four of the illustrated covers. A binder made here gets the piano, as in the app.
-const pictures=['snow','theatre','metronome','blossom'];
+const pictures=['23','29','09','20'];
 function cover(i,mini=false){
- return '<div aria-hidden="true" class="book '+(mini?'mini':'')+'" style="background-image:url(./covers/'+(pictures[i]||'piano')+'.webp)"></div>';
+ return '<div aria-hidden="true" class="book '+(mini?'mini':'')+'" style="background-image:url(./covers/'+(pictures[i]||'07')+'.webp)"></div>';
 }
 let tab=0,folder=-1,list=false,locked=true,codes={},privateCopy=false,bar=3,last=0,song=evening;
 const opt={compact:false};
