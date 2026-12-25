@@ -429,18 +429,26 @@ html:lang(en) #desk section .intro {
     height: 28px;
   }
 }
-@media (max-width: 350px) {
-  html:lang(en) #desk .brand .mark {
+/* One line each: first the arrow goes, then the logo. */
+#desk :is(.brand, .example) {
+  white-space: nowrap;
+}
+@media (max-width: 389px) {
+  #desk .example span {
     display: none;
+  }
+}
+@media (max-width: 350px) {
+  #desk .brand .mark {
+    display: none;
+  }
+  #desk h1 {
+    font-size: 32px;
   }
   html:lang(en) #desk :is(.brand, .example) {
     font-size: 14px;
-    white-space: nowrap;
   }
   html:lang(en) #desk .example {
     padding-inline: 10px;
-  }
-  #desk .example span {
-    display: none;
   }
 }
