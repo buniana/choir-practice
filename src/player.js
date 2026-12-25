@@ -263,16 +263,7 @@ function draw() {
       );
     lastPlaying = playing;
   }
-  const notice =
-    pg !== currentPage()
-      ? uiText("点音符跳转，或回到当前播放位置")
-      : song.intro && pos < 32
-        ? mix === 2
-          ? uiText("前两小节休止 · 第 3 小节进入")
-          : uiText("钢琴前奏 · 第 3 小节进入")
-        : prefs.tips
-          ? uiText("上下滑动翻页 · 拖动右侧短线快速找谱")
-          : "";
+  // While picking bars this says how. Otherwise only what the singer has to know.
   const hint = selection
     ? gesture?.dragging
       ? uiText("拖到谱面上沿或下沿，停一下翻页")
@@ -283,17 +274,7 @@ function draw() {
         : selection.anchor !== null
           ? uiText("可再点结束小节，或拖动两端微调")
           : uiText("拖动两端微调，或在谱上重新拖选")
-    : issue ||
-      (metro && playing
-        ? uiText("节拍器已开启 · 第 ") +
-          (1 + Math.floor((pos - starts[measure - 1]) / beatOf(measure - 1))) +
-          uiText(" 拍 / ") +
-          Math.ceil(
-            (starts[measure] - starts[measure - 1]) / beatOf(measure - 1),
-          )
-        : loop
-          ? uiText("点循环图标可退出循环")
-          : notice);
+    : issue;
   if (q(".foot").textContent !== hint) q(".foot").textContent = hint;
 }
 // Neighbouring bars of a range join into one block a line, drawn like the line
@@ -787,12 +768,6 @@ function moveThumb(pg) {
     b.setAttribute("data-close", Math.abs(i - pg) === 1);
   });
 }
-rail.forEach(
-  (b, i) =>
-    (b.onclick = (e) => {
-      if (!e.detail) turn(i);
-    }),
-);
 function preview(y) {
   const bounds = edge.getBoundingClientRect();
   const pg = Math.max(
@@ -1192,15 +1167,13 @@ function menu(from, title, options, selected, action) {
 }
 function chooseVoice() {
   menu(q(".part"), uiText("我的声部"), voices, part, (i) => {
-    part = i;
-    voiced = true;
+    setPart(i);
   });
   action(uiText("修改声部名字"), editVoices).classList.add("quiet");
 }
 function askVoice() {
   menu(q(".part"), uiText("选择你的声部"), voices, -1, (i) => {
-    part = i;
-    voiced = true;
+    setPart(i);
     mustChoose = false;
     q(".sheet > .line > button").style.visibility = "";
   });
