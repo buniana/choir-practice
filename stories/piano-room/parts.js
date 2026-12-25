@@ -41,6 +41,6 @@ const tool = (name, text, on) =>
 export const player = () =>
   `<div class="rm-player">${tool("hearMine", "突出我的")}<button class="tool"><i>♩ = 88</i>速度</button>${play()}${tool("metronomeTint", "节拍器", true)}${tool("loopTint", "循环", false)}</div>`;
 export const binder = (id, title, note, at = "") =>
-  `<button class="rm-binder" data-open="${at}">${cover(id)}<b>${title}</b><small>${note}</small></button>`;
+  `<div class="rm-binder"><button data-open="${at}">${cover(id)}<b>${title}</b><small>${note}</small></button><button class="more" aria-label="更多操作：${title}">${icon("more", 22)}</button></div>`;
 export const nav = (at = 0) =>
   `<nav class="rm-nav" aria-label="主导航"><span>${[["binder", "谱夹"], ["song", "全部乐谱"], ["history", "最近练习"]].map(([name, text], i) => `<button data-tab="${i}" aria-label="${text}"${i === at ? ' aria-current="page"' : ""}>${icon(i === at ? name + "On" : name)}${i === at ? text : ""}</button>`).join("")}</span><button data-go="add" aria-label="添加">${icon("add", 26)}</button></nav>`;

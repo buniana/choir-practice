@@ -120,7 +120,7 @@ function drawNav(tab, add) {
 const binderRow = (b, extra = "") =>
   `<button type="button" class="listitem" data-binder="${plain(b.id)}">${coverOf(b, "mini ")}<div class="grow"><b>${plain(binderTitle(b))}</b><small>${countText(b.scores.length)}${extra}</small></div>${folderIcon("next", 20)}</button>`;
 const binderTile = (b) =>
-  `<button type="button" data-binder="${plain(b.id)}">${coverOf(b)}<b>${plain(binderTitle(b))}</b><small>${countText(b.scores.length)}${db && wholeShare(b.id) ? " · " + say("分享中", "Shared") : ""}</small></button>`;
+  `<div class="tile binder-tile"><button type="button" data-binder="${plain(b.id)}">${coverOf(b)}<b>${plain(binderTitle(b))}</b><small>${countText(b.scores.length)}${db && wholeShare(b.id) ? " · " + say("分享中", "Shared") : ""}</small></button><button type="button" class="more" data-binder-more="${plain(b.id)}" aria-haspopup="dialog" aria-label="${uiText("更多操作：")}${plain(binderTitle(b))}">${folderIcon("more", 22)}</button></div>`;
 const placeText = (id) => holders(id).map((b) => plain(binderTitle(b))).join("、");
 
 // Adding ---------------------------------------------------------------------
@@ -140,22 +140,6 @@ function startImport(binders) {
   );
   sheet.querySelectorAll("[data-binder]").forEach((row, i) => {
     row.onclick = () => pickFiles(binders[i]);
-  });
-}
-// Sharing picks scores on the page of their binder, so that page opens first.
-async function shareFrom(binder, everything) {
-  history.pushState(null, "", binderAddress(binder));
-  await showFolder();
-  return startSharing(everything.filter(({ id }) => binder.scores.includes(id)), binder.id);
-}
-function shareWhich(binders, everything) {
-  if (binders.length < 2) return shareFrom(binders[0], everything);
-  const sheet = folderSheet(
-    say("选择要分享的谱夹", "Choose a binder to share"),
-    `<div class="failedlist" tabindex="0">${binders.map((b) => binderRow(b)).join("")}</div>`,
-  );
-  sheet.querySelectorAll("[data-binder]").forEach((row, i) => {
-    row.onclick = () => shareFrom(binders[i], everything);
   });
 }
 const sheetRow = (name, icon, title, note, look = "") =>
@@ -323,12 +307,9 @@ function binderMenu(binder, list) {
   const removable = binder.id !== mainBinder;
   shareSheet(
     plain(binderTitle(binder)),
-    `<div class="sheetmenu">${db && list.length ? sheetRow("share", "share", uiText("分享"), say("分享整个谱夹，或选择部分乐谱", "The whole binder, or some of its scores")) : ""}${sheetRow("name", "rename", uiText("重命名"), say("更改谱夹名称", "Change the name of the binder"))}${sheetRow("cover", "picture", say("更换封面", "Change cover"), say("从插画中选择", "Choose a picture"))}${removable ? sheetRow("remove", "trash", say("删除谱夹", "Delete binder"), say("乐谱会保留在「全部乐谱」中", "Its scores stay under Scores"), "trash") : ""}</div>`,
+    `<div class="sheetmenu">${db && list.length ? sheetRow("share", "share", uiText("分享"), say("分享整个谱夹", "Share the whole binder")) : ""}${sheetRow("name", "rename", uiText("重命名"), say("更改谱夹名称", "Change the name of the binder"))}${sheetRow("cover", "picture", say("更换封面", "Change cover"), say("从插画中选择", "Choose a picture"))}${removable ? sheetRow("remove", "trash", say("删除谱夹", "Delete binder"), say("乐谱会保留在「全部乐谱」中", "Its scores stay under Scores"), "trash") : ""}</div>`,
     {
-      share: () => {
-        closeFolderSheet();
-        return startSharing(list, binder.id);
-      },
+      share: () => shareBinder(list, binder.id),
       name: () => renameBinder(binder),
       cover: () => pickCover(binder, list),
       remove: () => deleteBinder(binder),
@@ -379,7 +360,9 @@ function deleteBinder(binder) {
           if (i > 0) list.splice(i, 1);
         });
         closeFolderSheet();
-        location.hash = "";
+        // From its own page back to the home page, or already there.
+        if (location.hash) location.hash = "";
+        else await showFolder();
       },
     },
   );

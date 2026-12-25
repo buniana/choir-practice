@@ -116,8 +116,8 @@ export const 个人界面 = () => {
   const signIn = `<p style="margin:0 4px 16px;color:var(--rm-muted)">登录后可以分享谱夹，并管理分享链接。乐谱仍保存在此设备。</p>${p.button("登录")}`;
   const set = (list) => `<div class="parts" style="gap:24px">${list.map(([t, html]) => `<div style="width:390px;max-width:100%"><small>${t}</small>${html}</div>`).join("")}</div>`;
   return doc("个人界面", "退出登录现在放在某个链接的「管理分享」里，但它管的是整个账号。这里把账号、正在分享的链接和语言放到一起。两种入口，页面内容一样。", `
-<h2>方案一：右上角</h2>${set([["首页：人像图标代替语言图标", phone(home([p.round("share", "分享"), me]), p.nav(0))], ["我的", phone(back + head("我的") + shares + settings(true), "")], ["未登录", phone(back + head("我的") + signIn + settings(false), "")]])}
-<h2>方案二：底部第四个</h2>${set([["首页：语言图标不变", phone(home([p.round("share", "分享"), p.round("language", "Switch to English")]), four(0))], ["我的", phone(head("我的") + shares + settings(true), four(3))]])}`);
+<h2>方案一：右上角</h2>${set([["首页：人像图标代替语言图标", phone(home([me]), p.nav(0))], ["我的", phone(back + head("我的") + shares + settings(true), "")], ["未登录", phone(back + head("我的") + signIn + settings(false), "")]])}
+<h2>方案二：底部第四个</h2>${set([["首页：语言图标不变", phone(home([p.round("language", "Switch to English")]), four(0))], ["我的", phone(head("我的") + shares + settings(true), four(3))]])}`);
 };
 
 // Several binders, as first agreed. The app has its own now.
@@ -134,7 +134,7 @@ export const 可以点的谱夹 = () => {
   const box = node(`<div class="rm-phone"><div class="page"></div><div class="foot"></div><div class="over"></div></div>`);
   const page = box.querySelector(".page"), foot = box.querySelector(".foot"), over = box.querySelector(".over");
   const safe = (text) => Object.assign(document.createElement("i"), { textContent: text }).innerHTML;
-  const head = (text) => `<header><h1>${text}</h1>${text === "谱夹" ? p.round("share", "分享") : ""}${p.round("language", "Switch to English")}</header>`;
+  const head = (text) => `<header><h1>${text}</h1>${p.round("language", "Switch to English")}</header>`;
   const show = (html) => {
     page.innerHTML = html;
     page.scrollTop = 0;

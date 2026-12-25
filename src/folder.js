@@ -196,12 +196,10 @@ async function showFolder({ added = [], failed = [], clashes = [], updated = [],
   part$(".device").lang = document.documentElement.lang;
   drawNav(tab, binder ? say("添加乐谱", "Add scores") : tab ? uiText("导入乐谱") : say("添加", "Add"));
   const last = !listing && !tab && local && list.find(({ id }) => id === songId(local));
-  // On the home page sharing starts with the binder.
-  const sharable = db && !binder && !tab ? binders.filter((b) => b.scores.some((id) => everything.some((e) => e.id === id))) : [];
   const top = binder
     ? `<div class="row"><button type="button" class="page-tool back" aria-label="${say("返回", "Back")}">${folderIcon("back", 24)}</button><span class="grow"></span>${db && list.length ? `<button type="button" class="page-tool share-all" aria-label="${uiText("分享")}">${folderIcon("share", 24)}</button>` : ""}<button type="button" class="page-tool binder-more" aria-haspopup="dialog" aria-label="${uiText("更多操作：")}${plain(binderTitle(binder))}">${folderIcon("more", 24)}</button></div>
 <div class="foliohead">${coverOf(binder)}<div class="grow"><h1>${plain(binderTitle(binder))}</h1><small>${countText(list.length)}</small>${db ? `<small>${wholeShare(binder.id) ? say("分享中 · 需要密码", "Shared · Passcode on") : list.some(({ id }) => isShared(id)) ? say("部分乐谱已分享", "Some scores are shared") : say("仅自己可见", "Only you")}</small>` : ""}</div></div>`
-    : `<div class="row"><h1>${say(tabs[tab][2], tabs[tab][3])}</h1>${sharable.length ? `<button type="button" class="page-tool share-all" aria-label="${uiText("分享")}">${folderIcon("share", 24)}</button>` : ""}<button type="button" class="lang" aria-label="${otherLanguage}">${folderIcon("language", 26)}</button></div>`;
+    : `<div class="row"><h1>${say(tabs[tab][2], tabs[tab][3])}</h1><button type="button" class="lang" aria-label="${otherLanguage}">${folderIcon("language", 26)}</button></div>`;
   const kept = `<small>${uiText(privateBrowsing ? privateNote : "仅保存在此设备，清除浏览器数据后将丢失")}</small>`;
   const names = (entry) => placeText(entry.id) || say("未放入谱夹", "Not in a binder");
   // Under Scores the binder tells two scores apart better than their bars do.
@@ -228,10 +226,15 @@ ${body}
     for (const b of folder.querySelectorAll(".nav .add, .add-scores")) b.onclick = () => addScores(binder, everything);
   } else {
     part$(".lang").onclick = switchLanguage;
-    if (sharable.length) part$(".share-all").onclick = () => shareWhich(sharable, everything);
   }
   for (const button of part$(".content").querySelectorAll("[data-binder]"))
     button.onclick = () => (location.hash = binderAddress({ id: button.dataset.binder }));
+  // Each binder is shared, renamed and deleted from its own menu.
+  for (const button of part$(".content").querySelectorAll("[data-binder-more]"))
+    button.onclick = () => {
+      const one = binders.find((b) => b.id === button.dataset.binderMore);
+      binderMenu(one, everything.filter(({ id }) => one.scores.includes(id)));
+    };
   if (many) part$(".mode").onclick = async () => {
     chosenView = asList ? "shelf" : "list";
     try {

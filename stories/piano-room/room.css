@@ -140,8 +140,11 @@
 
 /* Binders on the home page, and the bottom bar */
 .rm-binders { display: grid; grid-template-columns: 1fr 1fr; gap: 20px 12px; }
+.rm-binder { position: relative; container-type: inline-size; }
+.rm-binder > button:first-child { display: block; width: 100%; }
+.rm-binder .more { position: absolute; right: 0; top: calc(100cqw + 9px); color: var(--rm-muted); }
 .rm-binder .rm-cover { width: 100%; }
-.rm-binder b { display: block; padding: 8px 8px 0; font: var(--rm-button); }
+.rm-binder b { display: block; padding: 8px 32px 0 8px; font: var(--rm-button); }
 .rm-binder small { display: block; padding: 0 8px; font: var(--rm-small); color: var(--rm-muted); }
 .rm-nav { display: flex; justify-content: center; gap: 10px; padding: 0 16px 14px; }
 .rm-nav > * { height: 58px; border-radius: var(--rm-r-full); background: var(--rm-bg); box-shadow: 0 0 0 1px var(--rm-edge), 0 8px 28px #22201b2e; }

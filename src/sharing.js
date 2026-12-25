@@ -153,6 +153,9 @@ async function setVisible(id, entries, visible) {
 async function startSharing(list, binder) {
   if (list.length > 1) return pickScores(list, binder);
   // With one score there is nothing to pick, but it is still the binder that is shared.
+  return shareBinder(list, binder);
+}
+function shareBinder(list, binder) {
   const whole = wholeShare(binder);
   return whole ? showShare(whole) : share({ ids: list.map(({ id }) => id), whole: true, binder });
 }
