@@ -284,7 +284,6 @@
 @media (prefers-reduced-motion: reduce) { .rm-me.sage .record .disc { animation: none; } }
 /* Singers have no 我的, so 问题反馈 is at the top of their pages. */
 .rm-guest { height: 844px; }
-.rm-tell { display: flex; align-items: center; gap: 8px; height: 44px; padding: 0 12px 0 10px; font: var(--rm-body); color: var(--rm-muted); }
 .rm-guest .top { display: flex; align-items: center; gap: 16px; padding: 8px 4px 16px; }
 .rm-guest .top h1, .rm-guest .ask h1 { font: var(--rm-title); }
 .rm-guest .top small, .rm-guest .ask p { color: var(--rm-muted); }
