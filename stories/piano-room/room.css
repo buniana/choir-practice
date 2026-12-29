@@ -234,10 +234,12 @@
 .rm-google img { width: 20px; height: 20px; }
 /* Tablets and computers: the picture beside it. */
 .rm-welcome.wide { flex-direction: row; width: 100%; height: 700px; }
-.rm-welcome.wide .record { width: 400px; right: auto; left: calc(50% - 214px); top: 96px; }
+.rm-welcome.wide .record { width: 300px; right: auto; left: calc(50% - 164px); top: 160px; }
+.rm-welcome.wide .record .disc { animation-duration: 24s; }
 .rm-welcome.wide .art > .bar { right: 38px; }
 .rm-welcome.wide .hello { left: 40px; bottom: 40px; }
-.rm-welcome.wide .panel { width: 400px; margin: 0 0 0 -28px; padding: 40px; justify-content: center; border-radius: 28px 0 0 28px; }
+.rm-welcome.wide .panel { width: max(400px, 50% + 14px); margin: 0 0 0 -28px; padding: 40px; justify-content: center; border-radius: 28px 0 0 28px; }
+.rm-welcome.wide .panel > * { width: 100%; max-width: 360px; align-self: center; }
 .rm-policy { padding: 0 8px 24px; }
 .rm-policy h1 { font: var(--rm-title); padding-bottom: 4px; }
 .rm-policy h2 { font: var(--rm-heading); padding: 24px 0 8px; }

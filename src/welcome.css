@@ -207,21 +207,6 @@
 #songfoliopreview .mine .line > .folioicon:last-child {
   color: var(--rm-muted);
 }
-#songfoliopreview .mine .none {
-  padding: 16px;
-  border-radius: var(--rm-r-card);
-  background: var(--rm-cover);
-}
-#songfoliopreview .mine .none b {
-  display: block;
-  padding-inline: 8px;
-  font-size: 22px;
-  line-height: 30px;
-  font-weight: 300;
-}
-#songfoliopreview .mine .none .pill {
-  max-width: none;
-}
 #songfoliopreview .sheet > .pick:last-child {
   border-bottom: 0;
 }
@@ -249,8 +234,12 @@
     padding: 4px 16px calc(24px + env(safe-area-inset-bottom));
   }
 }
-/* Tablets and computers: the picture beside it. */
+/* Tablets and computers: the picture beside it. The record is small and slow there:
+   large and turning it makes people dizzy. */
 @media (min-width: 700px) {
+  #songfoliopreview .record .disc {
+    animation-duration: 24s;
+  }
   #songfoliopreview .content:has(> .welcome) {
     padding: 0;
   }
@@ -258,7 +247,7 @@
     flex-direction: row;
   }
   #songfoliopreview .welcome .record {
-    --size: min(520px, 100cqw - 72px, 100cqh - 220px);
+    --size: min(320px, 100cqw - 72px, 100cqh - 220px);
     width: var(--size);
     right: auto;
     left: calc(50% - 14px - var(--size) / 2);
@@ -272,9 +261,12 @@
     bottom: 40px;
   }
   #songfoliopreview .welcome .panel {
-    width: 400px;
+    /* Half each, but never too narrow for the buttons. */
+    flex: none;
+    width: max(400px, 50% + 14px);
     margin: 0 0 0 -28px;
     padding: 40px;
+    align-items: center;
     display: flex;
     flex-direction: column;
     justify-content: center;
@@ -286,6 +278,13 @@
   #songfoliopreview .mine .panel {
     padding: 24px 32px;
     justify-content: flex-start;
+  }
+  #songfoliopreview .welcome .panel > * {
+    width: 100%;
+    max-width: 360px;
+  }
+  #songfoliopreview .mine .panel > * {
+    max-width: 460px;
   }
 }
 @media (prefers-reduced-motion: reduce) {

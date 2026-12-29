@@ -760,7 +760,7 @@ function showMe() {
           : say(`仅所选的 ${s.scores.length} 首`, `Only these ${s.scores.length}`);
   const list = shares.length
     ? shares.map((s, i) => `<button type="button" class="listitem" data-share="${i}">${picture(s)}<div class="grow"><b>${plain(shareLabel(s))}</b><small>${note(s)} · ${say("密码", "Passcode")} ${codeOf(s)}</small></div>${folderIcon("next", 20)}</button>`).join("")
-    : `<div class="none"><b>${say("暂无分享", "Nothing shared")}</b>${button("pick", say("选择谱夹", "Choose a binder"), "solid")}</div>`;
+    : `<button type="button" class="listitem" data-do="pick"><span class="note">${folderIcon("plus", 24)}</span><div class="grow"><b>${say("选择谱夹", "Choose a binder")}</b><small>${say("暂无分享", "Nothing shared yet")}</small></div>${folderIcon("next", 20)}</button>`;
   part$(".content").innerHTML = `<div class="welcome mine"><div class="art"><div class="bar"><button type="button" class="page-tool back" aria-label="${say("返回", "Back")}">${folderIcon("back", 24)}</button></div>
 ${recordArt()}<div class="hello"><h1>${say("我的", "Me")}</h1><span>${plain(account.email || "")}</span></div></div>
 <div class="panel"><section><h2>${say("正在分享", "Shared")}</h2>${list}</section>

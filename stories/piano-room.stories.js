@@ -130,9 +130,9 @@ export const 我的_新版 = () => {
   const set = (list) => `<div class="parts" style="gap:24px;align-items:start">${list.map(([t, html]) => `<div style="width:390px;max-width:100%"><small style="display:block;margin-bottom:8px">${t}</small>${html}</div>`).join("")}</div>`;
   return doc("我的，新版", "原来退出登录和删除账号是整页最显眼的两行红字。现在收进「账号管理」，每项只占一行，正在分享的放到最前面。没有头像：团员看不到分享者是谁。", `<h2>方案一：封面（未采用）</h2>${set([["正在分享", p.mePlain()], ["还没有分享", p.mePlain(false)]])}<h2>方案二：和登录页一套（已采用）</h2>${set([["正在分享", p.meSage()], ["还没有分享", p.meSage(false)]])}<h2>点「账号管理」</h2>${set([["", `<div class="framed">${p.meAccount}</div>`]])}`);
 };
-// Waiting for approval, 29 December 2026.
+// The first was picked on 29 December 2026.
 export const 我的_暂无分享 = () =>
-  doc("我的，暂无分享", "原来的卡片里，大标题重复了上面的「正在分享」，黑按钮又占满一整行，比整页其他内容都重。", `<div class="parts" style="gap:24px">${[["一　和列表一样的一行", "row"], ["二　直接点谱夹", "covers"], ["三　小按钮加插画", "side"], ["四　不要卡片", "stack"]].map(([t, k]) => `<div style="width:390px;max-width:100%"><small style="display:block;margin-bottom:8px">${t}</small>${p.meSage(false, p.empties[k])}</div>`).join("")}</div>`);
+  doc("我的，暂无分享", "原来的卡片里，大标题重复了上面的「正在分享」，黑按钮又占满一整行，比整页其他内容都重。", `<div class="parts" style="gap:24px">${[["一　和列表一样的一行（已采用）", "row"], ["二　直接点谱夹", "covers"], ["三　小按钮加插画", "side"], ["四　不要卡片", "stack"]].map(([t, k]) => `<div style="width:390px;max-width:100%"><small style="display:block;margin-bottom:8px">${t}</small>${p.meSage(false, p.empties[k])}</div>`).join("")}</div>`);
 export const 问题反馈 = () => {
   const set = (list) => `<div class="parts" style="gap:24px;align-items:start">${list.map(([t, html]) => `<div style="width:390px;max-width:100%"><small style="display:block;margin-bottom:8px">${t}</small>${html}</div>`).join("")}</div>`;
   const over = (html) => `<div class="framed">${html}</div>`;
