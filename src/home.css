@@ -452,3 +452,8 @@ html:lang(en) #desk section .intro {
     padding-inline: 10px;
   }
 }
+/* Closing a sheet hands the focus back to its button. Safari then draws a blue
+   ring around it, which only helps people on a keyboard. */
+:root[data-touch] :is(button, a, summary, [tabindex], [type="range"]):focus {
+  outline: none !important;
+}
