@@ -95,6 +95,7 @@ Components read their styles straight from the CSS in `src/`, and `tools/story-f
 | `src/start.js`, `src/actions.js` | Page entry, local storage and share links |
 | `src/sharing.js`, `supabase/migrations` | Sign-in, binder links and passcodes, and the page singers open |
 | `src/welcome.css`, `src/privacy.js`, `src/privacy.css` | The sign-in page, and the privacy policy |
+| `src/feedback.js`, `src/feedback.css` | The feedback form, and the page where the site owner reads it |
 | `src/sync.js` | Downloading your uploaded scores to this device after you sign in |
 | `src/loading.*`, `src/loading` | The download screen: record, staff and baton |
 | `src/analytics.js` | Visit statistics, only on Vercel |

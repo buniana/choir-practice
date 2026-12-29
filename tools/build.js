@@ -21,7 +21,7 @@ const cloud = url
     JSON.stringify(key) +
     ",{auth:{flowType:'pkce',detectSessionInUrl:false}});" +
     `const cloudURL=${JSON.stringify(url)},cloudKey=${JSON.stringify(key)},policyDate=${JSON.stringify(policyDate)};` +
-    [read("loading.js"), read("sharing.js"), read("sync.js")].join("\n")
+    [read("loading.js"), read("sharing.js"), read("feedback.js"), read("sync.js")].join("\n")
   : "const db=null;";
 // The binder page owns its styles; the app borrows all but the page background.
 const binderStyles = read("binders.html")
@@ -70,7 +70,7 @@ const html = `<!doctype html>
 <meta name="apple-mobile-web-app-title" content="合唱练习">
 <link rel="icon" href="./choir.png"><link rel="apple-touch-icon" href="./choir.png"><link rel="manifest" href="./app.webmanifest">
 <meta name="color-scheme" content="light"><meta name="referrer" content="no-referrer">
-<title>合唱练习</title><link rel="stylesheet" href="./fonts/room.css"><style>${piano + logo + read("player.css") + read("home.css") + read("loading.css") + binderStyles + read("welcome.css")}</style></head>
+<title>合唱练习</title><link rel="stylesheet" href="./fonts/room.css"><style>${piano + logo + read("player.css") + read("home.css") + read("loading.css") + binderStyles + read("welcome.css") + read("feedback.css")}</style></head>
 <body>${read("home.html") + read("folder.html") + read("player.html")}<script>${outputFiles[0].text.replace(/<\/script/gi, "<\\/script")}</script>${statistics}</body></html>`;
 mkdirSync("dist", { recursive: true });
 if (portfolio) {

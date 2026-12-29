@@ -21,16 +21,52 @@ function keepMine(binder) {
     else localStorage.removeItem(mineKey);
   } catch {}
 }
+// The sign-in has to be renewed every hour. When that fails for want of a network,
+// as on a computer that has just woken up, Supabase says there is no session but
+// keeps it: whoever it belongs to is still signed in. A sign-in that really ended
+// is removed from the storage.
+function keptAccount() {
+  try {
+    return JSON.parse(localStorage.getItem(`sb-${new URL(cloudURL).hostname.split(".")[0]}-auth-token`)).user || null;
+  } catch {}
+  return null;
+}
 async function findAccount() {
-  const { data } = await db.auth.getSession();
-  account = data.session?.user || null;
-  if (!account) return keepMine(null);
+  // Without a network Supabase keeps trying for half a minute. Nobody waits for that:
+  // the page goes on with who is known, and hears of it if the sign-in has ended.
+  const session = await Promise.race([
+    db.auth.getSession().then(({ data }) => data.session, () => null),
+    new Promise((done) => setTimeout(done, 2500, null)),
+  ]);
+  account = session?.user || keptAccount();
+  if (!account) {
+    inbox = null;
+    return keepMine(null);
+  }
   if (mine) return;
   try {
     const kept = JSON.parse(localStorage.getItem(mineKey));
     if (kept.user === account.id) mine = kept.mine;
   } catch {}
 }
+// Signed in from another tab, or gone back to a sign-in page from before: that page
+// becomes 我的 by itself. With a sheet open someone is in the middle of something.
+const isStale = () => !account && !folder.hidden && !!part$(".welcome") && part$(".veil").hidden;
+async function noticeAccount() {
+  if (!isStale() || !keptAccount()) return;
+  await findAccount();
+  if (account && part$(".welcome") && part$(".veil").hidden) await showFolder();
+}
+async function noticeEnd() {
+  if (!account || keptAccount()) return;
+  account = null;
+  keepMine(null);
+  if (!folder.hidden && part$(".mine") && part$(".veil").hidden) await showFolder();
+}
+// Not at once: Supabase must not be called from inside its own event.
+db.auth.onAuthStateChange((event) => setTimeout(event === "SIGNED_OUT" ? noticeEnd : noticeAccount));
+addEventListener("storage", noticeAccount);
+addEventListener("pageshow", (e) => e.persisted && noticeAccount());
 async function refreshMine() {
   const { data, error } = await db.rpc("my_choir_binders");
   // Before 005_binders.sql has run there is only the first binder to know about.
@@ -432,8 +468,9 @@ async function signedIn(what) {
   }
   bringQuietly();
   if (!what.me) return create(what);
-  closeFolderSheet();
-  await openMe();
+  // Signed in, there is nothing more to do on that page.
+  history.replaceState(null, "", location.pathname + location.search);
+  await showFolder();
 }
 let draftName = "";
 const sharedTitle = (what) =>
@@ -760,12 +797,12 @@ function showMe() {
           : say(`仅所选的 ${s.scores.length} 首`, `Only these ${s.scores.length}`);
   const list = shares.length
     ? shares.map((s, i) => `<button type="button" class="listitem" data-share="${i}">${picture(s)}<div class="grow"><b>${plain(shareLabel(s))}</b><small>${note(s)} · ${say("密码", "Passcode")} ${codeOf(s)}</small></div>${folderIcon("next", 20)}</button>`).join("")
-    : `<div class="none"><b>${say("暂无分享", "Nothing shared")}</b>${button("pick", say("选择谱夹", "Choose a binder"), "solid")}</div>`;
+    : `<button type="button" class="listitem" data-do="pick"><span class="note">${folderIcon("plus", 24)}</span><div class="grow"><b>${say("选择谱夹", "Choose a binder")}</b><small>${say("暂无分享", "Nothing shared yet")}</small></div>${folderIcon("next", 20)}</button>`;
   part$(".content").innerHTML = `<div class="welcome mine"><div class="art"><div class="bar"><button type="button" class="page-tool back" aria-label="${say("返回", "Back")}">${folderIcon("back", 24)}</button></div>
 ${recordArt()}<div class="hello"><h1>${say("我的", "Me")}</h1><span>${plain(account.email || "")}</span></div></div>
 <div class="panel"><section><h2>${say("正在分享", "Shared")}</h2>${list}</section>
 <section class="settings"><h2>${say("设置", "Settings")}</h2>${line("language", "language", say("语言", "Language"), say("中文", "English"))}${line("manage", "account", say("账号管理", "Account"))}</section>
-<section><h2>${say("其他", "More")}</h2><a class="line" href="${policyPage}">${folderIcon("lock", 24)}<span class="grow">${say("隐私政策", "Privacy policy")}</span>${folderIcon("next", 20)}</a></section>
+<section class="others"><h2>${say("其他", "More")}</h2>${line("tell", "support", say("问题反馈", "Feedback"))}<a class="line" href="${policyPage}">${folderIcon("lock", 24)}<span class="grow">${say("隐私政策", "Privacy policy")}</span>${folderIcon("next", 20)}</a></section>
 <small class="folder-status" role="status"></small></div></div>`;
   const on = (name, run) => {
     const target = part$(`.content [data-do=${name}]`);
@@ -786,6 +823,17 @@ ${recordArt()}<div class="hello"><h1>${say("我的", "Me")}</h1><span>${plain(ac
   on("pick", chooseBinder);
   on("language", chooseLanguage);
   on("manage", manageAccount);
+  on("tell", askFeedback);
+  // Only whoever runs the site has this line.
+  const addInbox = () => {
+    const rows = part$(".mine .others");
+    if (!inbox || !rows) return;
+    rows.querySelector("[data-do=inbox]")?.remove();
+    rows.querySelector("h2").insertAdjacentHTML("afterend", line("inbox", "list", say("收到的反馈", "Feedback received"), say(`${inbox.length} 条`, String(inbox.length))));
+    on("inbox", () => (location.hash = "feedback"));
+  };
+  addInbox();
+  loadInbox().then(addInbox);
   refreshOnce();
 }
 const recordArt = () =>
@@ -935,8 +983,9 @@ function guestPage(html) {
   part$(".device").lang = document.documentElement.lang;
   part$(".content").innerHTML = previewing
     ? `<div class="row"><button type="button" class="page-tool back" aria-label="${say("退出预览", "Leave the preview")}">${folderIcon("back", 24)}</button><span class="grow">${say("预览", "Preview")}</span></div>${html}`
-    : html;
+    : `<div class="row"><span class="grow"></span><button type="button" class="page-tool support" aria-label="${say("问题反馈", "Feedback")}">${folderIcon("support", 24)}</button></div>${html}`;
   if (previewing) part$(".back").onclick = leavePreview;
+  else part$(".support").onclick = askFeedback;
 }
 const shareTitle = (d) =>
   d.whole ? d.title : d.count === 1 ? d.first : say(`${d.first} 等 ${d.count} 首`, `${d.first} and ${d.count - 1} more`);

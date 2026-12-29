@@ -234,10 +234,12 @@
 .rm-google img { width: 20px; height: 20px; }
 /* Tablets and computers: the picture beside it. */
 .rm-welcome.wide { flex-direction: row; width: 100%; height: 700px; }
-.rm-welcome.wide .record { width: 400px; right: auto; left: calc(50% - 214px); top: 96px; }
+.rm-welcome.wide .record { width: 300px; right: auto; left: calc(50% - 164px); top: 160px; }
+.rm-welcome.wide .record .disc { animation-duration: 24s; }
 .rm-welcome.wide .art > .bar { right: 38px; }
 .rm-welcome.wide .hello { left: 40px; bottom: 40px; }
-.rm-welcome.wide .panel { width: 400px; margin: 0 0 0 -28px; padding: 40px; justify-content: center; border-radius: 28px 0 0 28px; }
+.rm-welcome.wide .panel { width: max(400px, 50% + 14px); margin: 0 0 0 -28px; padding: 40px; justify-content: center; border-radius: 28px 0 0 28px; }
+.rm-welcome.wide .panel > * { width: 100%; max-width: 360px; align-self: center; }
 .rm-policy { padding: 0 8px 24px; }
 .rm-policy h1 { font: var(--rm-title); padding-bottom: 4px; }
 .rm-policy h2 { font: var(--rm-heading); padding: 24px 0 8px; }
@@ -289,7 +291,7 @@
 .rm-guest .ask { display: grid; justify-items: center; text-align: center; padding: 40px 8px 0; }
 .rm-guest .ask .rm-cover { margin-bottom: 16px; }
 .rm-guest .ask .rm-code { width: 100%; margin: 24px 0 20px; }
-/* 问题反馈, a form. Waiting for approval, 29 December 2026. */
+/* 问题反馈, a form. */
 .rm-text { height: 120px; padding: 12px 16px; resize: none; color: inherit; }
 .rm-field::placeholder { color: var(--rm-muted); opacity: 1; }
 .rm-shots { display: flex; gap: 12px; }
@@ -298,3 +300,17 @@
 .rm-shot button { position: absolute; right: -8px; top: -8px; display: grid; place-items: center; width: 24px; height: 24px; border-radius: 50%; background: var(--rm-ink); color: var(--rm-bg); }
 .rm-shot button::after { content: ""; position: absolute; inset: -10px; }
 .rm-add { display: grid; place-items: center; width: 72px; height: 96px; border: 1.5px dashed var(--rm-edge); border-radius: var(--rm-r-tile); background: var(--rm-paper); }
+/* Nothing shared yet, four ways. */
+.rm-hint { padding: 0 8px 12px; }
+.rm-side { display: flex; justify-content: space-between; height: 128px; border-radius: var(--rm-r-card); background: var(--rm-cover); overflow: hidden; }
+.rm-side > div { display: flex; flex-direction: column; justify-content: space-between; align-items: flex-start; padding: 16px 0 16px 20px; }
+.rm-side b { font: var(--rm-card-title); }
+.rm-side button, .rm-fan button { height: 44px; padding: 0 20px; border-radius: var(--rm-r-full); background: var(--rm-ink); color: var(--rm-bg); font: var(--rm-body); font-weight: 500; }
+.rm-side img { width: 168px; height: 100%; object-fit: cover; object-position: 50% 30%; }
+.rm-fan { display: grid; justify-items: center; padding: 12px 0 0; }
+.rm-fan > div { display: flex; height: 88px; }
+.rm-fan img { width: 72px; height: 72px; margin: 8px -10px 0; border: 3px solid var(--rm-bg); border-radius: 18px; object-fit: cover; }
+.rm-fan img:first-child { transform: rotate(-9deg); }
+.rm-fan img:nth-child(2) { position: relative; z-index: 1; margin-top: 0; }
+.rm-fan img:last-child { transform: rotate(9deg); }
+.rm-fan p { padding: 8px 0 12px; color: var(--rm-muted); }
