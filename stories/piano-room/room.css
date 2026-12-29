@@ -282,3 +282,12 @@
 .rm-me.sage .art > small { position: absolute; left: 24px; top: 150px; font: var(--rm-body); }
 .rm-me.sage .panel { position: relative; flex: 1; margin-top: -28px; padding: 4px 16px 24px; border-radius: 28px 28px 0 0; background: var(--rm-bg); }
 @media (prefers-reduced-motion: reduce) { .rm-me.sage .record .disc { animation: none; } }
+/* Singers have no 我的, so 问题反馈 is at the top of their pages. */
+.rm-guest { height: 844px; }
+.rm-tell { display: flex; align-items: center; gap: 8px; height: 44px; padding: 0 12px 0 10px; font: var(--rm-body); color: var(--rm-muted); }
+.rm-guest .top { display: flex; align-items: center; gap: 16px; padding: 8px 4px 16px; }
+.rm-guest .top h1, .rm-guest .ask h1 { font: var(--rm-title); }
+.rm-guest .top small, .rm-guest .ask p { color: var(--rm-muted); }
+.rm-guest .ask { display: grid; justify-items: center; text-align: center; padding: 40px 8px 0; }
+.rm-guest .ask .rm-cover { margin-bottom: 16px; }
+.rm-guest .ask .rm-code { width: 100%; margin: 24px 0 20px; }
