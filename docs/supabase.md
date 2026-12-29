@@ -40,10 +40,11 @@ node tests/fake-supabase.js 5400
 - Google：在 Supabase 的 Authentication → Sign In / Providers 里开启。网站目前只用这一种。
 - 邮箱：只有 Google 没有开启时才会出现，供自己测试。默认的发信服务只发给 Supabase 组织成员，每小时最多两封。要给别人用，需要自己的域名和 SMTP，然后在 `src/sharing.js` 的 `showWelcome` 和 `signThen` 里把按钮加回来。
 - 隐私政策：`/privacy.html` 和 `/privacy-en.html`，文字在 `src/privacy.js`。保存或发送的内容有变化时要一起改，并更新 `policyDate`，大家下次登录会重新勾选。网址填在 Google Cloud → Google Auth Platform → Branding 的 Privacy policy link。
-- 问题反馈：运行 008 以后，再运行一次下面这行，把邮箱换成你登录网站用的 Google 邮箱。只有这个账号的「我的」里会出现「收到的反馈」。结果应该是 1 行；是 0 行说明邮箱不对，或者还没有用它登录过。
+- 问题反馈：运行 008 以后，再运行一次下面两行，把邮箱换成你登录网站用的 Google 邮箱。只有这个账号的「我的」里会出现「收到的反馈」。第二行的结果应该是 1；是 0 说明邮箱不对，或者还没有用它登录过。只运行第一行时，成功与否都显示「No rows returned」。
 
   ```sql
   insert into choir_internal.site_owner select id from auth.users where email='你的邮箱';
+  select count(*) from choir_internal.site_owner;
   ```
 
   所有人合起来每小时最多 30 条，全部截图最多 100 MB，满了要先删掉一些。
