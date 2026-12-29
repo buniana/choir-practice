@@ -84,7 +84,7 @@ npm run storybook:build  # 生成可以部署的 storybook-static/
 
 组件的样式直接读取 `src/` 里的 CSS，结构由 `tools/story-fixtures.js` 从构建好的页面截取。改完页面后重新运行命令就会更新。颜色、字体和圆角的变量写在 `src/binders.html` 开头，「基础」里的数值也从那里读取。「原型 · 琴房」是最初的设计稿，其中「别人分享的谱夹」还没有做进网站。
 
-字体（思源黑体和 Instrument Sans）在构建时复制到 `dist/fonts/`，由我们自己的网站提供，手机只下载页面用到的那几份。
+字体（Noto Sans SC 和 Instrument Sans）在构建时复制到 `dist/fonts/`，由我们自己的网站提供，手机只下载页面用到的那几份。
 
 | 目录 | 内容 |
 | --- | --- |
@@ -105,3 +105,7 @@ npm run storybook:build  # 生成可以部署的 storybook-static/
 | tools、tests | 构建、预览、界面交互和数据库权限测试 |
 
 本地默认构建不带 Supabase 客户端，也没有分享按钮。设置 SUPABASE_URL 和 SUPABASE_PUBLISHABLE_KEY 后构建才会启用，见 docs/supabase.md。想不用账号试完整流程，可以运行 `node tests/fake-supabase.js`。
+
+## 许可
+
+代码、设计和插画公开供阅读和参考，保留所有权利，见 [LICENSE](LICENSE)。字体和第三方代码按各自的许可使用，见 [THIRD-PARTY.md](THIRD-PARTY.md)。

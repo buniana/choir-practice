@@ -1,4 +1,4 @@
-import { readFileSync, mkdirSync, writeFileSync, copyFileSync, cpSync, rmSync } from "node:fs";
+import { readFileSync, mkdirSync, writeFileSync, copyFileSync, cpSync, rmSync, readdirSync } from "node:fs";
 import { build } from "esbuild";
 const read = (name) => readFileSync("src/" + name, "utf8");
 const portfolio = process.argv.includes("--portfolio");
@@ -45,13 +45,14 @@ const source = [
 // The binder cover is inlined once, so the single-file demo has it too.
 const piano = `:root{--piano:url(data:image/webp;base64,${readFileSync("src/covers/piano.webp", "base64")})}`;
 const logo = `:root{--logo:url(data:image/webp;base64,${readFileSync("src/logo.webp", "base64")})}`;
-const { outputFiles } = await build({
+const { outputFiles, metafile } = await build({
   stdin: { contents: source, resolveDir: process.cwd() },
   bundle: true,
   write: false,
   format: "iife",
   target: "es2022",
   minify: !!url,
+  metafile: true,
 });
 // Only Vercel serves this script, so other builds go without it.
 const statistics =
@@ -98,6 +99,22 @@ for (const [name, family] of [["Room Chinese", "noto-sans-sc"], ["Room Latin", "
     copyFileSync(from + "files/" + file, "dist/fonts/" + file);
 }
 writeFileSync("dist/fonts/room.css", faces.replace(/\n\s*/g, ""));
+// The fonts and the bundled packages ask that their licenses travel with them.
+const packages = new Set(["@fontsource-variable/noto-sans-sc", "@fontsource-variable/instrument-sans"]);
+for (const file of Object.keys(metafile.inputs)) {
+  const [, name] = /.*node_modules\/((?:@[^/]+\/)?[^/]+)\//.exec(file) || [];
+  if (name) packages.add(name);
+}
+writeFileSync(
+  "dist/licenses.txt",
+  [...packages]
+    .map((name) => {
+      const at = "node_modules/" + name + "/",
+        file = readdirSync(at).find((f) => /^licen[cs]e/i.test(f));
+      return `${name}\n\n${file ? readFileSync(at + file, "utf8").trim() : "License: " + JSON.parse(readFileSync(at + "package.json", "utf8")).license}\n`;
+    })
+    .join("\n" + "-".repeat(72) + "\n\n"),
+);
 rmSync("dist/covers", { recursive: true, force: true });
 cpSync("src/covers", "dist/covers", { recursive: true });
 cpSync("src/loading", "dist/loading", { recursive: true });
