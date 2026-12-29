@@ -21,9 +21,24 @@ function keepMine(binder) {
     else localStorage.removeItem(mineKey);
   } catch {}
 }
+// The sign-in has to be renewed every hour. When that fails for want of a network,
+// as on a computer that has just woken up, Supabase says there is no session but
+// keeps it: whoever it belongs to is still signed in. A sign-in that really ended
+// is removed from the storage.
+function keptAccount() {
+  try {
+    return JSON.parse(localStorage.getItem(`sb-${new URL(cloudURL).hostname.split(".")[0]}-auth-token`)).user || null;
+  } catch {}
+  return null;
+}
 async function findAccount() {
-  const { data } = await db.auth.getSession();
-  account = data.session?.user || null;
+  // Without a network Supabase keeps trying for half a minute. Nobody waits for that:
+  // the page goes on with who is known, and hears of it if the sign-in has ended.
+  const session = await Promise.race([
+    db.auth.getSession().then(({ data }) => data.session, () => null),
+    new Promise((done) => setTimeout(done, 2500, null)),
+  ]);
+  account = session?.user || keptAccount();
   if (!account) return keepMine(null);
   if (mine) return;
   try {
@@ -31,6 +46,24 @@ async function findAccount() {
     if (kept.user === account.id) mine = kept.mine;
   } catch {}
 }
+// Signed in from another tab, or gone back to a sign-in page from before: that page
+// becomes 我的 by itself. With a sheet open someone is in the middle of something.
+const isStale = () => !account && !folder.hidden && !!part$(".welcome") && part$(".veil").hidden;
+async function noticeAccount() {
+  if (!isStale() || !keptAccount()) return;
+  await findAccount();
+  if (account && part$(".welcome") && part$(".veil").hidden) await showFolder();
+}
+async function noticeEnd() {
+  if (!account || keptAccount()) return;
+  account = null;
+  keepMine(null);
+  if (!folder.hidden && part$(".mine") && part$(".veil").hidden) await showFolder();
+}
+// Not at once: Supabase must not be called from inside its own event.
+db.auth.onAuthStateChange((event) => setTimeout(event === "SIGNED_OUT" ? noticeEnd : noticeAccount));
+addEventListener("storage", noticeAccount);
+addEventListener("pageshow", (e) => e.persisted && noticeAccount());
 async function refreshMine() {
   const { data, error } = await db.rpc("my_choir_binders");
   // Before 005_binders.sql has run there is only the first binder to know about.
