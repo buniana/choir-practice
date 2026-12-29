@@ -213,29 +213,30 @@
 #songfoliopreview .sheet .address {
   overflow-wrap: anywhere;
 }
-@media (max-width: 699.98px) {
-  #songfoliopreview .mine .art {
-    flex: none;
-    height: calc(236px + env(safe-area-inset-top));
-    min-height: 0;
-  }
-  #songfoliopreview .mine .record {
-    width: min(190px, 48vw);
-    top: calc(40px + env(safe-area-inset-top));
-    right: -8px;
-  }
-  #songfoliopreview .mine .hello {
-    top: calc(100px + env(safe-area-inset-top));
-    bottom: auto;
-    right: calc(min(190px, 48vw) - 4px);
-  }
-  #songfoliopreview .mine .panel {
-    flex: 1;
-    padding: 4px 16px calc(24px + env(safe-area-inset-bottom));
-  }
-}
 /* Tablets and computers: the picture beside it. The record is small and slow there:
    large and turning it makes people dizzy. */
+/* A band at the top at every width: once signed in it is an ordinary page, not half
+   a screen of picture. On a wide one everything lines up with a column of 640. */
+#songfoliopreview .mine .art {
+  flex: none;
+  height: calc(236px + env(safe-area-inset-top));
+  min-height: 0;
+}
+#songfoliopreview .mine .record {
+  width: min(190px, 48vw);
+  top: calc(40px + env(safe-area-inset-top));
+  right: max(-8px, 50% - 312px);
+}
+#songfoliopreview .mine .hello {
+  top: calc(100px + env(safe-area-inset-top));
+  bottom: auto;
+  left: max(24px, 50% - 312px);
+  right: calc(max(-8px, 50% - 312px) + min(190px, 48vw) + 4px);
+}
+#songfoliopreview .mine .panel {
+  flex: 1;
+  padding: 4px max(16px, 50% - 320px) calc(24px + env(safe-area-inset-bottom));
+}
 @media (min-width: 700px) {
   #songfoliopreview .record .disc {
     animation-duration: 24s;
@@ -243,24 +244,24 @@
   #songfoliopreview .content:has(> .welcome) {
     padding: 0;
   }
-  #songfoliopreview .welcome {
+  #songfoliopreview .welcome:not(.mine) {
     flex-direction: row;
   }
-  #songfoliopreview .welcome .record {
+  #songfoliopreview .welcome:not(.mine) .record {
     --size: min(320px, 100cqw - 72px, 100cqh - 220px);
     width: var(--size);
     right: auto;
     left: calc(50% - 14px - var(--size) / 2);
     top: calc(50% - 32px - var(--size) / 2);
   }
-  #songfoliopreview .welcome .bar {
+  #songfoliopreview .welcome:not(.mine) .bar {
     right: 38px;
   }
-  #songfoliopreview .welcome .hello {
+  #songfoliopreview .welcome:not(.mine) .hello {
     left: 40px;
     bottom: 40px;
   }
-  #songfoliopreview .welcome .panel {
+  #songfoliopreview .welcome:not(.mine) .panel {
     /* Half each, but never too narrow for the buttons. */
     flex: none;
     width: max(400px, 50% + 14px);
@@ -272,19 +273,9 @@
     justify-content: center;
     border-radius: var(--rm-r-card) 0 0 var(--rm-r-card);
   }
-  #songfoliopreview .mine .hello {
-    right: 68px;
-  }
-  #songfoliopreview .mine .panel {
-    padding: 24px 32px;
-    justify-content: flex-start;
-  }
-  #songfoliopreview .welcome .panel > * {
+  #songfoliopreview .welcome:not(.mine) .panel > * {
     width: 100%;
     max-width: 360px;
-  }
-  #songfoliopreview .mine .panel > * {
-    max-width: 460px;
   }
 }
 @media (prefers-reduced-motion: reduce) {

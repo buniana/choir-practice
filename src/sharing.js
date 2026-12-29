@@ -432,8 +432,9 @@ async function signedIn(what) {
   }
   bringQuietly();
   if (!what.me) return create(what);
-  closeFolderSheet();
-  await openMe();
+  // Signed in, there is nothing more to do on that page.
+  history.replaceState(null, "", location.pathname + location.search);
+  await showFolder();
 }
 let draftName = "";
 const sharedTitle = (what) =>
