@@ -47,12 +47,12 @@ export const nav = (at = 0) =>
 // The sign-in page. The art is the record of the logo, as on the download page.
 const print = (name, look = "") => `<img class="${look}" src="./app/loading/${name}.webp" alt="">`;
 const words = {
-  zh: ["欢迎来到", "合唱练习", "登录后可以分享，并在其他设备下载", "用 Google 继续", "以访客身份继续", "登录即表示同意<a href=\"#\">隐私政策</a>", "返回", "Switch to English"],
-  en: ["Welcome to", "Choir Practice", "Sign in to share, and to download on other devices", "Continue with Google", "Continue as a guest", "By signing in you agree to the <a href=\"#\">privacy policy</a>", "Back", "切换到中文"],
+  zh: ["欢迎来到", "合唱练习", "登录后可以分享，并在其他设备下载", "用 Google 继续", "以访客身份继续", "我已阅读并同意<a href=\"#\">隐私政策</a>", "返回", "Switch to English", "同意隐私政策"],
+  en: ["Welcome to", "Choir Practice", "Sign in to share, and to download on other devices", "Continue with Google", "Continue as a guest", "I have read and agree to the <a href=\"#\">privacy policy</a>", "Back", "切换到中文", "Agree to the privacy policy"],
 };
 export const record = (t = words.zh) =>
   `<div class="record">${print("disc", "disc")}${print("pivot")}${print("arm")}</div><div class="hello"><span>${t[0]}</span><h1>${t[1]}</h1></div>`;
-export const welcome = ({ lang = "zh", look = "", art, filled = "" } = {}) => {
+export const welcome = ({ lang = "zh", look = "", art, filled = "", agreed = false, missed = false } = {}) => {
   const t = words[lang];
-  return `<div class="rm-phone rm-welcome ${look}" style="margin:0"><div class="art"><div class="bar">${round("back", t[6], filled)}<span></span>${round("language", t[7], filled)}</div>${art || record(t)}</div><div class="panel">${art ? `<h1 style="padding-bottom:8px">${t[1]}</h1>` : ""}<p>${t[2]}</p><button class="rm-google"><img src="${new URL("../../src/google.webp", import.meta.url)}" alt="">${t[3]}</button><button class="guest">${t[4]}</button><div class="agree">${t[5]}</div></div></div>`;
+  return `<div class="rm-phone rm-welcome ${look}" style="margin:0"><div class="art"><div class="bar">${round("back", t[6], filled)}<span></span>${round("language", t[7], filled)}</div>${art || record(t)}</div><div class="panel">${art ? `<h1 style="padding-bottom:8px">${t[1]}</h1>` : ""}<p>${t[2]}</p><div class="agree${missed ? " missed" : ""}"><label><input type="checkbox" aria-label="${t[8]}"${agreed ? " checked" : ""}${missed ? ' aria-invalid="true"' : ""} onchange="this.closest('.agree').classList.remove('missed')"><i>${icon("check", 14)}</i></label><span>${t[5]}</span></div><button class="rm-google" onclick="const a=this.previousElementSibling;a.classList.toggle('missed',!a.querySelector('input').checked)"><img src="${new URL("../../src/google.webp", import.meta.url)}" alt="">${t[3]}</button><button class="guest">${t[4]}</button></div></div>`;
 };

@@ -124,7 +124,7 @@ export const 个人界面 = () => {
 // The record was picked on 29 December 2026; waiting for a last look. A page of its
 // own instead of 我的 with next to nothing on it. The other one is in the archive.
 export const 登录页 = () =>
-  doc("登录页", "没有登录时点右上角的人像，直接到这一页。不再多点一次「登录」，也不再出弹窗。按钮的颜色和「G」标志按 Google 的规定。", `<div class="parts" style="gap:24px">${[["手机", p.welcome()], ["手机，英文", p.welcome({ lang: "en" })]].map(([t, html]) => `<div class="step" style="width:390px;max-width:100%"><small style="display:block;margin-bottom:8px">${t}</small>${html}</div>`).join("")}</div><h2>iPad 和电脑</h2>${p.welcome({ look: "wide" })}`);
+  doc("登录页", "没有登录时点右上角的人像，直接到这一页。不再多点一次「登录」，也不再出弹窗。按钮的颜色和「G」标志按 Google 的规定。用 Google 登录前要勾选隐私政策，默认不勾；没勾就点，这一行变红。访客不用勾。", `<div class="parts" style="gap:24px">${[["手机", p.welcome()], ["已勾选", p.welcome({ agreed: true })], ["没有勾选就点了 Google", p.welcome({ missed: true })], ["手机，英文", p.welcome({ lang: "en" })]].map(([t, html]) => `<div class="step" style="width:390px;max-width:100%"><small style="display:block;margin-bottom:8px">${t}</small>${html}</div>`).join("")}</div><h2>iPad 和电脑</h2>${p.welcome({ look: "wide", agreed: true })}`);
 export const 隐私政策 = () =>
   doc("隐私政策", "从登录页和首页最底下进入。", `<div class="parts" style="gap:24px">${Object.values(policy).map((html, i) => `<div class="rm-phone" style="margin:0;height:auto"><div class="page"><div class="bar">${p.round("back", i ? "Back" : "返回")}</div><div class="rm-policy">${html}</div></div></div>`).join("")}</div>`);
 
