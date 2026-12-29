@@ -249,3 +249,52 @@
 .rm-policy small { color: var(--rm-muted); }
 .rm-policy a { color: inherit; text-underline-offset: 3px; overflow-wrap: anywhere; }
 @media (prefers-reduced-motion: reduce) { .rm-welcome .record .disc { animation: none; } }
+
+/* 我的. Waiting for approval, 29 December 2026. */
+.rm-me { min-height: 844px; }
+.rm-phone.rm-me :is(.page, .panel) h2 { margin: 0; padding: 24px 8px 8px; font: var(--rm-small); color: var(--rm-muted); }
+.rm-who { display: flex; align-items: center; gap: 16px; padding: 4px 8px 0; }
+.rm-who > i { position: relative; width: 64px; height: 64px; border-radius: 50%; background: var(--rm-sage); overflow: hidden; flex: none; }
+.rm-who > i img { position: absolute; width: 68px; height: 68px; left: -2px; top: -3px; }
+.rm-who div { min-width: 0; }
+.rm-who b { display: block; font: var(--rm-heading); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.rm-who small { font: var(--rm-small); color: var(--rm-muted); }
+.rm-line { display: flex; align-items: center; gap: 12px; width: 100%; height: 56px; padding: 0 8px; border-bottom: 1px solid var(--rm-line); font: var(--rm-list); }
+.rm-line:last-child, .rm-line:has(+ h2), .rm-me .rm-page-row:has(+ h2) > span { border-bottom: 0; }
+.rm-line span { flex: 1; }
+.rm-line small { font: var(--rm-body); color: var(--rm-muted); }
+.rm-line > svg:last-child { color: var(--rm-muted); }
+.rm-shared { display: flex; gap: 12px; margin: 0 -16px; padding: 0 16px; overflow-x: auto; scrollbar-width: none; }
+.rm-shared button { flex: none; width: 152px; }
+.rm-shared .rm-cover { width: 152px; }
+.rm-shared b { display: block; padding: 8px 8px 0; font: var(--rm-button); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.rm-shared small { display: block; padding: 0 8px; font: var(--rm-small); color: var(--rm-muted); }
+.rm-none { padding: 16px; border-radius: var(--rm-r-card); background: var(--rm-cover); }
+.rm-none b { display: block; padding: 0 8px 12px; font: var(--rm-card-title); }
+.rm-me.sage { background: var(--rm-sage); }
+.rm-me.sage .art { position: relative; height: 236px; overflow: hidden; }
+.rm-me.sage .art .bar { position: absolute; inset: 12px 10px auto; margin: 0; z-index: 1; }
+.rm-me.sage .record { position: absolute; width: 190px; height: 190px; right: -8px; top: 40px; }
+.rm-me.sage .record img { position: absolute; inset: 0; width: 100%; height: 100%; }
+.rm-me.sage .record .disc { inset: 8.984% auto auto 3.516%; width: 85.94%; height: 85.94%; animation: rm-turn 9s linear infinite; }
+.rm-me.sage .art h1 { position: absolute; left: 24px; top: 100px; font: var(--rm-large); letter-spacing: -0.02em; }
+.rm-me.sage .art > small { position: absolute; left: 24px; top: 150px; font: var(--rm-body); }
+.rm-me.sage .panel { position: relative; flex: 1; margin-top: -28px; padding: 4px 16px 24px; border-radius: 28px 28px 0 0; background: var(--rm-bg); }
+@media (prefers-reduced-motion: reduce) { .rm-me.sage .record .disc { animation: none; } }
+/* Singers have no 我的, so 问题反馈 is at the top of their pages. */
+.rm-guest { height: 844px; }
+.rm-guest .top { display: flex; align-items: center; gap: 16px; padding: 8px 4px 16px; }
+.rm-guest .top h1, .rm-guest .ask h1 { font: var(--rm-title); }
+.rm-guest .top small, .rm-guest .ask p { color: var(--rm-muted); }
+.rm-guest .ask { display: grid; justify-items: center; text-align: center; padding: 40px 8px 0; }
+.rm-guest .ask .rm-cover { margin-bottom: 16px; }
+.rm-guest .ask .rm-code { width: 100%; margin: 24px 0 20px; }
+/* 问题反馈, a form. Waiting for approval, 29 December 2026. */
+.rm-text { height: 120px; padding: 12px 16px; resize: none; color: inherit; }
+.rm-field::placeholder { color: var(--rm-muted); opacity: 1; }
+.rm-shots { display: flex; gap: 12px; }
+.rm-shot { position: relative; width: 72px; height: 96px; }
+.rm-shot img { width: 100%; height: 100%; object-fit: cover; object-position: top; border: 1px solid var(--rm-edge); border-radius: var(--rm-r-tile); background: var(--rm-paper); }
+.rm-shot button { position: absolute; right: -8px; top: -8px; display: grid; place-items: center; width: 24px; height: 24px; border-radius: 50%; background: var(--rm-ink); color: var(--rm-bg); }
+.rm-shot button::after { content: ""; position: absolute; inset: -10px; }
+.rm-add { display: grid; place-items: center; width: 72px; height: 96px; border: 1.5px dashed var(--rm-edge); border-radius: var(--rm-r-tile); background: var(--rm-paper); }

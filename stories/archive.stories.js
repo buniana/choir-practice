@@ -103,6 +103,10 @@ export const 我的_没有登录 = () =>
     ["1 我的", `<div class="framed" style="display:block;padding:16px;background:var(--rm-bg)">${p.round("back", "返回")}<h1 style="font:var(--rm-large);margin:8px 8px 4px">我的</h1><p style="margin:0 8px 16px;color:var(--rm-muted)">不登录也可以练习。<br>登录后可以分享，并在其他设备下载</p>${p.button("登录")}<h2 style="margin:24px 8px 8px">设置</h2>${p.row("language", "语言", "Switch to English")}</div>`],
     ["2 点登录", signSheet("登录", p.button("用 Google 继续"), "登录后可以分享谱夹，并管理分享链接。")],
   ]));
+export const 我的_已登录 = () =>
+  doc("我的，已登录", "2026 年 12 月 29 日换掉：退出登录和删除账号是整页最显眼的两行红字。现在收进「账号管理」，顶部换成和登录页一样的唱片。", steps([
+    ["我的", `<div class="framed" style="display:block;padding:16px;background:var(--rm-bg)">${p.round("back", "返回")}<h1 style="font:var(--rm-large);margin:8px 8px 0">我的</h1><small style="display:block;margin:0 8px;color:var(--rm-muted)">lina@example.org</small><h2 style="margin:24px 8px 8px">正在分享</h2>${p.pageRow("归途", "仅这首乐谱 · 密码 7315", "forward")}<h2 style="margin:24px 8px 8px">设置</h2>${p.row("language", "语言", "Switch to English")}${p.row("signOut", "退出登录", "乐谱会保留在此设备", "danger")}${p.row("trash", "删除账号", "关闭所有分享，并删除已上传的乐谱", "danger")}</div>`],
+  ]));
 export const 登录页_琴房 = () =>
   doc("登录页，琴房", "没有采用。2026 年 12 月 29 日选了唱片：和标志、下载画面是一套，这张又和谱夹的封面太像。", p.welcome({ art: `<img class="photo" src="${p.coverUrl("piano")}" alt="">`, filled: "filled" }));
 

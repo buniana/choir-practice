@@ -718,9 +718,8 @@ async function openMe() {
 // needs no account.
 function showWelcome() {
   part$(".nav").hidden = true;
-  const print = (name) => `<img class="${name}" src="./loading/${name}.webp" alt="">`;
   part$(".content").innerHTML = `<div class="welcome"><div class="art"><div class="bar"><button type="button" class="page-tool back" aria-label="${say("返回", "Back")}">${folderIcon("back", 24)}</button><button type="button" class="page-tool lang" aria-label="${otherLanguage}">${folderIcon("language", 26)}</button></div>
-<div class="record" aria-hidden="true">${print("disc")}${print("pivot")}${print("arm")}</div><div class="hello">${say("欢迎来到", "Welcome to")}<h1>${say("合唱练习", "Choir Practice")}</h1></div></div>
+${recordArt()}<div class="hello">${say("欢迎来到", "Welcome to")}<h1>${say("合唱练习", "Choir Practice")}</h1></div></div>
 <div class="panel"><p>${inWeChat ? say("微信内无法使用 Google 登录<br>请点右上角「⋯」，在浏览器中打开", "Google sign-in does not work inside WeChat. Tap ⋯ at the top right and open this page in your browser") : say("登录后可以分享，并在其他设备下载", "Sign in to share, and to download on other devices")}</p>${inWeChat ? "" : googleButton()}${button("guest", say("以访客身份继续", "Continue as a guest"), inWeChat ? "solid" : "")}${inWeChat ? "" : agreeLine()}${problem}</div></div>`;
   const page = part$(".welcome"),
     leave = () => (location.hash = "");
@@ -746,8 +745,8 @@ function showWelcome() {
 function showMe() {
   if (!account) return showWelcome();
   part$(".nav").hidden = true;
-  const row = (name, icon, title, note, look = "") =>
-      `<button type="button" class="listitem ${look}" data-do="${name}">${folderIcon(icon, 24)}<div class="grow"><b>${title}</b><small>${note}</small></div></button>`,
+  const line = (name, icon, title, value = "") =>
+      `<button type="button" class="line" data-do="${name}">${folderIcon(icon, 24)}<span class="grow">${title}</span>${value ? `<small>${value}</small>` : ""}${folderIcon("next", 20)}</button>`,
     shares = mine?.shares || [],
     picture = (s) =>
       s.whole
@@ -761,13 +760,13 @@ function showMe() {
           : say(`仅所选的 ${s.scores.length} 首`, `Only these ${s.scores.length}`);
   const list = shares.length
     ? shares.map((s, i) => `<button type="button" class="listitem" data-share="${i}">${picture(s)}<div class="grow"><b>${plain(shareLabel(s))}</b><small>${note(s)} · ${say("密码", "Passcode")} ${codeOf(s)}</small></div>${folderIcon("next", 20)}</button>`).join("")
-    : `<small class="library-empty">${say("还没有分享", "Nothing is shared yet")}</small>`;
-  part$(".content").innerHTML = `<div class="row"><button type="button" class="page-tool back" aria-label="${say("返回", "Back")}">${folderIcon("back", 24)}</button></div>
-<div class="me"><h1>${say("我的", "Me")}</h1><small>${plain(account.email || "")}</small></div>
-<section class="library-group"><div class="row"><h2>${say("正在分享", "Shared")}</h2></div>${list}</section>
-<section class="library-group"><div class="row"><h2>${say("设置", "Settings")}</h2></div><div class="sheetmenu">${row("language", "language", say("语言", "Language"), otherLanguage)}${row("out", "out", say("退出登录", "Sign out"), say("乐谱会保留在此设备", "Scores stay on this device"), "trash") + row("erase", "trash", say("删除账号", "Delete account"), say("关闭所有分享，并删除已上传的乐谱", "Stops all sharing and deletes uploaded scores"), "trash")}</div></section>
-<a class="policy-link" href="${policyPage}">${say("隐私政策", "Privacy policy")}</a>
-<small class="folder-status" role="status"></small>`;
+    : `<div class="none"><b>${say("暂无分享", "Nothing shared")}</b>${button("pick", say("选择谱夹", "Choose a binder"), "solid")}</div>`;
+  part$(".content").innerHTML = `<div class="welcome mine"><div class="art"><div class="bar"><button type="button" class="page-tool back" aria-label="${say("返回", "Back")}">${folderIcon("back", 24)}</button></div>
+${recordArt()}<div class="hello"><h1>${say("我的", "Me")}</h1><span>${plain(account.email || "")}</span></div></div>
+<div class="panel"><section><h2>${say("正在分享", "Shared")}</h2>${list}</section>
+<section class="settings"><h2>${say("设置", "Settings")}</h2>${line("language", "language", say("语言", "Language"), say("中文", "English"))}${line("manage", "account", say("账号管理", "Account"))}</section>
+<section><h2>${say("其他", "More")}</h2><a class="line" href="${policyPage}">${folderIcon("lock", 24)}<span class="grow">${say("隐私政策", "Privacy policy")}</span>${folderIcon("next", 20)}</a></section>
+<small class="folder-status" role="status"></small></div></div>`;
   const on = (name, run) => {
     const target = part$(`.content [data-do=${name}]`);
     if (target) target.onclick = run;
@@ -775,19 +774,53 @@ function showMe() {
   part$(".back").onclick = () => (location.hash = "");
   // After "later", or when the first try had no network.
   isWaiting().then((waiting) => {
-    const rows = part$(".me + .library-group ~ .library-group .sheetmenu");
+    const rows = part$(".mine .settings");
     if (!waiting || !rows || rows.querySelector("[data-do=bring]")) return;
-    rows.insertAdjacentHTML("afterbegin", row("bring", "download", say("下载乐谱", "Download scores"), say(`${mine.scores.length} 首已上传的乐谱还不在此设备`, `${countText(mine.scores.length)} not on this device yet`)));
+    rows.querySelector("h2").insertAdjacentHTML("afterend", line("bring", "download", say("下载乐谱", "Download scores"), say(`${mine.scores.length} 首`, String(mine.scores.length))));
     on("bring", async () => {
       if (!(await bringAll())) return;
       location.hash = "";
     });
   });
   for (const b of part$(".content").querySelectorAll("[data-share]")) b.onclick = () => showShare(shares[b.dataset.share]);
-  on("language", switchLanguage);
-  on("out", askSignOut);
-  on("erase", askDeleteAccount);
+  on("pick", chooseBinder);
+  on("language", chooseLanguage);
+  on("manage", manageAccount);
   refreshOnce();
+}
+const recordArt = () =>
+  `<div class="record" aria-hidden="true">${["disc", "pivot", "arm"].map((name) => `<img class="${name}" src="./loading/${name}.webp" alt="">`).join("")}</div>`;
+// From 我的 with nothing shared yet: which binder. One that is empty has nothing to
+// share, and without any score the way on is to import some.
+async function chooseBinder() {
+  const everything = await shelfList(),
+    scoresOf = (b) => everything.filter(({ id }) => b.scores.includes(id)),
+    binders = bindersFor(everything).filter((b) => scoresOf(b).length);
+  if (!binders.length) return (location.hash = "");
+  if (binders.length === 1) return shareBinder(scoresOf(binders[0]), binders[0].id);
+  const sheet = shareSheet(
+    say("选择谱夹", "Choose a binder"),
+    `<div class="failedlist" tabindex="0">${binders.map((b, i) => `<button type="button" class="listitem" data-at="${i}">${coverOf(b, "mini ")}<div class="grow"><b>${plain(binderTitle(b))}</b><small>${countText(scoresOf(b).length)}</small></div>${folderIcon("next", 20)}</button>`).join("")}</div>`,
+  );
+  for (const row of sheet.querySelectorAll("[data-at]"))
+    row.onclick = () => {
+      const one = binders[row.dataset.at];
+      shareBinder(scoresOf(one), one.id);
+    };
+}
+function chooseLanguage() {
+  const row = (name, on) => `<button type="button" class="pick" aria-pressed="${on}"><span>${name}</span>${folderIcon("tick", 18)}</button>`;
+  const sheet = shareSheet(say("语言", "Language"), row("中文", !isEnglish) + row("English", isEnglish));
+  for (const one of sheet.querySelectorAll(".pick")) one.onclick = one.getAttribute("aria-pressed") === "true" ? closeFolderSheet : switchLanguage;
+}
+function manageAccount() {
+  const row = (name, icon, title, note) =>
+    `<button type="button" class="listitem trash" data-do="${name}">${folderIcon(icon, 24)}<div class="grow"><b>${title}</b><small>${note}</small></div></button>`;
+  shareSheet(
+    say("账号管理", "Account"),
+    `<p class="address">${plain(account.email || "")}${account.app_metadata?.provider === "google" ? "<br>" + say("已使用 Google 登录", "Signed in with Google") : ""}</p><div class="sheetmenu">${row("out", "out", say("退出登录", "Sign out"), say("乐谱会保留在此设备", "Scores stay on this device"))}${row("erase", "trash", say("删除账号", "Delete account"), say("关闭所有分享，并删除已上传的乐谱", "Stops all sharing and deletes uploaded scores"))}</div>`,
+    { out: askSignOut, erase: askDeleteAccount },
+  );
 }
 function askSignOut() {
   shareSheet(
