@@ -173,8 +173,10 @@ const scoreRow = (entry, i, note) =>
   `<div class="listrow"><button type="button" class="listitem" data-score="${i}"><span class="note">${folderIcon("note", 24)}</span><div class="grow"><b>${plain(entry.song.title)}</b><small>${note(entry)}</small></div></button>${moreButton(entry, i)}</div>`;
 const listRow = (entry, i, note = factsNote) =>
   `<div class="swipeline"><div class="swipe">${scoreRow(entry, i, note)}<button type="button" class="swipe-remove" data-remove="${i}" tabindex="-1" aria-hidden="true">${uiText("删除")}</button></div></div>`;
+// Under a tile there is room for one line: who can see it says more than its bars.
+const shelfNote = (entry) => accessNote(entry).replace(" · ", "") || scoreFacts(entry);
 const shelfTile = (entry, i, note = factsNote) =>
-  `<div class="tile"><button type="button" data-score="${i}"><span class="sheetcover" aria-hidden="true">${coverLines(entry.song)}</span><b>${plain(entry.song.title)}</b><small>${note(entry)}</small></button>${moreButton(entry, i)}</div>`;
+  `<div class="tile"><button type="button" data-score="${i}"><span class="sheetcover" aria-hidden="true">${coverLines(entry.song)}</span><b>${plain(entry.song.title)}</b><small>${(note === factsNote ? shelfNote : note)(entry)}</small></button>${moreButton(entry, i)}</div>`;
 async function showFolder({ added = [], failed = [], clashes = [], updated = [], decided = false } = {}) {
   watchAddress();
   if (db && !account) await findAccount();
