@@ -160,15 +160,6 @@
 #songfoliopreview .agree.missed i {
   border-color: var(--rm-danger);
 }
-.policy-link {
-  display: block;
-  width: fit-content;
-  margin: 24px auto 0;
-  padding: 12px;
-  font: 400 13px/19px var(--rm-font);
-  color: var(--rm-muted);
-  text-underline-offset: 3px;
-}
 /* 我的: the same record, smaller, and everything else in the panel. */
 #songfoliopreview .mine h1 + span {
   display: block;

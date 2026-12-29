@@ -11,6 +11,8 @@ function showDesk() {
   if (db) {
     find(".account").hidden = false;
     find(".account").onclick = openMe;
+    find(".tell").hidden = false;
+    find(".tell").onclick = askFeedback;
     fillEmptyShelf();
   }
   if (privateBrowsing) find(".private").lastChild.textContent = uiText(privateNote);

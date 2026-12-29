@@ -14,7 +14,7 @@ await pg.exec(`create role anon; create role authenticated; create schema auth; 
  grant usage on schema auth,storage,public to anon,authenticated;
  alter default privileges in schema public grant all on tables to anon,authenticated;
  alter default privileges in schema public grant execute on functions to anon,authenticated;`);
-for (const name of ["001_choir", "002_sharing", "003_versions", "004_link_passcodes", "005_binders", "006_delete_account", "007_own_scores"])
+for (const name of ["001_choir", "002_sharing", "003_versions", "004_link_passcodes", "005_binders", "006_delete_account", "007_own_scores", "008_feedback"])
   await pg.exec(readFileSync(new URL(`../supabase/migrations/${name}.sql`, import.meta.url), "utf8"));
 const users = new Map();
 const part = (o) => Buffer.from(JSON.stringify(o)).toString("base64url");
@@ -24,6 +24,8 @@ async function session(email) {
     users.set(email, id);
     await pg.exec("reset role");
     await pg.query("insert into auth.users values($1,$2,now())", [id, email]);
+    // This one runs the site and can read the feedback.
+    if (email === "owner@example.org") await pg.query("insert into choir_internal.site_owner values($1)", [id]);
   }
   const id = users.get(email),
     exp = Math.floor(Date.now() / 1000) + 3600;

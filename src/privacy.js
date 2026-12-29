@@ -12,6 +12,7 @@ export const policy = {
     "你选择分享的乐谱文件和名称",
     "谱夹的名称和封面，分享链接和密码",
   )}
+<h2>发送反馈时</h2><p>你写的内容、添加的截图、设备和浏览器的型号会保存到服务器，只有网站的管理者能看到。没有登录时，联系方式可以不填；登录后会附上登录邮箱，方便联系你。这些只用来回复和改进网站。删除账号不会删除反馈，想删除请写信到下面的邮箱。</p>
 <h2>谁能看到</h2>${list(
     "有链接和密码的人，可以看到你分享的谱夹名称和乐谱，看不到你的邮箱",
     "网站的管理者为了维护网站，能看到服务器上的内容，包括乐谱和分享密码",
@@ -28,6 +29,7 @@ export const policy = {
     "The score files you choose to share, and their titles",
     "The names and covers of your binders, your links and their passcodes",
   )}
+<h2>When you send feedback</h2><p>What you write, the screenshots you add and the type of your device and browser are kept on our server, where only the person who runs this site can see them. Without signing in, a way to reach you is optional. When you are signed in your email address is included, so that we can write to you. This is only used to answer you and to improve the site. Deleting your account does not delete feedback; write to the address below for that.</p>
 <h2>Who can see it</h2>${list(
     "Anyone with a link and its passcode sees the binder name and the scores you shared, but not your email address",
     "The person who runs this site can see what is on the server, including scores and passcodes, in order to maintain it",

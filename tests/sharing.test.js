@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { PGlite } from "@electric-sql/pglite";
 // The real migrations on a real Postgres, with only Supabase's own schemas faked.
-async function database(last = "007") {
+async function database(last = "008") {
   const pg = new PGlite();
   await pg.exec(`
  create role anon; create role authenticated;
@@ -16,7 +16,7 @@ async function database(last = "007") {
  -- Supabase opens whatever is created later to both roles.
  alter default privileges in schema public grant all on tables to anon,authenticated;
  alter default privileges in schema public grant execute on functions to anon,authenticated;`);
-  for (const name of ["001_choir", "002_sharing", "003_versions", "004_link_passcodes", "005_binders", "006_delete_account", "007_own_scores"].filter((n) => n.slice(0, 3) <= last))
+  for (const name of ["001_choir", "002_sharing", "003_versions", "004_link_passcodes", "005_binders", "006_delete_account", "007_own_scores", "008_feedback"].filter((n) => n.slice(0, 3) <= last))
     await pg.exec(readFileSync(`supabase/migrations/${name}.sql`, "utf8"));
   const users = [crypto.randomUUID(), crypto.randomUUID()];
   for (const id of users) await pg.query("insert into auth.users values($1,$2,now())", [id, id + "@example.org"]);
@@ -36,7 +36,7 @@ async function database(last = "007") {
     await new Promise((next) => setTimeout(next, 20));
     return call("add_choir_score", id, id, id + ".mscz", 8, 4, btoa(id), listed);
   };
-  return { pg, as, call, add };
+  return { pg, as, call, add, users };
 }
 test("团员凭链接和密码只能看到分享的乐谱，关闭或删除后立即失效", async () => {
   const { pg, as, call, add } = await database();
@@ -416,5 +416,50 @@ test("自己的乐谱可以在另一台设备上取回，别人取不到", async
   await as("singer");
   await assert.rejects(call("my_choir_scores"), /permission denied/);
   await assert.rejects(call("my_choir_score", key), /permission denied/);
+  await pg.close();
+});
+test("谁都能发反馈，只有网站的管理者能看和删，图片和次数有限制", async () => {
+  const { pg, as, call, users } = await database(),
+    picture = "/9j/" + "A".repeat(100);
+  await as("admin");
+  await pg.query("insert into choir_internal.site_owner values($1)", [users[0]]);
+  await as("singer");
+  await call("send_choir_feedback", " 节拍器会停 ", null, "iPhone · 微信", [picture, picture]);
+  await as(1);
+  await call("send_choir_feedback", "歌词太小", "mia@example.org", "", null);
+  for (const [message, shots] of [["", []], ["  ", []], ["x".repeat(2001), []], ["图", [picture, picture, picture, picture]], ["图", ["<svg onload=1>"]], ["图", [null]], ["图", ["/9j/" + "A".repeat(800000)]]])
+    await assert.rejects(call("send_choir_feedback", message, "", "", shots), undefined, message);
+  // Writing is all that others can do.
+  assert.equal(await call("my_choir_feedback"), null);
+  await as(0);
+  const list = await call("my_choir_feedback"),
+    first = list.find((f) => f.shots === 2);
+  assert.equal(list.length, 2);
+  assert.equal(first.message, "节拍器会停");
+  assert.deepEqual(await call("choir_feedback_screenshots", first.id), [picture, picture]);
+  await as(1);
+  assert.equal(await call("choir_feedback_screenshots", first.id), null);
+  await call("delete_choir_feedback", first.id);
+  await as("singer");
+  for (const name of ["my_choir_feedback", "choir_feedback_screenshots", "delete_choir_feedback"])
+    await assert.rejects(call(name, ...(name[0] === "m" ? [] : [first.id])), /permission denied/);
+  for (const who of ["singer", 0, 1]) {
+    await as(who);
+    await assert.rejects(pg.query("select * from public.choir_feedback"), /permission denied/);
+    await assert.rejects(pg.query("select * from choir_internal.site_owner"), /permission denied/);
+    await assert.rejects(pg.query("insert into choir_internal.site_owner values(gen_random_uuid())"), /permission denied/);
+  }
+  await as(0);
+  assert.equal((await call("my_choir_feedback")).length, 2);
+  await call("delete_choir_feedback", first.id);
+  assert.deepEqual((await call("my_choir_feedback")).map((f) => f.message), ["歌词太小"]);
+  // Thirty an hour, whoever they are from.
+  await as("singer");
+  for (let i = 0; i < 29; i++) await call("send_choir_feedback", "再来", "", "", []);
+  await assert.rejects(call("send_choir_feedback", "再来", "", "", []), /feedback busy/);
+  await as("admin");
+  await pg.exec("update public.choir_feedback set created_at = now() - interval '2 hours'; update public.choir_feedback set size = 100000000 where message = '歌词太小'");
+  await as("singer");
+  await assert.rejects(call("send_choir_feedback", "再来", "", "", []), /feedback full/);
   await pg.close();
 });

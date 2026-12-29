@@ -39,7 +39,10 @@ async function findAccount() {
     new Promise((done) => setTimeout(done, 2500, null)),
   ]);
   account = session?.user || keptAccount();
-  if (!account) return keepMine(null);
+  if (!account) {
+    inbox = null;
+    return keepMine(null);
+  }
   if (mine) return;
   try {
     const kept = JSON.parse(localStorage.getItem(mineKey));
@@ -799,7 +802,7 @@ function showMe() {
 ${recordArt()}<div class="hello"><h1>${say("我的", "Me")}</h1><span>${plain(account.email || "")}</span></div></div>
 <div class="panel"><section><h2>${say("正在分享", "Shared")}</h2>${list}</section>
 <section class="settings"><h2>${say("设置", "Settings")}</h2>${line("language", "language", say("语言", "Language"), say("中文", "English"))}${line("manage", "account", say("账号管理", "Account"))}</section>
-<section><h2>${say("其他", "More")}</h2><a class="line" href="${policyPage}">${folderIcon("lock", 24)}<span class="grow">${say("隐私政策", "Privacy policy")}</span>${folderIcon("next", 20)}</a></section>
+<section class="others"><h2>${say("其他", "More")}</h2>${line("tell", "support", say("问题反馈", "Feedback"))}<a class="line" href="${policyPage}">${folderIcon("lock", 24)}<span class="grow">${say("隐私政策", "Privacy policy")}</span>${folderIcon("next", 20)}</a></section>
 <small class="folder-status" role="status"></small></div></div>`;
   const on = (name, run) => {
     const target = part$(`.content [data-do=${name}]`);
@@ -820,6 +823,17 @@ ${recordArt()}<div class="hello"><h1>${say("我的", "Me")}</h1><span>${plain(ac
   on("pick", chooseBinder);
   on("language", chooseLanguage);
   on("manage", manageAccount);
+  on("tell", askFeedback);
+  // Only whoever runs the site has this line.
+  const addInbox = () => {
+    const rows = part$(".mine .others");
+    if (!inbox || !rows) return;
+    rows.querySelector("[data-do=inbox]")?.remove();
+    rows.querySelector("h2").insertAdjacentHTML("afterend", line("inbox", "list", say("收到的反馈", "Feedback received"), say(`${inbox.length} 条`, String(inbox.length))));
+    on("inbox", () => (location.hash = "feedback"));
+  };
+  addInbox();
+  loadInbox().then(addInbox);
   refreshOnce();
 }
 const recordArt = () =>
@@ -969,8 +983,9 @@ function guestPage(html) {
   part$(".device").lang = document.documentElement.lang;
   part$(".content").innerHTML = previewing
     ? `<div class="row"><button type="button" class="page-tool back" aria-label="${say("退出预览", "Leave the preview")}">${folderIcon("back", 24)}</button><span class="grow">${say("预览", "Preview")}</span></div>${html}`
-    : html;
+    : `<div class="row"><span class="grow"></span><button type="button" class="page-tool support" aria-label="${say("问题反馈", "Feedback")}">${folderIcon("support", 24)}</button></div>${html}`;
   if (previewing) part$(".back").onclick = leavePreview;
+  else part$(".support").onclick = askFeedback;
 }
 const shareTitle = (d) =>
   d.whole ? d.title : d.count === 1 ? d.first : say(`${d.first} 等 ${d.count} 首`, `${d.first} and ${d.count - 1} more`);

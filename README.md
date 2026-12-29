@@ -100,6 +100,7 @@ npm run storybook:build  # 生成可以部署的 storybook-static/
 | src/start.js、src/actions.js | 页面入口、本地存储和分享链接 |
 | src/sharing.js、supabase/migrations | 登录、谱夹分享链接和密码，团员打开链接的页面 |
 | src/welcome.css、src/privacy.js、src/privacy.css | 登录页的样式，隐私政策的文字和样式 |
+| src/feedback.js、src/feedback.css | 问题反馈的表格，网站管理者看反馈的页面 |
 | src/sync.js | 登录后把已上传的乐谱下载到这台设备 |
 | src/loading.*、src/loading | 下载画面：唱片、五线谱和指挥棒 |
 | src/analytics.js | 访问统计，只在 Vercel 上启用 |
