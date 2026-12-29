@@ -202,7 +202,7 @@ async function share(what) {
     await signThen(what);
   } catch (error) {
     shareSheet(
-      what.me ? say("登录", "Sign in") : what.whole ? say("分享谱夹", "Share binder") : say("分享乐谱", "Share score"),
+      what.whole ? say("分享谱夹", "Share binder") : say("分享乐谱", "Share score"),
       `<p role="alert">${friendly(error)}</p>${button("go", say("重试", "Try again"), "solid")}`,
       { go: () => share(what) },
     );
@@ -288,25 +288,69 @@ function pickScores(list, binder) {
 }
 const pendingKey = "choir:sharing";
 const returnAddress = () => location.origin + location.pathname;
-async function signThen(what) {
-  if (account) return create(what);
-  let google = false;
+// The policy has to be ticked before signing in, once on each device and again
+// when it changes. The date comes from src/privacy.js.
+const agreedKey = "choir:agreed";
+function hasAgreed() {
+  try {
+    return localStorage.getItem(agreedKey) === policyDate;
+  } catch {}
+  return false;
+}
+const policyPage = isEnglish ? "./privacy-en.html" : "./privacy.html";
+// Google refuses to sign anyone in inside WeChat's own browser.
+const inWeChat = /MicroMessenger/i.test(navigator.userAgent);
+const googleButton = () =>
+  `<button type="button" class="pill google" data-do="google"><img src="./google.webp" alt="">${say("用 Google 继续", "Continue with Google")}</button>`;
+// From a sheet the policy opens beside the page, so that nothing chosen is lost.
+const agreeLine = (aside = "") =>
+  `<div class="agree"><label><input type="checkbox" aria-label="${say("同意隐私政策", "Agree to the privacy policy")}"${hasAgreed() ? " checked" : ""}><i>${folderIcon("tick", 14)}</i></label><span>${say("我已阅读并同意", "I have read and agree to the ")}<a href="${policyPage}"${aside}>${say("《隐私政策》", "privacy policy")}</a></span></div>`;
+function watchAgree(box) {
+  const line = box.querySelector(".agree"),
+    tick = line.querySelector("input");
+  const mark = (missed) => {
+    line.classList.toggle("missed", missed);
+    tick.toggleAttribute("aria-invalid", missed);
+  };
+  tick.onchange = () => mark(false);
+  return () => {
+    mark(!tick.checked);
+    if (tick.checked)
+      try {
+        localStorage.setItem(agreedKey, policyDate);
+      } catch {}
+    else tick.focus({ preventScroll: true });
+    return tick.checked;
+  };
+}
+async function signIn(what) {
+  // Only Google for now: without an email service of one's own Supabase writes to
+  // nobody outside its team. Where Google is not set up, as in a test, email is left.
+  let google = true;
   try {
     const reply = await fetch(cloudURL + "/auth/v1/settings", { headers: { apikey: cloudKey } });
     google = !!(await reply.json()).external?.google;
   } catch {}
-  shareSheet(
-    what.me ? say("登录", "Sign in") : say("登录后开启分享", "Sign in to share"),
-    `<p>${what.me ? say("登录后可以分享谱夹，并管理分享链接。", "Signing in lets you share binders and manage their links.") : say("登录后可以管理这个谱夹和它的分享链接。团员不用登录，只需要密码。", "Signing in lets you manage this binder and its links. Singers only need the passcode.")}</p>${google ? button("google", say("用 Google 继续", "Continue with Google"), "solid") : ""}${button("email", say("用邮箱继续", "Continue with email"), google ? "" : "solid")}${problem}`,
-    {
-      google: async () => {
-        localStorage.setItem(pendingKey, JSON.stringify(what));
-        const { error } = await db.auth.signInWithOAuth({ provider: "google", options: { redirectTo: returnAddress() } });
-        if (error) throw error;
-      },
-      email: () => askEmail(what),
-    },
+  if (!google) return askEmail(what);
+  localStorage.setItem(pendingKey, JSON.stringify(what));
+  const { error } = await db.auth.signInWithOAuth({ provider: "google", options: { redirectTo: returnAddress() } });
+  if (error) throw error;
+}
+// Before sharing. From 我的 there is a whole page for it: showWelcome.
+async function signThen(what) {
+  if (account) return create(what);
+  const title = say("登录后开启分享", "Sign in to share");
+  if (inWeChat)
+    return folderSheet(
+      title,
+      `<p>${say("微信内无法使用 Google 登录。请点右上角「⋯」，选择在浏览器中打开，再导入乐谱并分享。", "Google sign-in does not work inside WeChat. Tap ⋯ at the top right, open this page in your browser, then import the score there.")}</p>`,
+    );
+  const sheet = shareSheet(
+    title,
+    `<p>${say("登录后可以管理这个谱夹和它的分享链接。团员不用登录，只需要密码。", "Signing in lets you manage this binder and its links. Singers only need the passcode.")}</p>${googleButton()}${agreeLine(' target="_blank" rel="noopener"')}${problem}`,
+    { google: () => agreed() && signIn(what) },
   );
+  const agreed = watchAgree(sheet);
 }
 function shareForm(title, body, submit) {
   const sheet = folderSheet(title, `<form class="binder-form" novalidate>${body}</form>`),
@@ -670,11 +714,41 @@ async function openMe() {
   if (location.hash !== "#me") history.pushState(null, "", "#me");
   await showFolder();
 }
+// Not signed in, 我的 is the page to sign in on. A guest just goes back: practising
+// needs no account.
+function showWelcome() {
+  part$(".nav").hidden = true;
+  const print = (name) => `<img class="${name}" src="./loading/${name}.webp" alt="">`;
+  part$(".content").innerHTML = `<div class="welcome"><div class="art"><div class="bar"><button type="button" class="page-tool back" aria-label="${say("返回", "Back")}">${folderIcon("back", 24)}</button><button type="button" class="page-tool lang" aria-label="${otherLanguage}">${folderIcon("language", 26)}</button></div>
+<div class="record" aria-hidden="true">${print("disc")}${print("pivot")}${print("arm")}</div><div class="hello">${say("欢迎来到", "Welcome to")}<h1>${say("合唱练习", "Choir Practice")}</h1></div></div>
+<div class="panel"><p>${inWeChat ? say("微信内无法使用 Google 登录<br>请点右上角「⋯」，在浏览器中打开", "Google sign-in does not work inside WeChat. Tap ⋯ at the top right and open this page in your browser") : say("登录后可以分享，并在其他设备下载", "Sign in to share, and to download on other devices")}</p>${inWeChat ? "" : googleButton()}${button("guest", say("以访客身份继续", "Continue as a guest"), inWeChat ? "solid" : "")}${inWeChat ? "" : agreeLine()}${problem}</div></div>`;
+  const page = part$(".welcome"),
+    leave = () => (location.hash = "");
+  page.querySelector(".back").onclick = leave;
+  page.querySelector("[data-do=guest]").onclick = leave;
+  page.querySelector(".lang").onclick = switchLanguage;
+  if (inWeChat) return;
+  const agreed = watchAgree(page),
+    main = page.querySelector(".google"),
+    alert = page.querySelector(".problem");
+  main.onclick = async () => {
+    alert.textContent = "";
+    if (!agreed()) return;
+    main.disabled = true;
+    try {
+      await signIn({ me: true });
+    } catch (error) {
+      alert.textContent = friendly(error);
+    }
+    main.disabled = false;
+  };
+}
 function showMe() {
+  if (!account) return showWelcome();
   part$(".nav").hidden = true;
   const row = (name, icon, title, note, look = "") =>
       `<button type="button" class="listitem ${look}" data-do="${name}">${folderIcon(icon, 24)}<div class="grow"><b>${title}</b><small>${note}</small></div></button>`,
-    shares = (account && mine?.shares) || [],
+    shares = mine?.shares || [],
     picture = (s) =>
       s.whole
         ? coverOf(localBinder(s.binder || mainBinder) || cloudGroup(s.binder) || { cover: mine.cover }, "mini ")
@@ -689,9 +763,10 @@ function showMe() {
     ? shares.map((s, i) => `<button type="button" class="listitem" data-share="${i}">${picture(s)}<div class="grow"><b>${plain(shareLabel(s))}</b><small>${note(s)} · ${say("密码", "Passcode")} ${codeOf(s)}</small></div>${folderIcon("next", 20)}</button>`).join("")
     : `<small class="library-empty">${say("还没有分享", "Nothing is shared yet")}</small>`;
   part$(".content").innerHTML = `<div class="row"><button type="button" class="page-tool back" aria-label="${say("返回", "Back")}">${folderIcon("back", 24)}</button></div>
-<div class="me"><h1>${say("我的", "Me")}</h1>${account ? `<small>${plain(account.email || "")}</small>` : `<p class="plain">${say("登录后可以分享谱夹，并管理分享链接。乐谱仍保存在此设备。", "Signing in lets you share binders and manage their links. Scores stay on this device.")}</p>${button("in", say("登录", "Sign in"), "solid")}${problem}`}</div>
-${account ? `<section class="library-group"><div class="row"><h2>${say("正在分享", "Shared")}</h2></div>${list}</section>` : ""}
-<section class="library-group"><div class="row"><h2>${say("设置", "Settings")}</h2></div><div class="sheetmenu">${row("language", "language", say("语言", "Language"), otherLanguage)}${account ? row("out", "out", say("退出登录", "Sign out"), say("乐谱会保留在此设备", "Scores stay on this device"), "trash") + row("erase", "trash", say("删除账号", "Delete account"), say("关闭所有分享，并删除已上传的乐谱", "Stops all sharing and deletes uploaded scores"), "trash") : ""}</div></section>
+<div class="me"><h1>${say("我的", "Me")}</h1><small>${plain(account.email || "")}</small></div>
+<section class="library-group"><div class="row"><h2>${say("正在分享", "Shared")}</h2></div>${list}</section>
+<section class="library-group"><div class="row"><h2>${say("设置", "Settings")}</h2></div><div class="sheetmenu">${row("language", "language", say("语言", "Language"), otherLanguage)}${row("out", "out", say("退出登录", "Sign out"), say("乐谱会保留在此设备", "Scores stay on this device"), "trash") + row("erase", "trash", say("删除账号", "Delete account"), say("关闭所有分享，并删除已上传的乐谱", "Stops all sharing and deletes uploaded scores"), "trash")}</div></section>
+<a class="policy-link" href="${policyPage}">${say("隐私政策", "Privacy policy")}</a>
 <small class="folder-status" role="status"></small>`;
   const on = (name, run) => {
     const target = part$(`.content [data-do=${name}]`);
@@ -710,7 +785,6 @@ ${account ? `<section class="library-group"><div class="row"><h2>${say("正在�
   });
   for (const b of part$(".content").querySelectorAll("[data-share]")) b.onclick = () => showShare(shares[b.dataset.share]);
   on("language", switchLanguage);
-  on("in", () => share({ me: true }));
   on("out", askSignOut);
   on("erase", askDeleteAccount);
   refreshOnce();
@@ -809,7 +883,7 @@ async function finishLogin(code) {
   if (failed && !account && what?.me) await openMe();
   else await showFolder();
   if (failed && !account)
-    return folderSheet(say("未能登录", "Not signed in"), `<p>${say("登录链接已失效，或打开的浏览器不同。请重新登录。", "The link has expired or opened in another browser. Please sign in again.")}</p>`);
+    return folderSheet(say("未能登录", "Not signed in"), `<p>${say("登录未完成，请重试。", "Signing in was not finished. Please try again.")}</p>`);
   if (account && (what?.me || (what?.ids && !folder.hidden)))
     try {
       await signedIn(what);

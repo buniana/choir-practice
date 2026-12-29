@@ -68,6 +68,44 @@ const bar = (print) => {
 export const 下载画面_进度条蹦出音符 = () => bar(false);
 export const 下载画面_进度条蹦出音符_丝印 = () => bar(true);
 
+// Only Google since 29 December 2026: without a domain and an email service of our
+// own, nobody but the owner got the emails. Can come back with them.
+const field = (label, type, value, extra = "", hint = "") =>
+  `<div class="rm-label"><span>${label}</span>${extra}</div><input class="rm-field" type="${type}" aria-label="${label}" value="${value}" placeholder="${hint}"><div style="height:20px"></div>`;
+const signSheet = (title, body, note = "", lines = "one") => `<div class="framed"><div class="rm-sheet">${p.head(title, note, lines)}${note ? "" : '<div style="height:8px"></div>'}${body}</div></div>`;
+const steps = (list) => `<div class="parts" style="gap:24px">${list.map(([t, html]) => `<div class="step" style="width:390px;max-width:100%"><small style="display:block;margin-bottom:8px">${t}</small>${html}</div>`).join("")}</div>`;
+export const 登录_邮箱链接 = () =>
+  doc("登录，邮箱链接", "2026 年 12 月 29 日拿掉：没有自己的域名和发信服务，除了网站主人，别人收不到登录邮件。有了以后可以拿回来。", steps([
+    ["1 点登录", signSheet("登录", `<div class="rm-stack">${p.button("用 Google 继续")}${p.button("用邮箱继续", "secondary")}</div>`, "登录后可以分享谱夹，并管理分享链接。")],
+    ["2 用邮箱继续", signSheet("用邮箱登录", field("邮箱地址", "email", "lina@example.org") + p.button("发送登录邮件"))],
+    ["3 查看邮件", signSheet("查看邮件", field("邮件里有验证码时，也可以直接输入", "text", "") + p.button("继续"), "已发送到 lina@example.org。请在这台设备上点邮件里的登录链接，再回到这里点「继续」。", "two")],
+  ]));
+
+export const 登录_邮箱和密码 = () => {
+  const mail = field("邮箱", "email", "lina@example.org");
+  const wrong = (text) => `<p style="margin:-8px 8px 16px;font:var(--rm-small);color:var(--rm-danger)">${text}</p>`;
+  const sheet = signSheet;
+  const stack = (...b) => `<div class="rm-stack">${b.join("")}</div>`;
+  const forgot = "<button>忘记密码</button>";
+  const list = [
+    ["1 点登录", sheet("登录", stack(p.button("用 Google 继续"), p.button("用邮箱继续", "secondary")), "登录后可以分享谱夹，并管理分享链接。")],
+    ["2 用邮箱继续", sheet("用邮箱登录", mail + field("密码", "password", "12345678", forgot) + stack(p.button("登录"), p.button("注册新账号", "secondary")))],
+    ["3 注册新账号", sheet("注册新账号", mail + field("密码", "password", "", "<small style=\"color:var(--rm-muted)\">至少 8 位</small>") + stack(p.button("注册"), p.button("返回登录", "secondary")), "请确认邮箱无误，忘记密码时需要用它重设。")],
+    ["4 密码错误", sheet("用邮箱登录", mail + field("密码", "password", "1234567", forgot) + wrong("邮箱或密码错误。") + stack(p.button("登录"), p.button("注册新账号", "secondary")))],
+    ["5 忘记密码", sheet("重设密码", mail + p.button("发送邮件"), "重设密码的链接将发送到注册时的邮箱。")],
+    ["6 点邮件里的链接以后", sheet("设置新密码", field("新密码", "password", "", "<small style=\"color:var(--rm-muted)\">至少 8 位</small>") + p.button("保存并登录"))],
+  ];
+  return doc("登录，邮箱和密码", "没有采用。2026 年 12 月 29 日决定先只用 Google：重设密码也要能发邮件。", steps(list));
+};
+
+export const 我的_没有登录 = () =>
+  doc("我的，没有登录", "2026 年 12 月 29 日换掉：整页只有一句话和一个按钮，点了还要再点一次弹窗。现在直接是登录页，语言在右上角。", steps([
+    ["1 我的", `<div class="framed" style="display:block;padding:16px;background:var(--rm-bg)">${p.round("back", "返回")}<h1 style="font:var(--rm-large);margin:8px 8px 4px">我的</h1><p style="margin:0 8px 16px;color:var(--rm-muted)">不登录也可以练习。<br>登录后可以分享，并在其他设备下载</p>${p.button("登录")}<h2 style="margin:24px 8px 8px">设置</h2>${p.row("language", "语言", "Switch to English")}</div>`],
+    ["2 点登录", signSheet("登录", p.button("用 Google 继续"), "登录后可以分享谱夹，并管理分享链接。")],
+  ]));
+export const 登录页_琴房 = () =>
+  doc("登录页，琴房", "没有采用。2026 年 12 月 29 日选了唱片：和标志、下载画面是一套，这张又和谱夹的封面太像。", p.welcome({ art: `<img class="photo" src="${p.coverUrl("piano")}" alt="">`, filled: "filled" }));
+
 export const 分享弹窗 = () =>
   doc("分享弹窗", "2026 年 12 月 25 日换掉。分享单首时多出一步，现在直接设置密码。再次分享的弹窗改成和「分享谱夹」同一种，单首用乐谱自己的封面。", `
 <div class="framed" style="width:390px;max-width:100%"><div class="rm-sheet">${p.head("分享乐谱", "晚风里的歌<br>仅分享这首乐谱。", "two")}<div class="rm-stack">${p.button("分享这首乐谱")}</div></div></div>`);

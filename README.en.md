@@ -17,7 +17,7 @@ Import a MuseScore or MusicXML file, choose a voice part and loop the hard bars.
 ### Share with your choir
 
 - **Share** under a binder's **⋯** shares the whole binder. To share only some scores, open the binder, tap the share icon at the top and tick them. Every binder has its own link, passcode and cover, and a score can be visible to singers in one binder and private in another. The first time, you sign in, name the binder and set a 4-digit passcode. Then copy the link and passcode and send both to your group. Every link has its own passcode, and the passcode is never part of the link. Links you made earlier are in the same place, under **Manage sharing**.
-- Singers open the link without signing in. They can practise but not change anything.
+- Singers open the link without signing in. They can practise but not change anything. That works inside WeChat too, but signing in to share needs a normal browser.
 - While the whole binder is shared, a newly imported score asks first whether singers should see it. You can keep any score to yourself from its **⋯** menu.
 
 ### On another device
@@ -30,7 +30,7 @@ Choose the new file under **⋯** → **Versions**, or import a file with the sa
 
 ### Add it to your Home Screen
 
-In Safari, tap **Share** → **Add to Home Screen** for more reading space. Signing in with an email link does not work from the Home Screen, because the link in the email opens in Safari. Sign in and share from Safari instead.
+In Safari, tap **Share** → **Add to Home Screen** for more reading space. If you cannot sign in from the Home Screen, sign in and share from Safari instead.
 
 ## What happens to your files
 
@@ -94,6 +94,7 @@ Components read their styles straight from the CSS in `src/`, and `tools/story-f
 | `src/notation.js`, `src/player.*` | Parts, playback, tempo, metronome and gestures |
 | `src/start.js`, `src/actions.js` | Page entry, local storage and share links |
 | `src/sharing.js`, `supabase/migrations` | Sign-in, binder links and passcodes, and the page singers open |
+| `src/welcome.css`, `src/privacy.js`, `src/privacy.css` | The sign-in page, and the privacy policy |
 | `src/sync.js` | Downloading your uploaded scores to this device after you sign in |
 | `src/loading.*`, `src/loading` | The download screen: record, staff and baton |
 | `src/analytics.js` | Visit statistics, only on Vercel |

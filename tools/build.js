@@ -1,6 +1,9 @@
 import { readFileSync, mkdirSync, writeFileSync, copyFileSync, cpSync, rmSync, readdirSync } from "node:fs";
 import { build } from "esbuild";
+import { policy, policyDate } from "../src/privacy.js";
 const read = (name) => readFileSync("src/" + name, "utf8");
+const line = (d, size) =>
+  `<svg viewBox="0 0 24 24" width="${size}" height="${size}" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${d}"/></svg>`;
 const portfolio = process.argv.includes("--portfolio");
 const { SUPABASE_URL: url, SUPABASE_PUBLISHABLE_KEY: key } = portfolio
   ? {}
@@ -17,7 +20,7 @@ const cloud = url
     "," +
     JSON.stringify(key) +
     ",{auth:{flowType:'pkce',detectSessionInUrl:false}});" +
-    `const cloudURL=${JSON.stringify(url)},cloudKey=${JSON.stringify(key)};` +
+    `const cloudURL=${JSON.stringify(url)},cloudKey=${JSON.stringify(key)},policyDate=${JSON.stringify(policyDate)};` +
     [read("loading.js"), read("sharing.js"), read("sync.js")].join("\n")
   : "const db=null;";
 // The binder page owns its styles; the app borrows all but the page background.
@@ -67,7 +70,7 @@ const html = `<!doctype html>
 <meta name="apple-mobile-web-app-title" content="合唱练习">
 <link rel="icon" href="./choir.png"><link rel="apple-touch-icon" href="./choir.png"><link rel="manifest" href="./app.webmanifest">
 <meta name="color-scheme" content="light"><meta name="referrer" content="no-referrer">
-<title>合唱练习</title><link rel="stylesheet" href="./fonts/room.css"><style>${piano + logo + read("player.css") + read("home.css") + read("loading.css") + binderStyles}</style></head>
+<title>合唱练习</title><link rel="stylesheet" href="./fonts/room.css"><style>${piano + logo + read("player.css") + read("home.css") + read("loading.css") + binderStyles + read("welcome.css")}</style></head>
 <body>${read("home.html") + read("folder.html") + read("player.html")}<script>${outputFiles[0].text.replace(/<\/script/gi, "<\\/script")}</script>${statistics}</body></html>`;
 mkdirSync("dist", { recursive: true });
 if (portfolio) {
@@ -118,7 +121,19 @@ writeFileSync(
 rmSync("dist/covers", { recursive: true, force: true });
 cpSync("src/covers", "dist/covers", { recursive: true });
 cpSync("src/loading", "dist/loading", { recursive: true });
-for (const file of ["app.webmanifest", "choir.png"])
+// A page of its own, with nothing to load first: Google asks for its address.
+const tokens = binderStyles.match(/:root\{[^}]*\}/)[0];
+for (const [name, lang, title, back, other, otherName] of [
+  ["privacy", "zh", "隐私政策 · 合唱练习", "返回", "privacy-en", "Switch to English"],
+  ["privacy-en", "en", "Privacy policy · Choir Practice", "Back", "privacy", "切换到中文"],
+])
+  writeFileSync(
+    `dist/${name}.html`,
+    `<!doctype html><html lang="${lang === "zh" ? "zh-CN" : lang}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="color-scheme" content="light"><meta name="referrer" content="no-referrer"><link rel="icon" href="./choir.png"><title>${title}</title><link rel="stylesheet" href="./fonts/room.css"><style>${tokens + read("privacy.css")}</style></head>
+<body><main><nav><a class="back" href="./" aria-label="${back}">${line("M15 5l-6.1 6.1q-.9.9 0 1.8L15 19", 24)}</a><a href="./${other}.html" class="lang" aria-label="${otherName}">${line("M2.8 6.3h9.4M7.5 3.9v2.4M10.3 6.3q-1.3 4.9-6.9 7.5M4.9 6.3q1.3 4.3 5.2 6.3M11.9 20.3l4.5-10 4.5 10M13.4 17h6", 26)}</a></nav>${policy[lang]}</main>
+<script>document.querySelector(".lang").onclick=(e)=>{e.preventDefault();location.replace(e.currentTarget.href)};document.querySelector(".back").onclick=(e)=>{if(history.length>1){e.preventDefault();history.back()}}</script></body></html>`,
+  );
+for (const file of ["app.webmanifest", "choir.png", "google.webp"])
   copyFileSync("src/" + file, "dist/" + file);
 // The sample binders are only in Storybook now. Old addresses lead home.
 writeFileSync(

@@ -19,3 +19,14 @@ test("访问统计不会带出分享编号、密码、登录信息或曲目", ()
   ])
     assert.equal(sent(path), "https://choir.example" + kind);
 });
+test("隐私政策是单独的网页，中英文互通，首页能点到，不加载统计", () => {
+  const page = (name) => readFileSync(`dist/${name}.html`, "utf8");
+  for (const [name, other, title] of [["privacy", "privacy-en", "隐私政策"], ["privacy-en", "privacy", "Privacy policy"]]) {
+    const html = page(name);
+    assert.ok(html.includes(`<h1>${title}</h1>`));
+    assert.ok(html.includes(`href="./${other}.html"`));
+    assert.ok(html.includes("mailto:"));
+    assert.ok(!/undefined|_vercel/.test(html));
+  }
+  assert.ok(page("index").includes('href="./privacy.html"'));
+});

@@ -1,0 +1,208 @@
+/* The sign-in page, and the button and tick it shares with the sheet that asks to
+   sign in before sharing. */
+#songfoliopreview .device:has(.welcome) {
+  width: 100%;
+  background: var(--rm-sage);
+}
+#songfoliopreview .main:has(.welcome) {
+  padding-top: 0;
+}
+#songfoliopreview .content:has(> .welcome) {
+  display: flex;
+  padding: 0;
+}
+#songfoliopreview .welcome {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+#songfoliopreview .welcome .art {
+  position: relative;
+  flex: 1;
+  min-height: 300px;
+  overflow: hidden;
+  container-type: size;
+}
+#songfoliopreview .welcome .bar {
+  position: absolute;
+  inset: calc(8px + env(safe-area-inset-top)) 10px auto;
+  z-index: 1;
+  display: flex;
+  justify-content: space-between;
+}
+#songfoliopreview .welcome .bar .page-tool {
+  margin: 0;
+}
+#songfoliopreview .welcome .record {
+  position: absolute;
+  top: calc(52px + env(safe-area-inset-top));
+  right: -24px;
+  width: min(360px, 100cqw - 8px, 100cqh - 172px);
+  aspect-ratio: 1;
+}
+#songfoliopreview .record img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+#songfoliopreview .record .disc {
+  inset: 8.984% auto auto 3.516%;
+  width: 85.938%;
+  height: 85.938%;
+  animation: record-turn 9s linear infinite;
+}
+@keyframes record-turn {
+  to {
+    transform: rotate(1turn);
+  }
+}
+#songfoliopreview .welcome .hello {
+  position: absolute;
+  left: 24px;
+  bottom: 56px;
+}
+#songfoliopreview .welcome .panel {
+  position: relative;
+  z-index: 1;
+  margin-top: -28px;
+  padding: 32px 24px calc(16px + env(safe-area-inset-bottom));
+  border-radius: var(--rm-r-card) var(--rm-r-card) 0 0;
+  background: var(--rm-bg);
+}
+#songfoliopreview .welcome .panel > p {
+  color: var(--rm-muted);
+  margin-bottom: 24px;
+  text-align: center;
+  text-wrap: balance;
+}
+#songfoliopreview .welcome .problem {
+  margin-top: 12px;
+  text-align: center;
+}
+/* The colours Google asks for on a dark button, with its logo as it is. They are
+   its rules, not ours, so they are not tokens. */
+#songfoliopreview .pill.google {
+  gap: 10px;
+  background: #131314;
+  box-shadow: inset 0 0 0 1px #8e918f;
+  color: #e3e3e3;
+}
+#songfoliopreview .pill.google img {
+  width: 20px;
+  height: 20px;
+}
+#songfoliopreview .main[inert] .pill.google {
+  background: var(--rm-card);
+  box-shadow: none;
+  color: var(--rm-muted);
+}
+#songfoliopreview .agree {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin: 12px 0 0 -12px;
+  font-size: 13px;
+  line-height: 19px;
+  color: var(--rm-muted);
+}
+#songfoliopreview .agree label {
+  position: relative;
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 44px;
+  height: 44px;
+  margin-right: -4px;
+  cursor: pointer;
+}
+#songfoliopreview .agree input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+/* The ring and tick of the score picker, smaller. */
+#songfoliopreview .agree span {
+  text-wrap: balance;
+}
+#songfoliopreview .agree i {
+  display: grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  border: 1.5px solid var(--rm-muted);
+  border-radius: 50%;
+  background: var(--rm-paper);
+  color: transparent;
+}
+#songfoliopreview .agree :checked + i {
+  border-color: var(--rm-ink);
+  background: var(--rm-ink);
+  color: var(--rm-bg);
+}
+#songfoliopreview .agree :focus-visible + i {
+  outline: 2px solid var(--rm-ink);
+  outline-offset: 2px;
+}
+#songfoliopreview .agree a {
+  color: var(--rm-ink);
+  text-decoration: none;
+}
+#songfoliopreview .agree.missed,
+#songfoliopreview .agree.missed a {
+  color: var(--rm-danger);
+}
+#songfoliopreview .agree.missed i {
+  border-color: var(--rm-danger);
+}
+.policy-link {
+  display: block;
+  width: fit-content;
+  margin: 24px auto 0;
+  padding: 12px;
+  font: 400 13px/19px var(--rm-font);
+  color: var(--rm-muted);
+  text-underline-offset: 3px;
+}
+/* Tablets and computers: the picture beside it. */
+@media (min-width: 700px) {
+  #songfoliopreview .content:has(> .welcome) {
+    padding: 0;
+  }
+  #songfoliopreview .welcome {
+    flex-direction: row;
+  }
+  #songfoliopreview .welcome .record {
+    --size: min(520px, 100cqw - 72px, 100cqh - 220px);
+    width: var(--size);
+    right: auto;
+    left: calc(50% - 14px - var(--size) / 2);
+    top: calc(50% - 32px - var(--size) / 2);
+  }
+  #songfoliopreview .welcome .bar {
+    right: 38px;
+  }
+  #songfoliopreview .welcome .hello {
+    left: 40px;
+    bottom: 40px;
+  }
+  #songfoliopreview .welcome .panel {
+    width: 400px;
+    margin: 0 0 0 -28px;
+    padding: 40px;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    border-radius: var(--rm-r-card) 0 0 var(--rm-r-card);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  #songfoliopreview .record .disc {
+    animation: none;
+  }
+}
