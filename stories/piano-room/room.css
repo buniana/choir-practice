@@ -291,7 +291,7 @@
 .rm-guest .ask { display: grid; justify-items: center; text-align: center; padding: 40px 8px 0; }
 .rm-guest .ask .rm-cover { margin-bottom: 16px; }
 .rm-guest .ask .rm-code { width: 100%; margin: 24px 0 20px; }
-/* 问题反馈, a form. Waiting for approval, 29 December 2026. */
+/* 问题反馈, a form. */
 .rm-text { height: 120px; padding: 12px 16px; resize: none; color: inherit; }
 .rm-field::placeholder { color: var(--rm-muted); opacity: 1; }
 .rm-shots { display: flex; gap: 12px; }

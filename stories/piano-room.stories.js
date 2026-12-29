@@ -133,10 +133,11 @@ export const 我的_新版 = () => {
 // The first was picked on 29 December 2026.
 export const 我的_暂无分享 = () =>
   doc("我的，暂无分享", "原来的卡片里，大标题重复了上面的「正在分享」，黑按钮又占满一整行，比整页其他内容都重。", `<div class="parts" style="gap:24px">${[["一　和列表一样的一行（已采用）", "row"], ["二　直接点谱夹", "covers"], ["三　小按钮加插画", "side"], ["四　不要卡片", "stack"]].map(([t, k]) => `<div style="width:390px;max-width:100%"><small style="display:block;margin-bottom:8px">${t}</small>${p.meSage(false, p.empties[k])}</div>`).join("")}</div>`);
+// Agreed on 29 December 2026, in the app as src/feedback.js.
 export const 问题反馈 = () => {
   const set = (list) => `<div class="parts" style="gap:24px;align-items:start">${list.map(([t, html]) => `<div style="width:390px;max-width:100%"><small style="display:block;margin-bottom:8px">${t}</small>${html}</div>`).join("")}</div>`;
   const over = (html) => `<div class="framed">${html}</div>`;
-  return doc("问题反馈", "领唱从「我的」进入，团员没有「我的」，从右上角的问号进入。不用登录，也不用打开邮箱，在微信里也能发。", `<h2>团员的入口</h2>${set([["输入密码", p.guestCode], ["打开以后", p.guestList]])}<h2>填写</h2>${set([["刚打开", over(p.feedbackForm())], ["填好以后", over(p.feedbackForm("循环第 5 到 8 小节时，节拍器会停。", 2))], ["发送以后", over(p.feedbackSent)]])}<h2>网站管理者在「我的」里看到的</h2>${set([["收到的反馈", p.feedbackInbox]])}`);
+  return doc("问题反馈", "领唱从「我的」进入，团员没有「我的」，从右上角的问号进入。不用登录，也不用打开邮箱，在微信里也能发。登录的人没有「联系方式」一栏，改为写明会用哪个邮箱联系。", `<h2>团员的入口</h2>${set([["输入密码", p.guestCode], ["打开以后", p.guestList]])}<h2>填写</h2>${set([["刚打开", over(p.feedbackForm())], ["填好以后", over(p.feedbackForm("循环第 5 到 8 小节时，节拍器会停。", 2))], ["发送以后", over(p.feedbackSent)]])}<h2>网站管理者在「我的」里看到的</h2>${set([["收到的反馈", p.feedbackInbox]])}`);
 };
 export const 隐私政策 = () =>
   doc("隐私政策", "从登录页、导入页最底下和「我的」最底下进入。文字在 src/privacy.js。", `<div class="parts" style="gap:24px">${Object.values(policy).map((html, i) => `<div class="rm-phone" style="margin:0;height:auto"><div class="page"><div class="bar">${p.round("back", i ? "Back" : "返回")}</div><div class="rm-policy">${html}</div></div></div>`).join("")}</div>`);
