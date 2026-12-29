@@ -1,3 +1,7 @@
+// Whether a finger or mouse was used last, or the keyboard: see the end of home.css.
+const touched = (yes) => document.documentElement.toggleAttribute("data-touch", yes);
+addEventListener("pointerdown", () => touched(true), true);
+addEventListener("keydown", (e) => !e.metaKey && !e.ctrlKey && !e.altKey && touched(false), true);
 const desk = document.querySelector("#desk"),
   find = (s) => desk.querySelector(s);
 function showDesk() {
