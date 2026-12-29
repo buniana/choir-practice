@@ -37,5 +37,5 @@ node tests/fake-supabase.js 5400
 
 ## 登录
 
-- 邮箱：默认的发信服务只发给 Supabase 组织成员，数量也很少，仅供自己测试。给别人用之前要配置自己的 SMTP，之后邮件里可以加验证码。登录链接要在发起登录的同一个浏览器里打开。
-- Google：在 Supabase 的 Authentication → Sign In / Providers 里开启后，页面会自动显示按钮。
+- Google：在 Supabase 的 Authentication → Sign In / Providers 里开启。网站目前只用这一种。
+- 邮箱：只有 Google 没有开启时才会出现，供自己测试。默认的发信服务只发给 Supabase 组织成员，每小时最多两封。要给别人用，需要自己的域名和 SMTP，然后在 `src/sharing.js` 的 `signThen` 里把按钮加回来。

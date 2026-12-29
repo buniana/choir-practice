@@ -290,14 +290,16 @@ const pendingKey = "choir:sharing";
 const returnAddress = () => location.origin + location.pathname;
 async function signThen(what) {
   if (account) return create(what);
-  let google = false;
+  // Only Google for now: without an email service of one's own Supabase writes to
+  // nobody outside its team. Where Google is not set up, as in a test, email is left.
+  let google = true;
   try {
     const reply = await fetch(cloudURL + "/auth/v1/settings", { headers: { apikey: cloudKey } });
     google = !!(await reply.json()).external?.google;
   } catch {}
   shareSheet(
     what.me ? say("登录", "Sign in") : say("登录后开启分享", "Sign in to share"),
-    `<p>${what.me ? say("登录后可以分享谱夹，并管理分享链接。", "Signing in lets you share binders and manage their links.") : say("登录后可以管理这个谱夹和它的分享链接。团员不用登录，只需要密码。", "Signing in lets you manage this binder and its links. Singers only need the passcode.")}</p>${google ? button("google", say("用 Google 继续", "Continue with Google"), "solid") : ""}${button("email", say("用邮箱继续", "Continue with email"), google ? "" : "solid")}${problem}`,
+    `<p>${what.me ? say("登录后可以分享谱夹，并管理分享链接。", "Signing in lets you share binders and manage their links.") : say("登录后可以管理这个谱夹和它的分享链接。团员不用登录，只需要密码。", "Signing in lets you manage this binder and its links. Singers only need the passcode.")}</p>${google ? button("google", say("用 Google 继续", "Continue with Google"), "solid") : button("email", say("用邮箱继续", "Continue with email"), "solid")}${problem}`,
     {
       google: async () => {
         localStorage.setItem(pendingKey, JSON.stringify(what));
@@ -809,7 +811,7 @@ async function finishLogin(code) {
   if (failed && !account && what?.me) await openMe();
   else await showFolder();
   if (failed && !account)
-    return folderSheet(say("未能登录", "Not signed in"), `<p>${say("登录链接已失效，或打开的浏览器不同。请重新登录。", "The link has expired or opened in another browser. Please sign in again.")}</p>`);
+    return folderSheet(say("未能登录", "Not signed in"), `<p>${say("登录未完成，请重试。", "Signing in was not finished. Please try again.")}</p>`);
   if (account && (what?.me || (what?.ids && !folder.hidden)))
     try {
       await signedIn(what);

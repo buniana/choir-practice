@@ -30,7 +30,7 @@ Choose the new file under **⋯** → **Versions**, or import a file with the sa
 
 ### Add it to your Home Screen
 
-In Safari, tap **Share** → **Add to Home Screen** for more reading space. Signing in with an email link does not work from the Home Screen, because the link in the email opens in Safari. Sign in and share from Safari instead.
+In Safari, tap **Share** → **Add to Home Screen** for more reading space. If you cannot sign in from the Home Screen, sign in and share from Safari instead.
 
 ## What happens to your files
 

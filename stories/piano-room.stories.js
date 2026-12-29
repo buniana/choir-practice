@@ -82,7 +82,7 @@ export const 弹窗和列表 = () =>
   doc("弹窗和列表", "弹窗里的列表用单独的图标，对齐第一行字。歌的列表用方块和音符，分隔线从文字开始。圆的是按钮，方的是内容。", `<h2>弹窗</h2>${parts(
     `<div class="framed"><div class="rm-sheet">${p.head("管理分享")}${p.row("link", "复制链接和密码", "正在分享：晚风里的歌 等 2 首")}${p.row("lock", "更改密码", "当前密码：1357")}${p.row("preview", "预览", "查看团员看到的页面")}${p.row("close", "关闭分享", "链接将立即失效", "danger")}</div></div>`,
     `<div class="framed"><div class="rm-sheet">${p.head("选择你的声部")}${p.voiceRow("女高声部", "treble", true)}${p.voiceRow("女低声部", "treble", false)}${p.voiceRow("男高声部", "treble8", false)}${p.voiceRow("男低声部", "bass", false)}</div></div>`,
-    `<div class="framed"><div class="rm-sheet">${p.head("登录后开启分享", "登录后可以管理这个谱夹和它的分享链接。团员不用登录，只需要密码。", "two")}<div class="rm-stack">${p.button("用 Google 继续")}${p.button("用邮箱继续", "secondary")}</div></div></div>`)}
+    `<div class="framed"><div class="rm-sheet">${p.head("登录后开启分享", "登录后可以管理这个谱夹和它的分享链接。团员不用登录，只需要密码。", "two")}<div class="rm-stack">${p.button("用 Google 继续")}</div></div></div>`)}
 <h2>页面上的列表</h2>${parts(["晚风里的歌", "清晨练声", "归途"].map((t) => p.pageRow(t, "16 小节 · 4 个声部")).join(""))}`);
 
 export const 输入 = () =>
@@ -118,27 +118,6 @@ export const 个人界面 = () => {
   return doc("个人界面", "退出登录现在放在某个链接的「管理分享」里，但它管的是整个账号。这里把账号、正在分享的链接和语言放到一起。比较过两种入口，2026 年 12 月 25 日选了方案一，已经用到网站里。", `
 <h2>方案一：右上角（已采用）</h2>${set([["首页：人像图标代替语言图标", phone(home([me]), p.nav(0))], ["我的", phone(back + head("我的") + mail + shares + settings(true), "")], ["未登录", phone(back + head("我的") + signIn + settings(false), "")]])}
 <h2>方案二：底部第四个（未采用）</h2>${set([["首页：语言图标不变", phone(home([p.round("language", "Switch to English")]), four(0))], ["我的", phone(head("我的") + mail + shares + settings(true), four(3))]])}`);
-};
-
-// Waiting for approval. The email with a link goes: signing in by email took one
-// every time, and only two an hour can be sent. Everything here is there already.
-export const 登录 = () => {
-  const field = (label, type, value, extra = "", hint = "") =>
-    `<div class="rm-label"><span>${label}</span>${extra}</div><input class="rm-field" type="${type}" aria-label="${label}" value="${value}" placeholder="${hint}"><div style="height:20px"></div>`;
-  const mail = field("邮箱", "email", "lina@example.org");
-  const wrong = (text) => `<p style="margin:-8px 8px 16px;font:var(--rm-small);color:var(--rm-danger)">${text}</p>`;
-  const sheet = (title, body, note = "", lines = "one") => `<div class="framed"><div class="rm-sheet">${p.head(title, note, lines)}${note ? "" : '<div style="height:8px"></div>'}${body}</div></div>`;
-  const stack = (...b) => `<div class="rm-stack">${b.join("")}</div>`;
-  const forgot = "<button>忘记密码</button>";
-  const list = [
-    ["1 点登录", sheet("登录", stack(p.button("用 Google 继续"), p.button("用邮箱继续", "secondary")), "登录后可以分享谱夹，并管理分享链接。")],
-    ["2 用邮箱继续", sheet("用邮箱登录", mail + field("密码", "password", "12345678", forgot) + stack(p.button("登录"), p.button("注册新账号", "secondary")))],
-    ["3 注册新账号", sheet("注册新账号", mail + field("密码", "password", "", "<small style=\"color:var(--rm-muted)\">至少 8 位</small>") + stack(p.button("注册"), p.button("返回登录", "secondary")), "请确认邮箱无误，忘记密码时需要用它重设。")],
-    ["4 密码错误", sheet("用邮箱登录", mail + field("密码", "password", "1234567", forgot) + wrong("邮箱或密码错误。") + stack(p.button("登录"), p.button("注册新账号", "secondary")))],
-    ["5 忘记密码", sheet("重设密码", mail + p.button("发送邮件"), "重设密码的链接将发送到注册时的邮箱。")],
-    ["6 点邮件里的链接以后", sheet("设置新密码", field("新密码", "password", "", "<small style=\"color:var(--rm-muted)\">至少 8 位</small>") + p.button("保存并登录"))],
-  ];
-  return doc("登录", "Google 放第一个，邮箱和密码放第二个，不再每次发登录邮件。只有忘记密码时才发邮件。", `<div class="parts" style="gap:24px">${list.map(([t, html]) => `<div class="step" style="width:390px;max-width:100%"><small style="display:block;margin-bottom:8px">${t}</small>${html}</div>`).join("")}</div>`);
 };
 
 // Several binders, as first agreed. The app has its own now.

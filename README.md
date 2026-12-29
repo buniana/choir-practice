@@ -30,7 +30,7 @@ A phone-first practice player for choir singers. Import a MuseScore or MusicXML 
 
 ### 添加到主屏幕
 
-在 Safari 点「共享」→「添加到主屏幕」，读谱空间更大。从主屏幕打开时，用邮箱链接登录会失败，因为邮件里的链接会在 Safari 打开。请先在 Safari 里登录和分享。
+在 Safari 点「共享」→「添加到主屏幕」，读谱空间更大。从主屏幕打开时如果无法登录，请在 Safari 里登录和分享。
 
 ## 文件如何处理
 
