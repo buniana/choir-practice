@@ -100,3 +100,7 @@ Components read their styles straight from the CSS in `src/`, and `tools/story-f
 | `tools`, `tests` | Build, preview, and tests for the interface and database permissions |
 
 A default local build has no Supabase client and no share button. Both appear when you build with `SUPABASE_URL` and `SUPABASE_PUBLISHABLE_KEY` set (see [docs/supabase.md](docs/supabase.md)). To try the full flow without an account, run `node tests/fake-supabase.js`.
+
+## License
+
+The code, design and illustrations are public for reading and reference. All rights reserved, see [LICENSE](LICENSE). Fonts and third-party code keep their own licenses, listed in [THIRD-PARTY.md](THIRD-PARTY.md).
