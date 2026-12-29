@@ -230,7 +230,7 @@
 .rm-welcome .agree.missed a { color: inherit; }
 /* Google's own colours for a dark button, and its logo as it is. These are its
    rules, so they are not tokens of ours. */
-.rm-google { display: flex; align-items: center; justify-content: center; gap: 10px; height: 54px; border-radius: 99px; background: #131314; box-shadow: inset 0 0 0 1px #8e918f; color: #e3e3e3; font: var(--rm-button); }
+.rm-google { display: flex; align-items: center; justify-content: center; gap: 10px; height: 54px; border-radius: 99px; background: #131314; color: #e3e3e3; font: var(--rm-button); }
 .rm-google img { width: 20px; height: 20px; }
 /* Tablets and computers: the picture beside it. */
 .rm-welcome.wide { flex-direction: row; width: 100%; height: 700px; }
