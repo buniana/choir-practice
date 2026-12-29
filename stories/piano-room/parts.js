@@ -66,8 +66,16 @@ const others = `<h2>其他</h2>${line("support", "问题反馈")}${line("lock", 
 const nothing = `<div class="rm-none"><b>暂无分享</b>${button("选择谱夹")}</div>`;
 export const mePlain = (shared = true) =>
   `<div class="rm-phone rm-me" style="margin:0"><div class="page"><div class="bar">${round("back", "返回")}<span></span></div><header><h1>我的</h1></header><div class="rm-who"><i>${print("disc")}</i><div><b>${mail}</b><small>已使用 Google 登录</small></div></div><h2>正在分享</h2>${shared ? `<div class="rm-shared">${out.map(([id, name, note]) => `<button>${cover(id)}<b>${name}</b><small>${note.split(" · ")[1]}</small></button>`).join("")}</div>` : nothing}${settings}${others}</div></div>`;
-export const meSage = (shared = true) =>
-  `<div class="rm-phone rm-me sage" style="margin:0"><div class="art"><div class="bar">${round("back", "返回")}<span></span></div><div class="record">${print("disc", "disc")}${print("pivot")}${print("arm")}</div><h1>我的</h1><small>${mail}</small></div><div class="panel"><h2>正在分享</h2>${shared ? out.slice(0, 2).map(([id, name, note]) => pageRow(name, note, "forward").replace(/<i>.*?<\/i>/s, `<img src="${coverUrl(id)}" alt="" style="width:44px;height:44px;border-radius:var(--rm-r-tile)">`)).join("") : nothing}${settings}${others}</div></div>`;
+// Four ways to say that nothing is shared yet. Waiting for approval, 29 December 2026.
+const mini = (id) => `<img src="${coverUrl(id)}" alt="">`;
+export const empties = {
+  row: `<button class="rm-page-row rm-start"><i>${icon("add")}</i><span><span>选择谱夹<small>暂无分享</small></span>${icon("forward", 20)}</span></button>`,
+  covers: `<p class="rm-hint">暂无分享，点一个谱夹开始</p><div class="rm-shared">${out.map(([id, name], i) => `<button>${cover(id)}<b>${name}</b><small>${[6, 3, 4][i]} 首</small></button>`).join("")}</div>`,
+  side: `<div class="rm-side"><div><b>暂无分享</b><button>选择谱夹</button></div>${mini("07")}</div>`,
+  stack: `<div class="rm-fan"><div>${mini("13")}${mini("23")}${mini("20")}</div><p>暂无分享</p><button>选择谱夹</button></div>`,
+};
+export const meSage = (shared = true, empty = nothing) =>
+  `<div class="rm-phone rm-me sage" style="margin:0"><div class="art"><div class="bar">${round("back", "返回")}<span></span></div><div class="record">${print("disc", "disc")}${print("pivot")}${print("arm")}</div><h1>我的</h1><small>${mail}</small></div><div class="panel"><h2>正在分享</h2>${shared ? out.slice(0, 2).map(([id, name, note]) => pageRow(name, note, "forward").replace(/<i>.*?<\/i>/s, `<img src="${coverUrl(id)}" alt="" style="width:44px;height:44px;border-radius:var(--rm-r-tile)">`)).join("") : empty}${settings}${others}</div></div>`;
 export const meAccount = `<div class="rm-sheet">${head("账号管理", mail + "<br>已使用 Google 登录", "two")}${row("signOut", "退出登录", "乐谱会保留在此设备", "danger")}${row("trash", "删除账号", "关闭所有分享，并删除已上传的乐谱", "danger")}</div>`;
 // A form instead of an email: works inside WeChat, and nobody's address is public.
 const shot = (n) => `<span class="rm-shot"><img src="${Object.values(scores)[n]}" alt=""><button aria-label="移除截图">${icon("close", 14)}</button></span>`;

@@ -298,3 +298,17 @@
 .rm-shot button { position: absolute; right: -8px; top: -8px; display: grid; place-items: center; width: 24px; height: 24px; border-radius: 50%; background: var(--rm-ink); color: var(--rm-bg); }
 .rm-shot button::after { content: ""; position: absolute; inset: -10px; }
 .rm-add { display: grid; place-items: center; width: 72px; height: 96px; border: 1.5px dashed var(--rm-edge); border-radius: var(--rm-r-tile); background: var(--rm-paper); }
+/* Nothing shared yet, four ways. */
+.rm-hint { padding: 0 8px 12px; }
+.rm-side { display: flex; justify-content: space-between; height: 128px; border-radius: var(--rm-r-card); background: var(--rm-cover); overflow: hidden; }
+.rm-side > div { display: flex; flex-direction: column; justify-content: space-between; align-items: flex-start; padding: 16px 0 16px 20px; }
+.rm-side b { font: var(--rm-card-title); }
+.rm-side button, .rm-fan button { height: 44px; padding: 0 20px; border-radius: var(--rm-r-full); background: var(--rm-ink); color: var(--rm-bg); font: var(--rm-body); font-weight: 500; }
+.rm-side img { width: 168px; height: 100%; object-fit: cover; object-position: 50% 30%; }
+.rm-fan { display: grid; justify-items: center; padding: 12px 0 0; }
+.rm-fan > div { display: flex; height: 88px; }
+.rm-fan img { width: 72px; height: 72px; margin: 8px -10px 0; border: 3px solid var(--rm-bg); border-radius: 18px; object-fit: cover; }
+.rm-fan img:first-child { transform: rotate(-9deg); }
+.rm-fan img:nth-child(2) { position: relative; z-index: 1; margin-top: 0; }
+.rm-fan img:last-child { transform: rotate(9deg); }
+.rm-fan p { padding: 8px 0 12px; color: var(--rm-muted); }
