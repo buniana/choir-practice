@@ -6,6 +6,7 @@
 | Instrument Sans | [Instrument/instrument-sans](https://github.com/Instrument/instrument-sans)，经 Fontsource | SIL OFL 1.1 | 界面的英文和数字 |
 | Noto Music | [notofonts/music](https://github.com/notofonts/music) | SIL OFL 1.1 | 标志、封面和下载画面里高音谱号的形状，已画进图片，没有附带字体文件 |
 | Ma Shan Zheng（马善政毛笔楷书） | [googlefonts/mashanzheng](https://github.com/googlefonts/mashanzheng) | SIL OFL 1.1 | 春节封面的「福」字，已画进图片，没有附带字体文件 |
+| Google 的「G」标志 | [Google 登录品牌规范](https://developers.google.com/identity/branding-guidelines) | Google 的商标，只能按规范用在登录按钮上 | 「用 Google 继续」按钮 |
 | supabase-js 和它的依赖 | [supabase/supabase-js](https://github.com/supabase/supabase-js) | MIT 等 | 登录和分享 |
 
 SIL OFL 允许免费使用，也包括商用。条件是字体不能单独出售，附带字体文件时要一起附上许可。

@@ -98,6 +98,11 @@ export const 登录_邮箱和密码 = () => {
   return doc("登录，邮箱和密码", "没有采用。2026 年 12 月 29 日决定先只用 Google：重设密码也要能发邮件。", steps(list));
 };
 
+export const 我的_没有登录 = () =>
+  doc("我的，没有登录", "2026 年 12 月 29 日换掉：整页只有一句话和一个按钮，点了还要再点一次弹窗。现在直接是登录页，语言在右上角。", steps([
+    ["1 我的", `<div class="framed" style="display:block;padding:16px;background:var(--rm-bg)">${p.round("back", "返回")}<h1 style="font:var(--rm-large);margin:8px 8px 4px">我的</h1><p style="margin:0 8px 16px;color:var(--rm-muted)">不登录也可以练习。<br>登录后可以分享，并在其他设备下载</p>${p.button("登录")}<h2 style="margin:24px 8px 8px">设置</h2>${p.row("language", "语言", "Switch to English")}</div>`],
+    ["2 点登录", signSheet("登录", p.button("用 Google 继续"), "登录后可以分享谱夹，并管理分享链接。")],
+  ]));
 export const 登录页_琴房 = () =>
   doc("登录页，琴房", "没有采用。2026 年 12 月 29 日选了唱片：和标志、下载画面是一套，这张又和谱夹的封面太像。", p.welcome({ art: `<img class="photo" src="${p.coverUrl("piano")}" alt="">`, filled: "filled" }));
 

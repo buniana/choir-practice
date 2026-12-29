@@ -1,5 +1,6 @@
 // The privacy policy, in both languages. What it says has to stay true: change it
 // together with anything that stores or sends something new.
+export const policyDate = "2026-12-29";
 const mail = "1245816034lina@gmail.com",
   contact = `<a href="mailto:${mail}">${mail}</a>`,
   list = (...items) => `<ul>${items.map((t) => `<li>${t}</li>`).join("")}</ul>`;

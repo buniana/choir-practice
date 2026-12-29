@@ -17,7 +17,7 @@ A phone-first practice player for choir singers. Import a MuseScore or MusicXML 
 ### 分享给团员
 
 - 在谱夹的「⋯」里选「分享」，分享整个谱夹。只分享其中几首时，打开谱夹，点最上面的分享图标，再勾选乐谱。每个谱夹有自己的链接、密码和封面，同一首在一个谱夹里给团员看，在另一个里可以仅自己可见。第一次要登录、给谱夹起名、设 4 位密码，然后复制链接和密码发到群里。每个链接有自己的密码，链接里不含密码。之前的链接在同一处的「管理分享」里。
-- 团员不用登录，打开链接就能练，不能修改。
+- 团员不用登录，打开链接就能练，不能修改。在微信里打开也可以练；要登录和分享，请改用浏览器打开。
 - 整个谱夹正在分享时，新导入的乐谱会先问要不要给团员看。每首都可以在「⋯」里改成仅自己可见。
 
 ### 换设备
@@ -99,6 +99,7 @@ npm run storybook:build  # 生成可以部署的 storybook-static/
 | src/notation.js、src/player.* | 分谱、播放、变速、节拍器和手势 |
 | src/start.js、src/actions.js | 页面入口、本地存储和分享链接 |
 | src/sharing.js、supabase/migrations | 登录、谱夹分享链接和密码，团员打开链接的页面 |
+| src/welcome.css、src/privacy.js、src/privacy.css | 登录页的样式，隐私政策的文字和样式 |
 | src/sync.js | 登录后把已上传的乐谱下载到这台设备 |
 | src/loading.*、src/loading | 下载画面：唱片、五线谱和指挥棒 |
 | src/analytics.js | 访问统计，只在 Vercel 上启用 |

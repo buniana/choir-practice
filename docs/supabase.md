@@ -38,4 +38,6 @@ node tests/fake-supabase.js 5400
 ## 登录
 
 - Google：在 Supabase 的 Authentication → Sign In / Providers 里开启。网站目前只用这一种。
-- 邮箱：只有 Google 没有开启时才会出现，供自己测试。默认的发信服务只发给 Supabase 组织成员，每小时最多两封。要给别人用，需要自己的域名和 SMTP，然后在 `src/sharing.js` 的 `signThen` 里把按钮加回来。
+- 邮箱：只有 Google 没有开启时才会出现，供自己测试。默认的发信服务只发给 Supabase 组织成员，每小时最多两封。要给别人用，需要自己的域名和 SMTP，然后在 `src/sharing.js` 的 `showWelcome` 和 `signThen` 里把按钮加回来。
+- 隐私政策：`/privacy.html` 和 `/privacy-en.html`，文字在 `src/privacy.js`。保存或发送的内容有变化时要一起改，并更新 `policyDate`，大家下次登录会重新勾选。网址填在 Google Cloud → Google Auth Platform → Branding 的 Privacy policy link。
+- 微信里打开时，Google 会拒绝登录，所以那里只提示改用浏览器。团员练习不受影响。

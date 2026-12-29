@@ -28,6 +28,9 @@ function showDesk() {
     choose = find(".choose"),
     notice = find(".feedback"),
     picker = q(".file");
+  // The demo in one file has no other pages.
+  find(".policy-link").hidden = standalone;
+  if (isEnglish) find(".policy-link").href = "./privacy-en.html";
   if (standalone)
     find(".sharing").closest(".faq").hidden = true;
   if (db)
