@@ -316,3 +316,8 @@
 .rm-fan img:nth-child(2) { position: relative; z-index: 1; margin-top: 0; }
 .rm-fan img:last-child { transform: rotate(9deg); }
 .rm-fan p { padding: 8px 0 12px; color: var(--rm-muted); }
+.rm-round.on { background: var(--rm-sage-pale); }
+.rm-spot { position: relative; width: 390px; max-width: 100%; }
+.rm-spot .rm-phone { margin: 0; height: 844px; }
+.rm-spot .rm-me.sage .foot { position: absolute; inset: auto 0 0; }
+.rm-spot .rm-me.sage { position: relative; }
