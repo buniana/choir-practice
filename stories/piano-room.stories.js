@@ -125,6 +125,11 @@ export const 个人界面 = () => {
 // own instead of 我的 with next to nothing on it. The other one is in the archive.
 export const 登录页 = () =>
   doc("登录页", "没有登录时点右上角的人像，直接到这一页。不再多点一次「登录」，也不再出弹窗。按钮的颜色和「G」标志按 Google 的规定。用 Google 登录前要勾选隐私政策，默认不勾；没勾就点，这一行变红。访客不用勾。同一台设备只勾一次，政策更新后再勾。微信里不能用 Google 登录，改为提示在浏览器中打开。", `<div class="parts" style="gap:24px">${[["手机", p.welcome()], ["已勾选", p.welcome({ agreed: true })], ["没有勾选就点了 Google", p.welcome({ missed: true })], ["手机，英文", p.welcome({ lang: "en" })]].map(([t, html]) => `<div class="step" style="width:390px;max-width:100%"><small style="display:block;margin-bottom:8px">${t}</small>${html}</div>`).join("")}</div><h2>iPad 和电脑</h2>${p.welcome({ look: "wide", agreed: true })}`);
+// Waiting for approval, 29 December 2026.
+export const 我的_新版 = () => {
+  const set = (list) => `<div class="parts" style="gap:24px;align-items:start">${list.map(([t, html]) => `<div style="width:390px;max-width:100%"><small style="display:block;margin-bottom:8px">${t}</small>${html}</div>`).join("")}</div>`;
+  return doc("我的，新版", "原来退出登录和删除账号是整页最显眼的两行红字。现在收进「账号管理」，每项只占一行，正在分享的放到最前面。", `<h2>方案一：封面</h2>${set([["正在分享", p.mePlain()], ["还没有分享", p.mePlain(false)]])}<h2>方案二：和登录页一套</h2>${set([["正在分享", p.meSage()], ["还没有分享", p.meSage(false)]])}<h2>点开以后，两个方案一样</h2>${set([["账号管理", `<div class="framed">${p.meAccount}</div>`], ["问题反馈", `<div class="framed">${p.meFeedback}</div>`]])}`);
+};
 export const 隐私政策 = () =>
   doc("隐私政策", "从登录页、导入页最底下和「我的」最底下进入。文字在 src/privacy.js。", `<div class="parts" style="gap:24px">${Object.values(policy).map((html, i) => `<div class="rm-phone" style="margin:0;height:auto"><div class="page"><div class="bar">${p.round("back", i ? "Back" : "返回")}</div><div class="rm-policy">${html}</div></div></div>`).join("")}</div>`);
 

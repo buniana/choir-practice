@@ -56,3 +56,17 @@ export const welcome = ({ lang = "zh", look = "", art, filled = "", agreed = fal
   const t = words[lang];
   return `<div class="rm-phone rm-welcome ${look}" style="margin:0"><div class="art"><div class="bar">${round("back", t[6], filled)}<span></span>${round("language", t[7], filled)}</div>${art || record(t)}</div><div class="panel">${art ? `<h1 style="padding-bottom:8px">${t[1]}</h1>` : ""}<p>${t[2]}</p><button class="rm-google" onclick="const a=this.closest('.panel').querySelector('.agree');a.classList.toggle('missed',!a.querySelector('input').checked)"><img src="${new URL("../../src/google.webp", import.meta.url)}" alt="">${t[3]}</button><button class="rm-button secondary">${t[4]}</button><div class="agree${missed ? " missed" : ""}"><label><input type="checkbox" aria-label="${t[8]}"${agreed ? " checked" : ""}${missed ? ' aria-invalid="true"' : ""} onchange="this.closest('.agree').classList.remove('missed')"><i>${icon("check", 14)}</i></label><span>${t[5]}</span></div></div></div>`;
 };
+// 我的: one line for each thing, and what is rarely needed one step further in.
+export const line = (name, title, value = "") =>
+  `<button class="rm-line">${icon(name)}<span>${title}</span>${value ? `<small>${value}</small>` : ""}${icon("forward", 20)}</button>`;
+const out = [["23", "冬季音乐会", "整个谱夹 · 密码 2468"], ["13", "日常练声", "整个谱夹 · 密码 7315"], ["20", "春季专场", "整个谱夹 · 密码 0926"]];
+const mail = "lina@example.org";
+const settings = `<h2>设置</h2>${line("language", "语言", "中文")}${line("account", "账号管理")}`;
+const others = `<h2>其他</h2>${line("feedback", "问题反馈")}${line("lock", "隐私政策")}`;
+const nothing = `<div class="rm-none"><b>还没有分享</b><p>团员打开链接、输入密码就能练习</p>${button("选择谱夹")}</div>`;
+export const mePlain = (shared = true) =>
+  `<div class="rm-phone rm-me" style="margin:0"><div class="page"><div class="bar">${round("back", "返回")}<span></span></div><header><h1>我的</h1></header><div class="rm-who"><i>${print("disc")}</i><div><b>${mail}</b><small>已用 Google 登录</small></div></div><h2>正在分享</h2>${shared ? `<div class="rm-shared">${out.map(([id, name, note]) => `<button>${cover(id)}<b>${name}</b><small>${note.split(" · ")[1]}</small></button>`).join("")}</div>` : nothing}${settings}${others}</div></div>`;
+export const meSage = (shared = true) =>
+  `<div class="rm-phone rm-me sage" style="margin:0"><div class="art"><div class="bar">${round("back", "返回")}<span></span></div><div class="record">${print("disc", "disc")}${print("pivot")}${print("arm")}</div><h1>我的</h1><small>${mail}</small></div><div class="panel"><h2>正在分享</h2>${shared ? out.slice(0, 2).map(([id, name, note]) => pageRow(name, note, "forward").replace(/<i>.*?<\/i>/s, `<img src="${coverUrl(id)}" alt="" style="width:44px;height:44px;border-radius:var(--rm-r-tile)">`)).join("") : nothing}${settings}${others}</div></div>`;
+export const meAccount = `<div class="rm-sheet">${head("账号管理", mail)}${row("signOut", "退出登录", "乐谱会保留在此设备", "danger")}${row("trash", "删除账号", "关闭所有分享，并删除已上传的乐谱", "danger")}</div>`;
+export const meFeedback = `<div class="rm-sheet">${head("问题反馈", "请写下遇到的问题或建议。邮件会附上设备和浏览器的型号，方便查找原因。", "two")}<div class="rm-stack">${button("写邮件")}${button("复制邮箱地址", "secondary")}</div></div>`;
