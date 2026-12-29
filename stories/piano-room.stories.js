@@ -113,7 +113,7 @@ export const 个人界面 = () => {
   const settings = (out) => `<h2>设置</h2>${p.row("language", "语言", "Switch to English")}${out ? p.row("signOut", "退出登录", "乐谱会保留在此设备", "danger") + p.row("trash", "删除账号", "关闭所有分享，并删除已上传的乐谱", "danger") : ""}`;
   const mail = `<small style="display:block;margin:-8px 4px 0;color:var(--rm-muted)">lina@example.org</small>`;
   const back = `<div class="bar">${p.round("back", "返回")}<span></span></div>`;
-  const signIn = `<p style="margin:0 4px 16px;color:var(--rm-muted)">登录后可以分享谱夹，并管理分享链接。乐谱仍保存在此设备。</p>${p.button("登录")}`;
+  const signIn = `<p style="margin:0 4px 16px;color:var(--rm-muted)">不登录也可以练习。<br>登录后可以分享，并在其他设备下载</p>${p.button("登录")}`;
   const set = (list) => `<div class="parts" style="gap:24px">${list.map(([t, html]) => `<div style="width:390px;max-width:100%"><small>${t}</small>${html}</div>`).join("")}</div>`;
   return doc("个人界面", "退出登录现在放在某个链接的「管理分享」里，但它管的是整个账号。这里把账号、正在分享的链接和语言放到一起。比较过两种入口，2026 年 12 月 25 日选了方案一，已经用到网站里。", `
 <h2>方案一：右上角（已采用）</h2>${set([["首页：人像图标代替语言图标", phone(home([me]), p.nav(0))], ["我的", phone(back + head("我的") + mail + shares + settings(true), "")], ["未登录", phone(back + head("我的") + signIn + settings(false), "")]])}
