@@ -98,6 +98,9 @@ export const 登录_邮箱和密码 = () => {
   return doc("登录，邮箱和密码", "没有采用。2026 年 12 月 29 日决定先只用 Google：重设密码也要能发邮件。", steps(list));
 };
 
+export const 登录页_琴房 = () =>
+  doc("登录页，琴房", "没有采用。2026 年 12 月 29 日选了唱片：和标志、下载画面是一套，这张又和谱夹的封面太像。", p.welcome({ art: `<img class="photo" src="${p.coverUrl("piano")}" alt="">`, filled: "filled" }));
+
 export const 分享弹窗 = () =>
   doc("分享弹窗", "2026 年 12 月 25 日换掉。分享单首时多出一步，现在直接设置密码。再次分享的弹窗改成和「分享谱夹」同一种，单首用乐谱自己的封面。", `
 <div class="framed" style="width:390px;max-width:100%"><div class="rm-sheet">${p.head("分享乐谱", "晚风里的歌<br>仅分享这首乐谱。", "two")}<div class="rm-stack">${p.button("分享这首乐谱")}</div></div></div>`);

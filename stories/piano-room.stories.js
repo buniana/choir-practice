@@ -5,6 +5,7 @@ import { fonts } from "./piano-room/fonts.js";
 import { icon, icons } from "./piano-room/icons.js";
 import { picks, themes } from "../src/covers.js";
 import * as p from "./piano-room/parts.js";
+import { policy } from "../src/privacy.js";
 const style = document.createElement("style");
 style.textContent = fonts + css;
 document.head.append(style);
@@ -120,41 +121,12 @@ export const 个人界面 = () => {
 <h2>方案二：底部第四个（未采用）</h2>${set([["首页：语言图标不变", phone(home([p.round("language", "Switch to English")]), four(0))], ["我的", phone(head("我的") + mail + shares + settings(true), four(3))]])}`);
 };
 
-// Waiting for approval, 29 December 2026: a page of its own instead of 我的 with
-// next to nothing on it. The sheet cannot hold a picture and the way past it.
-export const 登录页 = () => {
-  const look = `<style>
-.rm-welcome{height:844px;background:var(--rm-sage)}
-.rm-welcome .art{position:relative;flex:1;min-height:0;overflow:hidden}
-.rm-welcome .rm-round.filled{background:var(--rm-bg)}
-.rm-welcome .art>.bar{gap:8px;position:absolute;inset:12px 10px auto;margin:0;z-index:1}
-.rm-welcome .art>.photo{width:100%;height:calc(100% + 28px);object-fit:cover}
-.rm-welcome .hello{position:absolute;left:24px;bottom:56px;z-index:1}
-.rm-welcome .hello span{font:var(--rm-body)}
-.rm-welcome h1{font:var(--rm-large);letter-spacing:-.02em}
-.rm-welcome .record{position:absolute;width:360px;aspect-ratio:1;right:-24px;top:64px}
-.rm-welcome .record img{position:absolute;inset:0;width:100%;height:100%}
-.rm-welcome .record .disc{inset:auto;left:3.516%;top:8.984%;width:85.94%;height:85.94%;animation:rm-turn 9s linear infinite}
-@keyframes rm-turn{to{transform:rotate(1turn)}}
-@media(prefers-reduced-motion:reduce){.rm-welcome .record .disc{animation:none}}
-.rm-welcome .panel{position:relative;display:flex;flex-direction:column;padding:32px 24px 24px;border-radius:28px 28px 0 0;background:var(--rm-bg);margin-top:-28px;z-index:1}
-.rm-welcome .panel h1{padding-bottom:8px}
-.rm-welcome .panel p{margin:0 0 24px;color:var(--rm-muted)}
-.rm-welcome .guest{height:54px;margin-top:4px;text-align:center;font:var(--rm-body);color:var(--rm-muted)}
-</style>`;
-  const bar = (side, kind = "") =>
-    `<div class="bar">${p.round("back", "返回", kind)}${side === "right" ? "<span></span>" : ""}${p.round("language", "Switch to English", kind)}</div>`;
-  const panel = (title) =>
-    `<div class="panel">${title}<p>登录后可以分享，并在其他设备下载</p>${p.button("用 Google 继续")}<button class="guest">以访客身份继续</button></div>`;
-  const part = (name, look = "") => `<img class="${look}" src="./app/loading/${name}.webp" alt="">`;
-  const phone = (art, title = "", side = "left", kind = "") => `<div class="rm-phone rm-welcome" style="margin:0"><div class="art">${bar(side, kind)}${art}</div>${panel(title)}</div>`;
-  const record = `<div class="record">${part("disc", "disc")}${part("pivot")}${part("arm")}</div><div class="hello"><span>欢迎来到</span><h1>合唱练习</h1></div>`;
-  return doc("登录页", "没有登录时点右上角的人像，直接到这一页。不再多点一次「登录」，也不再出弹窗。", look + `<div class="parts" style="gap:24px">${[
-    ["方案一：唱片，语言在左上角", phone(record)],
-    ["方案一：唱片，语言在右上角", phone(record, "", "right")],
-    ["方案二：琴房", phone(`<img class="photo" src="${p.coverUrl("piano")}" alt="">`, "<h1>合唱练习</h1>", "left", "filled")],
-  ].map(([t, html]) => `<div class="step" style="width:390px;max-width:100%"><small style="display:block;margin-bottom:8px">${t}</small>${html}</div>`).join("")}</div>`);
-};
+// The record was picked on 29 December 2026; waiting for a last look. A page of its
+// own instead of 我的 with next to nothing on it. The other one is in the archive.
+export const 登录页 = () =>
+  doc("登录页", "没有登录时点右上角的人像，直接到这一页。不再多点一次「登录」，也不再出弹窗。按钮的颜色和「G」标志按 Google 的规定。", `<div class="parts" style="gap:24px">${[["手机", p.welcome()], ["手机，英文", p.welcome({ lang: "en" })]].map(([t, html]) => `<div class="step" style="width:390px;max-width:100%"><small style="display:block;margin-bottom:8px">${t}</small>${html}</div>`).join("")}</div><h2>iPad 和电脑</h2>${p.welcome({ look: "wide" })}`);
+export const 隐私政策 = () =>
+  doc("隐私政策", "从登录页和首页最底下进入。", `<div class="parts" style="gap:24px">${Object.values(policy).map((html, i) => `<div class="rm-phone" style="margin:0;height:auto"><div class="page"><div class="bar">${p.round("back", i ? "Back" : "返回")}</div><div class="rm-policy">${html}</div></div></div>`).join("")}</div>`);
 
 // Several binders, as first agreed. The app has its own now.
 export const 可以点的谱夹 = () => {
