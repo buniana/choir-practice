@@ -81,6 +81,10 @@
   margin-top: 12px;
   text-align: center;
 }
+/* Signed in: filled as the tools of the practice page are when they are on. */
+:root[data-signed-in] .account svg > * {
+  fill: var(--rm-sage);
+}
 /* The colours Google asks for on a dark button, with its logo as it is. They are
    its rules, not ours, so they are not tokens. */
 #songfoliopreview .pill.google {
@@ -152,6 +156,19 @@
 #songfoliopreview .agree a {
   color: var(--rm-ink);
   text-decoration: none;
+}
+#songfoliopreview .agree.missed {
+  animation: agree-shake 0.4s ease-out;
+}
+@keyframes agree-shake {
+  20%,
+  60% {
+    transform: translateX(-6px);
+  }
+  40%,
+  80% {
+    transform: translateX(6px);
+  }
 }
 #songfoliopreview .agree.missed,
 #songfoliopreview .agree.missed a {

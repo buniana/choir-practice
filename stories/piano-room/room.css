@@ -224,7 +224,9 @@
 .rm-welcome .agree i { display: grid; place-items: center; width: 20px; height: 20px; border: 1.5px solid var(--rm-muted); border-radius: 50%; background: var(--rm-paper); color: transparent; }
 .rm-welcome .agree :checked + i { border-color: var(--rm-ink); background: var(--rm-ink); color: var(--rm-bg); }
 .rm-welcome .agree :focus-visible + i { outline: 2px solid var(--rm-ink); outline-offset: 2px; }
-.rm-welcome .agree.missed { color: var(--rm-danger); }
+.rm-welcome .agree.missed { color: var(--rm-danger); animation: rm-shake 0.4s ease-out; }
+@keyframes rm-shake { 20%, 60% { transform: translateX(-6px); } 40%, 80% { transform: translateX(6px); } }
+@media (prefers-reduced-motion: reduce) { .rm-welcome .agree.missed { animation: none; } }
 .rm-welcome .agree.missed i { border-color: var(--rm-danger); }
 .rm-welcome .agree a { color: var(--rm-ink); text-decoration: none; }
 .rm-welcome .agree.missed a { color: inherit; }

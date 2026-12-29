@@ -31,6 +31,13 @@ function keptAccount() {
   } catch {}
   return null;
 }
+// Scores are on the device with or without an account, so nothing else on the home
+// page tells the two apart: the person at the top right is filled once signed in.
+const accountLabel = () => (account ? say("我的，已登录", "Me, signed in") : say("我的", "Me"));
+function paintAccount() {
+  document.documentElement.toggleAttribute("data-signed-in", !!account);
+  for (const b of document.querySelectorAll(".account")) b.setAttribute("aria-label", accountLabel());
+}
 async function findAccount() {
   // Without a network Supabase keeps trying for half a minute. Nobody waits for that:
   // the page goes on with who is known, and hears of it if the sign-in has ended.
@@ -39,6 +46,7 @@ async function findAccount() {
     new Promise((done) => setTimeout(done, 2500, null)),
   ]);
   account = session?.user || keptAccount();
+  paintAccount();
   if (!account) {
     inbox = null;
     return keepMine(null);
@@ -53,13 +61,15 @@ async function findAccount() {
 // becomes 我的 by itself. With a sheet open someone is in the middle of something.
 const isStale = () => !account && !folder.hidden && !!part$(".welcome") && part$(".veil").hidden;
 async function noticeAccount() {
-  if (!isStale() || !keptAccount()) return;
+  if (account || !keptAccount()) return;
+  const stale = isStale();
   await findAccount();
-  if (account && part$(".welcome") && part$(".veil").hidden) await showFolder();
+  if (stale && account && part$(".welcome") && part$(".veil").hidden) await showFolder();
 }
 async function noticeEnd() {
   if (!account || keptAccount()) return;
   account = null;
+  paintAccount();
   keepMine(null);
   if (!folder.hidden && part$(".mine") && part$(".veil").hidden) await showFolder();
 }
@@ -345,6 +355,9 @@ function watchAgree(box) {
   const line = box.querySelector(".agree"),
     tick = line.querySelector("input");
   const mark = (missed) => {
+    // Off and on again, so that every try shakes and not only the first.
+    line.classList.remove("missed");
+    void line.offsetWidth;
     line.classList.toggle("missed", missed);
     tick.toggleAttribute("aria-invalid", missed);
   };
@@ -838,22 +851,25 @@ ${recordArt()}<div class="hello"><h1>${say("我的", "Me")}</h1><span>${plain(ac
 }
 const recordArt = () =>
   `<div class="record" aria-hidden="true">${["disc", "pivot", "arm"].map((name) => `<img class="${name}" src="./loading/${name}.webp" alt="">`).join("")}</div>`;
-// From 我的 with nothing shared yet: which binder. One that is empty has nothing to
-// share, and without any score the way on is to import some.
+// From 我的 with nothing shared yet: which binder. Always asked, even with a single
+// one, or nobody knows what is about to be shared. An empty one leads to its page,
+// to add scores first.
 async function chooseBinder() {
   const everything = await shelfList(),
     scoresOf = (b) => everything.filter(({ id }) => b.scores.includes(id)),
-    binders = bindersFor(everything).filter((b) => scoresOf(b).length);
-  if (!binders.length) return (location.hash = "");
-  if (binders.length === 1) return shareBinder(scoresOf(binders[0]), binders[0].id);
+    binders = bindersFor(everything);
+  // Without any score the way on is to import some.
+  if (!everything.length && binders.length < 2) return (location.hash = "");
   const sheet = shareSheet(
     say("选择谱夹", "Choose a binder"),
-    `<div class="failedlist" tabindex="0">${binders.map((b, i) => `<button type="button" class="listitem" data-at="${i}">${coverOf(b, "mini ")}<div class="grow"><b>${plain(binderTitle(b))}</b><small>${countText(scoresOf(b).length)}</small></div>${folderIcon("next", 20)}</button>`).join("")}</div>`,
+    `<p>${say("选择要分享给团员的谱夹。", "Which one would you like to share with your singers?")}</p><div class="failedlist" tabindex="0">${binders.map((b, i) => `<button type="button" class="listitem" data-at="${i}">${coverOf(b, "mini ")}<div class="grow"><b>${plain(binderTitle(b))}</b><small>${scoresOf(b).length ? countText(scoresOf(b).length) : say("还没有乐谱，请先添加", "No scores yet. Add some first")}</small></div>${folderIcon("next", 20)}</button>`).join("")}</div>`,
   );
   for (const row of sheet.querySelectorAll("[data-at]"))
     row.onclick = () => {
-      const one = binders[row.dataset.at];
-      shareBinder(scoresOf(one), one.id);
+      const one = binders[row.dataset.at],
+        list = scoresOf(one);
+      if (!list.length) return (location.hash = binderAddress(one));
+      shareBinder(list, one.id);
     };
 }
 function chooseLanguage() {
