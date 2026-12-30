@@ -36,6 +36,12 @@ function bow(x1, y1, x2, y2, dir, height) {
     [c, d] = side(height - 2.2);
   return `<path d="M${x1} ${y1}C${x1 + lean} ${a} ${x2 - lean} ${b} ${x2} ${y2}C${x2 - lean} ${d} ${x1 + lean} ${c} ${x1} ${y1}z" fill="currentColor" stroke="currentColor" stroke-width=".5" stroke-linejoin="round"/>`;
 }
+// The flag of a single note as it is engraved: wide where it leaves the stem, then
+// out and down to a fine point. dir is 1 when it hangs from the top of a stem.
+function flag(x, y, dir, size) {
+  const at = (...n) => n.map((v, i) => +(v * size * (i % 2 ? dir : 1)).toFixed(2)).join(" ");
+  return `<path transform="translate(${x} ${y})" d="M0 0C${at(0.6, 5, 3.2, 7.4, 5.6, 10.4)}C${at(8.6, 14.2, 9, 18.4, 6.4, 23.6)}C${at(7.4, 18.6, 6.2, 14.8, 3.4, 11.8)}C${at(2.2, 10.5, 1, 9.5, 0, 9)}z" fill="currentColor" stroke="currentColor" stroke-width=".4" stroke-linejoin="round"/>`;
+}
 // Printed value in sixteenths: 4 is a quarter, 6 a dotted quarter, 7 a double dot.
 function shape(n) {
   let base = 32;
@@ -162,17 +168,7 @@ function drawLine(frame, part, n, plainStaff = false) {
         );
         if (group.length === 1) {
           for (let i = 0; i < p.flags; i++)
-            beam += path(
-              "M" +
-                x +
-                " " +
-                (tail - i * sign * 6) +
-                "q10 " +
-                -sign * 7 +
-                " 6 " +
-                -sign * 16,
-              2.2,
-            );
+            beam += flag(x, tail - i * sign * 6, -sign, down ? 0.8 : p.flags > 1 ? 0.84 : 1);
         } else
           for (let level = 2; level <= p.flags; level++) {
             const next = group[j + 1],
