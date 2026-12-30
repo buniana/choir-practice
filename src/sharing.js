@@ -611,7 +611,9 @@ function confirmShare(what) {
   showShare(share, () => publish(what, null, part$("[data-do=copy]")));
 }
 async function saveCover(main) {
-  if (main && mine?.cover && mine.cover !== knownCover(main)) await rpc("save_choir_cover", { new_cover: knownCover(main) });
+  // On the very first share nothing is known from the server yet, and its binder
+  // starts with the usual cover.
+  if (main && (mine?.cover || "07") !== knownCover(main)) await rpc("save_choir_cover", { new_cover: knownCover(main) });
 }
 async function publish(what, setup, main) {
   let made;
