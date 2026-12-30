@@ -38,7 +38,7 @@ export const 练习页 = () =>
 <h2>声部按钮</h2><div class="parts" style="gap:12px">${p.voice()}${p.voice("男高", "treble8")}${p.voice("男低", "bass")}</div>
 <h2>听法切换</h2>${wide(p.segments())}
 <h2>播放栏</h2>${wide(`<div class="old-player"><button>♩ = 88</button>${p.play()}<button class="tool" aria-label="节拍器" aria-pressed="true">${icon("metronome", 30)}</button><button class="tool" aria-label="循环" aria-pressed="false">${icon("loop", 30)}</button></div>`)}
-<h2>正在唱的颜色</h2><div class="grid"><div><div class="swatch" style="background:#f9eed0"></div>正在唱的行<small>#F9EED0</small></div><div><div class="swatch" style="background:#8a4a22"></div>正在唱的字<small>#8A4A22</small></div></div>`);
+<h2>正在唱的颜色</h2><div class="grid"><div><div class="swatch" style="background:#f9eed0"></div>正在唱的行<small>#F9EED0</small></div><div><div class="swatch" style="background:#8a4a22"></div>正在唱的字<small>#8A4A22</small></div><div><div class="swatch" style="background:#e6eddf"></div>正在唱的行<small>#E6EDDF，2026-12-29 换掉：想要更淡</small></div></div>`);
 
 export const 首页 = () =>
   doc("首页", "2026 年 12 月 25 日换掉。导航改成浮在页面上，加号单独放在旁边，语言改成图标。", `
