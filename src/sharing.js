@@ -920,7 +920,18 @@ function askDeleteAccount() {
   const n = mine?.shares.length || 0;
   shareSheet(
     say("删除账号？", "Delete your account?"),
-    `<p>${n ? say(`正在分享的 ${n} 个链接将立即失效，团员无法再打开。`, `${n === 1 ? "The link you share stops" : `The ${n} links you share stop`} working at once.`) + "<br>" : ""}${say("邮箱和已上传的乐谱将从服务器删除，无法恢复。此设备上的乐谱会保留。", "Your email address and uploaded scores are deleted from the server for good. Scores on this device stay.")}</p>${button("sure", say("删除账号", "Delete account"), "solid remove")}${button("keep", say("取消", "Cancel"))}${problem}`,
+    `<p>${n ? say(`正在分享的 ${n} 个链接将立即失效，团员无法再打开。`, `${n === 1 ? "The link you share stops" : `The ${n} links you share stop`} working at once.`) + "<br>" : ""}${say("邮箱和已上传的乐谱将从服务器删除，无法恢复。此设备上的乐谱会保留。", "Your email address and uploaded scores are deleted from the server for good. Scores on this device stay.")}</p>${button("more", say("继续", "Continue"), "solid")}${button("keep", say("取消", "Cancel"))}`,
+    { more: askDeleteAgain, keep: closeFolderSheet },
+  );
+}
+// Nothing brings an account back, so it is asked twice. The only red button there is.
+function askDeleteAgain() {
+  const links = mine?.shares.length || 0,
+    scores = mine?.scores.length || 0,
+    lost = (icon, text) => `<li>${folderIcon(icon, 24)}<span>${text}</span></li>`;
+  shareSheet(
+    say("确定永久删除？", "Delete for good?"),
+    `<p>${say("此操作无法撤销，也无法找回。", "This cannot be undone.")}</p><ul class="lost">${links ? lost("link", say(`${links} 个分享链接立即失效`, `${links} shared ${links === 1 ? "link stops" : "links stop"} working`)) : ""}${scores ? lost("note", say(`${scores} 首已上传的乐谱永久删除`, `${scores} uploaded ${scores === 1 ? "score" : "scores"} deleted`)) : ""}${lost("account", say("账号和邮箱永久删除", "Account and email deleted"))}</ul>${button("sure", say("永久删除账号", "Delete account for good"), "solid erase")}${button("keep", say("取消", "Cancel"))}${problem}`,
     {
       sure: async () => {
         try {

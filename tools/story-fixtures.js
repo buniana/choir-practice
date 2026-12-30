@@ -73,6 +73,7 @@ for (const [name, button] of [
     homeHeader: "header",
     drop: ".drop",
     faq: ".faq",
+    foot: ".page-foot",
   }))
     out[name] = html("#desk " + s);
   window.close();

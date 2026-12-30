@@ -365,3 +365,23 @@
     height: calc(100dvh - 72px - env(safe-area-inset-bottom));
   }
 }
+/* What goes with the account, and the only red button. */
+#songfoliopreview .lost {
+  list-style: none;
+  margin: 0 0 20px;
+  padding: 4px 16px;
+  border-radius: 20px;
+  background: var(--rm-card);
+}
+#songfoliopreview .lost li {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 44px;
+}
+#songfoliopreview .lost li + li {
+  border-top: 1px solid var(--rm-edge);
+}
+#songfoliopreview .pill.solid.erase {
+  background: var(--rm-danger);
+}
