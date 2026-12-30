@@ -50,7 +50,7 @@ function askFeedback() {
     `<textarea maxlength="2000" aria-label="${say("问题或建议", "Problem or idea")}" placeholder="${say("请描述遇到的问题或建议", "What went wrong, or what would you like?")}">${plain(draft.text)}</textarea>
 <span class="label">${say("截图（选填，最多 3 张）", "Screenshots (optional, up to 3)")}</span><div class="shots"></div><input type="file" class="pictures" accept="image/*" multiple hidden>
 ${mail ? "" : `<label><span>${say("联系方式（选填）", "How to reach you (optional)")}</span><input class="contact" maxlength="200" autocomplete="email" placeholder="${say("邮箱或微信号，方便回复", "Email, in case we have a question")}" value="${plain(draft.contact)}"></label>`}
-<small class="about">${mail ? say(`需要时会通过 ${plain(mail)} 联系你<br>`, `We may write to you at ${plain(mail)}<br>`) : ""}${say("会附上设备和浏览器的型号", "Your device and browser type are included")}</small><small role="alert"></small><button class="pill solid">${say("发送", "Send")}</button>`,
+<small class="about">${mail ? say(`需要时会通过 ${plain(mail)} 联系你<br>`, `We may write to you at ${plain(mail)}<br>`) : ""}${say("会附上设备类型、浏览器和窗口大小", "The type of device, browser and window size are included")}</small><small role="alert"></small><button class="pill solid">${say("发送", "Send")}</button>`,
     async () => {
       if (!draft.text.trim()) return;
       main.textContent = say("正在发送…", "Sending…");
