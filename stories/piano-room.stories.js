@@ -130,10 +130,10 @@ export const 我的_新版 = () => {
   const set = (list) => `<div class="parts" style="gap:24px;align-items:start">${list.map(([t, html]) => `<div style="width:390px;max-width:100%"><small style="display:block;margin-bottom:8px">${t}</small>${html}</div>`).join("")}</div>`;
   return doc("我的，新版", "原来退出登录和删除账号是整页最显眼的两行红字。现在收进「账号管理」，每项只占一行，正在分享的放到最前面。没有头像：团员看不到分享者是谁。", `<h2>方案一：封面（未采用）</h2>${set([["正在分享", p.mePlain()], ["还没有分享", p.mePlain(false)]])}<h2>方案二：和登录页一套（已采用）</h2>${set([["正在分享", p.meSage()], ["还没有分享", p.meSage(false)]])}<h2>点「账号管理」</h2>${set([["", `<div class="framed">${p.meAccount}</div>`]])}<h2>点「选择谱夹」，只有一个谱夹时也先选</h2>${set([["", `<div class="framed">${p.pickBinder}</div>`]])}`);
 };
-// Waiting for a choice. The red button is new, so it starts here.
+// The fourth was picked on 29 December 2026 and is in the app as askDeleteAgain in src/sharing.js.
 export const 删除账号_再确认一次 = () => {
   const set = (list) => `<div class="parts" style="gap:24px;align-items:start">${list.map(([t, html]) => `<div style="width:390px;max-width:100%"><small style="display:block;margin-bottom:8px">${t}</small><div class="framed">${html}</div></div>`).join("")}</div>`;
-  const box = doc("删除账号，再确认一次", "删除后找不回来，所以问两次。现在的主按钮都是黑色，和「完成」「继续」一样，看不出危险，所以最后一步需要新的红色按钮。红色用已有的 --rm-danger。", `<h2>第一次</h2>${set([["和现在一样，按钮改成「继续」", p.deleteFirst]])}<h2>第二次，四种样子</h2>${set([["一　红色按钮", p.deleteAgain.button], ["二　整张弹窗变红（太吓人，不用）", p.deleteAgain.sheet], ["三　要按住 2 秒，红色填满才删除", p.deleteAgain.hold], ["四　只有按钮是红色", p.deleteAgain.calm]])}`);
+  const box = doc("删除账号，再确认一次", "删除后找不回来，所以问两次。现在的主按钮都是黑色，和「完成」「继续」一样，看不出危险，所以最后一步需要新的红色按钮。红色用已有的 --rm-danger。", `<h2>第一次</h2>${set([["和现在一样，按钮改成「继续」", p.deleteFirst]])}<h2>第二次，四种样子</h2>${set([["一　红色按钮", p.deleteAgain.button], ["二　整张弹窗变红（太吓人，不用）", p.deleteAgain.sheet], ["三　要按住 2 秒，红色填满才删除", p.deleteAgain.hold], ["四　只有按钮是红色（已采用）", p.deleteAgain.calm]])}`);
   const hold = box.querySelector(".hold"), say = (text) => (hold.firstChild.textContent = hold.dataset.text = text);
   let from = 0, frame = 0;
   const stop = () => {
