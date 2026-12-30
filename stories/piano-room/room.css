@@ -224,7 +224,9 @@
 .rm-welcome .agree i { display: grid; place-items: center; width: 20px; height: 20px; border: 1.5px solid var(--rm-muted); border-radius: 50%; background: var(--rm-paper); color: transparent; }
 .rm-welcome .agree :checked + i { border-color: var(--rm-ink); background: var(--rm-ink); color: var(--rm-bg); }
 .rm-welcome .agree :focus-visible + i { outline: 2px solid var(--rm-ink); outline-offset: 2px; }
-.rm-welcome .agree.missed { color: var(--rm-danger); }
+.rm-welcome .agree.missed { color: var(--rm-danger); animation: rm-shake 0.4s ease-out; }
+@keyframes rm-shake { 20%, 60% { transform: translateX(-6px); } 40%, 80% { transform: translateX(6px); } }
+@media (prefers-reduced-motion: reduce) { .rm-welcome .agree.missed { animation: none; } }
 .rm-welcome .agree.missed i { border-color: var(--rm-danger); }
 .rm-welcome .agree a { color: var(--rm-ink); text-decoration: none; }
 .rm-welcome .agree.missed a { color: inherit; }
@@ -314,3 +316,11 @@
 .rm-fan img:nth-child(2) { position: relative; z-index: 1; margin-top: 0; }
 .rm-fan img:last-child { transform: rotate(9deg); }
 .rm-fan p { padding: 8px 0 12px; color: var(--rm-muted); }
+.rm-round.on { background: var(--rm-sage-pale); }
+.rm-spot { position: relative; width: 390px; max-width: 100%; }
+.rm-spot .rm-phone { margin: 0; height: 844px; }
+.rm-spot .rm-me.sage .foot { position: absolute; inset: auto 0 0; }
+.rm-spot .rm-me.sage { position: relative; }
+/* It stands still, needle up, until it is tapped. */
+.rm-me.sage .record .disc { animation-play-state: paused; }
+.rm-me.sage .record .arm { transform-origin: 87.5% 15.234%; transform: rotate(-13deg); }

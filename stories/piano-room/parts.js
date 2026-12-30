@@ -76,7 +76,7 @@ export const empties = {
 };
 export const meSage = (shared = true, empty = empties.row) =>
   `<div class="rm-phone rm-me sage" style="margin:0"><div class="art"><div class="bar">${round("back", "返回")}<span></span></div><div class="record">${print("disc", "disc")}${print("pivot")}${print("arm")}</div><h1>我的</h1><small>${mail}</small></div><div class="panel"><h2>正在分享</h2>${shared ? out.slice(0, 2).map(([id, name, note]) => pageRow(name, note, "forward").replace(/<i>.*?<\/i>/s, `<img src="${coverUrl(id)}" alt="" style="width:44px;height:44px;border-radius:var(--rm-r-tile)">`)).join("") : empty}${settings}${others}</div></div>`;
-export const meAccount = `<div class="rm-sheet">${head("账号管理", mail + "<br>已使用 Google 登录", "two")}${row("signOut", "退出登录", "乐谱会保留在此设备", "danger")}${row("trash", "删除账号", "关闭所有分享，并删除已上传的乐谱", "danger")}</div>`;
+export const meAccount = `<div class="rm-sheet">${head("账号管理", mail + "<br>已使用 Google 登录", "two")}${row("trash", "删除账号", "关闭所有分享，并删除已上传的乐谱", "danger")}${row("signOut", "退出登录", "乐谱会保留在此设备", "danger")}</div>`;
 // A form instead of an email: works inside WeChat, and nobody's address is public.
 const shot = (n) => `<span class="rm-shot"><img src="${Object.values(scores)[n]}" alt=""><button aria-label="移除截图">${icon("close", 14)}</button></span>`;
 export const feedbackForm = (text = "", shots = 0) =>
@@ -86,3 +86,6 @@ export const feedbackInbox = `<div class="rm-phone rm-me" style="margin:0;height
 const tell = `<div class="bar"><span></span>${round("support", "问题反馈")}</div>`;
 export const guestCode = `<div class="rm-phone rm-guest" style="margin:0"><div class="page">${tell}<div class="ask">${cover("23")}<h1>冬季音乐会</h1><p>6 首乐谱 · 请输入密码</p>${code("24")}${button("打开")}<p style="margin-top:20px">没有密码？请联系分享者。</p></div></div></div>`;
 export const guestList = `<div class="rm-phone rm-guest" style="margin:0"><div class="page">${tell}<div class="top">${cover("23")}<div><h1>冬季音乐会</h1><small>6 首 · 仅供查看和练习</small></div></div>${["晚风里的歌", "清晨练声", "归途", "山谷回声", "星河渡口", "雪落无声"].map((t) => pageRow(t, "16 小节 · 4 个声部", "forward")).join("")}</div></div>`;
+// 我的 in the navigation once signed in, agreed on 29 December 2026.
+export const navMe = (at = 0) =>
+  `<nav class="rm-nav four" aria-label="主导航"><span>${[["binder", "谱夹"], ["song", "全部乐谱"], ["history", "最近练习"], ["account", "我的"]].map(([name, text], i) => `<button data-tab="${i}" aria-label="${text}"${i === at ? ' aria-current="page"' : ""}>${icon(i !== at ? name : name === "account" ? "accountOn" : name + "On")}${i === at ? `<b>${text}</b>` : ""}</button>`).join("")}</span><button class="add" aria-label="添加">${icon("add", 26)}</button></nav>`;

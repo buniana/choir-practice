@@ -105,14 +105,18 @@ function wayBack() {
   }
 }
 // The plus stays in the same place and adds to the page that is open.
+// Signed in, 我的 is the fourth page; without an account it is the way to sign in, at
+// the top right.
+const meTab = tabs.length;
 function drawNav(tab, add) {
-  const nav = part$(".nav");
+  const nav = part$(".nav"),
+    pages = db && account ? [...tabs, ["me", "account", "我的", "Me"]] : tabs;
   nav.hidden = false;
   floatingNav(nav, {
     label: say("主导航", "Main"),
-    items: tabs.map(([, icon, zh, en]) => ({ name: say(zh, en), icon: iconLines(icon), on: iconLines(icon + "On") })),
+    items: pages.map(([, icon, zh, en]) => ({ name: say(zh, en), icon: iconLines(icon), on: iconLines(icon + "On") })),
     at: tab,
-    pick: (i) => (location.hash = tabs[i][0] && "tab=" + tabs[i][0]),
+    pick: (i) => (location.hash = i === meTab ? "me" : tabs[i][0] && "tab=" + tabs[i][0]),
     add,
   });
 }

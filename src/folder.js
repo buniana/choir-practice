@@ -33,6 +33,7 @@ const folderIcons = {
   beatbox: '<g transform="rotate(42 12 12)"><circle cx="12" cy="6.1" r="4.3"/><path d="M8.3 4.7q3.7 1.7 7.4 0M8.7 10.3h6.6l-1.2 10q-.1 1-1.1 1h-2q-1 0-1.1-1z"/></g>',
   download: '<path d="M12 4v11M8 11.5l3.300 3.200q.7.65 1.400 0L16 11.500M5 16v1.500q0 3 3 3h8q3 0 3-3V16"/>',
   support: '<circle cx="12" cy="12" r="8.500"/><path d="M9.500 9.700q.2-2.300 2.500-2.300t2.500 2.100q0 1.300-1.300 2.100-1.200.7-1.200 1.900"/><path d="M12 16.300v.01" stroke-width="2"/>',
+  accountOn: '<circle cx="12" cy="8" r="3.7" fill="currentColor"/><path d="M5 19.5q0-5.6 7-5.6t7 5.6z" fill="currentColor"/>',
   account: '<circle cx="12" cy="8" r="3.7"/><path d="M5 19.5q0-5.6 7-5.6t7 5.6z"/>',
   language: '<path d="M2.8 6.3h9.4M7.5 3.9v2.4M10.3 6.3q-1.3 4.9-6.9 7.5M4.9 6.3q1.3 4.3 5.2 6.3M11.9 20.3l4.5-10 4.5 10M13.4 17h6"/>',
   rename: '<path d="M4.5 19.5h3.6L19 8.6q.9-.9 0-1.8L17.2 5q-.9-.9-1.8 0L4.5 15.9zM13 7.4l3.6 3.6"/>',
@@ -178,6 +179,25 @@ const listRow = (entry, i, note = factsNote) =>
 const shelfNote = (entry) => accessNote(entry).replace(" · ", "") || scoreFacts(entry);
 const shelfTile = (entry, i, note = factsNote) =>
   `<div class="tile"><button type="button" data-score="${i}"><span class="sheetcover" aria-hidden="true">${coverLines(entry.song)}</span><b>${plain(entry.song.title)}</b><small>${(note === factsNote ? shelfNote : note)(entry)}</small></button>${moreButton(entry, i)}</div>`;
+// Files chosen from the plus, on whatever page it was.
+function takeFiles(binders, binder) {
+  const adding = part$(".nav .add");
+  const picker = part$(".folder-file");
+  picker.onchange = async () => {
+    const files = [...picker.files];
+    if (!files.length) return;
+    closeFolderSheet();
+    adding.disabled = true;
+    part$(".folder-status").textContent = uiText("正在读谱…");
+    const result = await importFiles(files);
+    // The new scores are shown where they went.
+    const target = binders.find((b) => b.id === importInto) || binders[0];
+    // 我的 has no list of its own to say that a file could not be read.
+    if ((result.added.length || result.clashes.length || location.hash === "#me") && target.id !== binder?.id)
+      history.pushState(null, "", binderAddress(target));
+    await showFolder(result);
+  };
+}
 async function showFolder({ added = [], failed = [], clashes = [], updated = [], decided = false } = {}) {
   watchAddress();
   if (db && !account) await findAccount();
@@ -186,7 +206,7 @@ async function showFolder({ added = [], failed = [], clashes = [], updated = [],
     folder.hidden = false;
     closeFolderSheet();
     part$(".device").lang = document.documentElement.lang;
-    return account && location.hash === "#feedback" ? showInbox() : showMe();
+    return account && location.hash === "#feedback" ? showInbox() : showMe(await shelfList());
   }
   const everything = await shelfList(),
     binders = bindersFor(everything);
@@ -211,7 +231,7 @@ async function showFolder({ added = [], failed = [], clashes = [], updated = [],
   const top = binder
     ? `<div class="row"><button type="button" class="page-tool back" aria-label="${say("返回", "Back")}">${folderIcon("back", 24)}</button><span class="grow"></span>${db && list.length ? `<button type="button" class="page-tool share-all" aria-label="${uiText("分享")}">${folderIcon("share", 24)}</button>` : ""}<button type="button" class="page-tool binder-more" aria-haspopup="dialog" aria-label="${uiText("更多操作：")}${plain(binderTitle(binder))}">${folderIcon("more", 24)}</button></div>
 <div class="foliohead">${coverOf(binder)}<div class="grow"><h1>${plain(binderTitle(binder))}</h1><small>${countText(list.length)}</small>${db ? `<small>${wholeShare(binder.id) ? say("分享中 · 需要密码", "Shared · Passcode on") : list.some(({ id }) => isShared(id)) ? say("部分乐谱已分享", "Some scores are shared") : say("仅自己可见", "Only you")}</small>` : ""}</div></div>`
-    : `<div class="row"><h1>${say(tabs[tab][2], tabs[tab][3])}</h1>${db ? `<button type="button" class="page-tool account" aria-label="${say("我的", "Me")}">${folderIcon("account", 24)}</button>` : `<button type="button" class="lang" aria-label="${otherLanguage}">${folderIcon("language", 26)}</button>`}</div>`;
+    : `<div class="row"><h1>${say(tabs[tab][2], tabs[tab][3])}</h1>${db && account ? "" : db ? `<button type="button" class="page-tool account" aria-label="${accountLabel()}">${folderIcon("account", 24)}</button>` : `<button type="button" class="lang" aria-label="${otherLanguage}">${folderIcon("language", 26)}</button>`}</div>`;
   const safe = !!db && list.length > 0 && list.every(({ id }) => cloudScore(id));
   const kept = `<small>${privateBrowsing ? uiText(privateNote) : safe ? say("已上传，可在其他设备下载", "Uploaded. You can download it on other devices") : uiText("仅保存在此设备，清除浏览器数据后将丢失")}</small>`;
   const names = (entry) => placeText(entry.id) || say("未放入谱夹", "Not in a binder");
@@ -239,8 +259,8 @@ ${body}
     for (const b of folder.querySelectorAll(".nav .add, .add-scores")) b.onclick = () => addScores(binder, everything);
   } else {
     // Without sharing there is no account, so only the language is left.
-    if (db) part$(".account").onclick = openMe;
-    else part$(".lang").onclick = switchLanguage;
+    if (!db) part$(".lang").onclick = switchLanguage;
+    else if (!account) part$(".account").onclick = openMe;
   }
   for (const button of part$(".content").querySelectorAll("[data-binder]"))
     button.onclick = () => (location.hash = binderAddress({ id: button.dataset.binder }));
@@ -269,20 +289,7 @@ ${body}
     };
   const adding = part$(".nav .add");
   if (!binder) adding.onclick = () => (tab ? startImport(binders) : addSheet(binders));
-  const picker = part$(".folder-file");
-  picker.onchange = async () => {
-    const files = [...picker.files];
-    if (!files.length) return;
-    closeFolderSheet();
-    adding.disabled = true;
-    part$(".folder-status").textContent = uiText("正在读谱…");
-    const result = await importFiles(files);
-    // The new scores are shown where they went.
-    const target = binders.find((b) => b.id === importInto) || binders[0];
-    if ((result.added.length || result.clashes.length) && target.id !== binder?.id)
-      history.pushState(null, "", binderAddress(target));
-    await showFolder(result);
-  };
+  takeFiles(binders, binder);
   for (const button of folder.querySelectorAll("[data-remove]"))
     button.onclick = async () => {
       const entry = list[button.dataset.remove];

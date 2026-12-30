@@ -53,6 +53,23 @@
   height: 85.938%;
   animation: record-turn 9s linear infinite;
 }
+#songfoliopreview button.record {
+  padding: 0;
+  border-radius: 50%;
+}
+#songfoliopreview button.record .arm {
+  transform-origin: 87.5% 15.234%;
+  transition: transform 0.7s cubic-bezier(0.4, 0, 0.2, 1);
+}
+#songfoliopreview button.record.still .arm {
+  transform: rotate(-13deg);
+}
+#songfoliopreview button.record .disc {
+  animation-delay: 0.4s;
+}
+#songfoliopreview button.record.still .disc {
+  animation-play-state: paused;
+}
 @keyframes record-turn {
   to {
     transform: rotate(1turn);
@@ -80,6 +97,10 @@
 #songfoliopreview .welcome .problem {
   margin-top: 12px;
   text-align: center;
+}
+/* Signed in: filled as the tools of the practice page are when they are on. */
+:root[data-signed-in] .account svg > * {
+  fill: var(--rm-sage);
 }
 /* The colours Google asks for on a dark button, with its logo as it is. They are
    its rules, not ours, so they are not tokens. */
@@ -153,6 +174,19 @@
   color: var(--rm-ink);
   text-decoration: none;
 }
+#songfoliopreview .agree.missed {
+  animation: agree-shake 0.4s ease-out;
+}
+@keyframes agree-shake {
+  20%,
+  60% {
+    transform: translateX(-6px);
+  }
+  40%,
+  80% {
+    transform: translateX(6px);
+  }
+}
 #songfoliopreview .agree.missed,
 #songfoliopreview .agree.missed a {
   color: var(--rm-danger);
@@ -214,13 +248,13 @@
 #songfoliopreview .mine .record {
   width: min(190px, 48vw);
   top: calc(40px + env(safe-area-inset-top));
-  right: max(-8px, 50% - 312px);
+  right: max(8px, 50% - 312px);
 }
 #songfoliopreview .mine .hello {
   top: calc(100px + env(safe-area-inset-top));
   bottom: auto;
   left: max(24px, 50% - 312px);
-  right: calc(max(-8px, 50% - 312px) + min(190px, 48vw) + 4px);
+  right: calc(max(8px, 50% - 312px) + min(190px, 48vw) + 4px);
 }
 #songfoliopreview .mine .panel {
   flex: 1;
@@ -316,5 +350,19 @@
 @media (prefers-reduced-motion: reduce) {
   #songfoliopreview .record .disc {
     animation: none;
+  }
+}
+/* 我的 is one of the pages of the navigation, which floats over paper here too. */
+#songfoliopreview .main:has(.mine) .nav {
+  background: var(--rm-bg);
+}
+/* The smallest phones, with four pages. */
+#songfoliopreview .nav.tight {
+  gap: 6px;
+  padding-inline: 6px;
+}
+@media (max-height: 500px) and (orientation: landscape) {
+  #songfoliopreview .main:has(.nav:not([hidden])) .mine {
+    height: calc(100dvh - 72px - env(safe-area-inset-bottom));
   }
 }
