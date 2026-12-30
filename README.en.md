@@ -4,7 +4,7 @@
 
 A phone-first practice player for choir singers. Catch up on a rehearsal you missed, learn your own part, or sing along with the full choir.
 
-[Open the app](https://choir-practice-rouge.vercel.app/?lang=en) · [中文 README](README.md) · [Original PRD](docs/PRD.md) (Chinese) · [Design and product decisions](docs/decisions.md) (Chinese) · [Sharing, sign-in and database setup](docs/supabase.md) (Chinese)
+[Open the app](https://choir-practice-rouge.vercel.app/?lang=en) · [Design system](https://choir-practice-storybook.vercel.app/?path=/story/%E5%9F%BA%E7%A1%80--%E9%A2%9C%E8%89%B2) (Storybook, in Chinese) · [中文 README](README.md) · [Original PRD](docs/PRD.md) (Chinese) · [Design and product decisions](docs/decisions.md) (Chinese) · [Sharing, sign-in and database setup](docs/supabase.md) (Chinese)
 
 Import a MuseScore or MusicXML file, choose a voice part and loop the hard bars. A leader can share a binder with a link and a 4-digit passcode. Singers need no account. Titles, lyrics and markings from an imported score stay in their original language.
 
@@ -78,6 +78,8 @@ Open the [local preview](http://127.0.0.1:4183) in your browser. After a change,
 `node tools/build.js --portfolio` writes `dist/Choir-Practice-EN.html`, a single-file English demo without accounts or sharing. You can also double-click the built `dist/index.html` to try a score quickly. There is no share button when it is opened this way.
 
 ### Design system (Storybook)
+
+Online at [choir-practice-storybook.vercel.app](https://choir-practice-storybook.vercel.app/?path=/story/%E5%9F%BA%E7%A1%80--%E9%A2%9C%E8%89%B2). Merging to `main` updates it. To run it on your computer:
 
 ```sh
 npm run storybook        # opens http://localhost:6006

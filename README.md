@@ -4,7 +4,7 @@
 
 给需要补排练、练自己声部或跟着全团唱的团员，做一个手机上就能用的读谱播放器。
 
-[打开合唱练习](https://choir-practice-rouge.vercel.app) · [English README](README.en.md) · [原始 PRD](docs/PRD.md) · [交互与产品决策](docs/decisions.md) · [分享、登录和数据库配置](docs/supabase.md)
+[打开合唱练习](https://choir-practice-rouge.vercel.app) · [设计系统](https://choir-practice-storybook.vercel.app/?path=/story/%E5%9F%BA%E7%A1%80--%E9%A2%9C%E8%89%B2)（Storybook） · [English README](README.en.md) · [原始 PRD](docs/PRD.md) · [交互与产品决策](docs/decisions.md) · [分享、登录和数据库配置](docs/supabase.md)
 
 A phone-first practice player for choir singers. Import a MuseScore or MusicXML file, pick a voice part and loop the hard bars. A leader shares a binder with a link and a 4-digit passcode; singers need no account. Imported titles, lyrics and score markings stay in the original language.
 
@@ -80,6 +80,8 @@ npm start
 运行 `node tools/build.js --portfolio` 会生成 `dist/Choir-Practice-EN.html`，一个不含账号和分享的英文单文件演示。构建出的 `dist/index.html` 也可以单独双击打开，用来快速试谱。这样打开时没有分享按钮。
 
 ### 设计系统（Storybook）
+
+在线查看：[choir-practice-storybook.vercel.app](https://choir-practice-storybook.vercel.app/?path=/story/%E5%9F%BA%E7%A1%80--%E9%A2%9C%E8%89%B2)，合并到 `main` 后会自动更新。也可以在本地运行：
 
 ```sh
 npm run storybook        # 本地打开 http://localhost:6006
