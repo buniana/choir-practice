@@ -1,10 +1,14 @@
 # Choir Practice
 
+![Choir Practice: a record, and the practice page on a phone looping bars 5 to 8](docs/images/cover-en.webp)
+
 A phone-first practice player for choir singers. Catch up on a rehearsal you missed, learn your own part, or sing along with the full choir.
 
 [Open the app](https://choir-practice-rouge.vercel.app/?lang=en) · [中文 README](README.md) · [Original PRD](docs/PRD.md) (Chinese) · [Design and product decisions](docs/decisions.md) (Chinese) · [Sharing, sign-in and database setup](docs/supabase.md) (Chinese)
 
 Import a MuseScore or MusicXML file, choose a voice part and loop the hard bars. A leader can share a binder with a link and a 4-digit passcode. Singers need no account. Titles, lyrics and markings from an imported score stay in their original language.
+
+![Four screens: binders, looping a few bars, sharing a binder, and a singer entering the passcode](docs/images/screens-en.webp)
 
 ## Getting started
 
