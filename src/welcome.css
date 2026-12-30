@@ -103,11 +103,11 @@
   fill: var(--rm-sage);
 }
 /* The colours Google asks for on a dark button, with its logo as it is. They are
-   its rules, not ours, so they are not tokens. */
+   its rules, not ours, so they are not tokens. Its thin grey edge is left out: that
+   is for dark pages, and Lina did not want it on ours. */
 #songfoliopreview .pill.google {
   gap: 10px;
   background: #131314;
-  box-shadow: inset 0 0 0 1px #8e918f;
   color: #e3e3e3;
 }
 #songfoliopreview .pill.google img {
@@ -116,7 +116,6 @@
 }
 #songfoliopreview .main[inert] .pill.google {
   background: var(--rm-card);
-  box-shadow: none;
   color: var(--rm-muted);
 }
 #songfoliopreview .agree {
