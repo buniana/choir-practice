@@ -1,10 +1,14 @@
 # 合唱练习
 
+![合唱练习：左边是唱片，右边是手机上的练习页，正在循环第 5 到 8 小节](docs/images/cover.webp)
+
 给需要补排练、练自己声部或跟着全团唱的团员，做一个手机上就能用的读谱播放器。
 
 [打开合唱练习](https://choir-practice-rouge.vercel.app) · [English README](README.en.md) · [原始 PRD](docs/PRD.md) · [交互与产品决策](docs/decisions.md) · [分享、登录和数据库配置](docs/supabase.md)
 
 A phone-first practice player for choir singers. Import a MuseScore or MusicXML file, pick a voice part and loop the hard bars. A leader shares a binder with a link and a 4-digit passcode; singers need no account. Imported titles, lyrics and score markings stay in the original language.
+
+![四个画面：谱夹，循环几小节，分享谱夹，团员输入密码](docs/images/screens.webp)
 
 ## 第一次使用
 
