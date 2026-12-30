@@ -31,12 +31,16 @@ function floatingNav(nav, { label, items, at, pick, add }) {
   plus.hidden = !add;
   plus.disabled = false;
   if (add) plus.setAttribute("aria-label", add);
+  // With four pages a phone has no room for the full width of each.
+  const width = window.innerWidth,
+    [closed, inset] = items.length < 4 || width >= 420 ? [52, 14] : width >= 360 ? [44, 10] : [38, 7];
+  nav.classList.toggle("tight", closed === 38);
   const edge = 5,
     // Where every tab starts and how wide it is with this one open.
     spots = (open) => {
       let x = edge;
       const tabs = buttons.map((b, i) => {
-        const tab = [x, i === open ? b.querySelector(".nav-label").offsetWidth + 60 : 52];
+        const tab = [x, i === open ? b.querySelector(".nav-label").offsetWidth + 32 + 2 * inset : closed];
         x += tab[1];
         return tab;
       });
@@ -61,8 +65,8 @@ function floatingNav(nav, { label, items, at, pick, add }) {
     for (const node of [bar, mark, ...icons]) for (const a of node.getAnimations?.() || []) a.cancel();
     buttons.forEach((b, i) => {
       b.style.setProperty("--width", to.tabs[i][1] + "px");
-      b.style.setProperty("--icon", to.tabs[i][0] + 14 + "px");
-      b.style.setProperty("--name", spots(i).tabs[i][0] + 46 + "px");
+      b.style.setProperty("--icon", to.tabs[i][0] + inset + "px");
+      b.style.setProperty("--name", spots(i).tabs[i][0] + inset + 32 + "px");
     });
     const start = to.tabs[open][0],
       end = start + to.tabs[open][1];
@@ -92,7 +96,7 @@ function floatingNav(nav, { label, items, at, pick, add }) {
     icons.forEach((icon, i) => {
       const ahead = forward ? i >= before : i <= before;
       play(icon, (t) => ({
-        transform: `translateX(${mix(from.icons[i], to.tabs[i][0] + 14, (ahead ? lead : trail)(t))}px)`,
+        transform: `translateX(${mix(from.icons[i], to.tabs[i][0] + inset, (ahead ? lead : trail)(t))}px)`,
       }));
     });
     play(bar, (t) => ({

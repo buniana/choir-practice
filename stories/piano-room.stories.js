@@ -133,11 +133,11 @@ export const 我的_新版 = () => {
 // The first was picked on 29 December 2026.
 export const 我的_暂无分享 = () =>
   doc("我的，暂无分享", "原来的卡片里，大标题重复了上面的「正在分享」，黑按钮又占满一整行，比整页其他内容都重。", `<div class="parts" style="gap:24px">${[["一　和列表一样的一行（已采用）", "row"], ["二　直接点谱夹", "covers"], ["三　小按钮加插画", "side"], ["四　不要卡片", "stack"]].map(([t, k]) => `<div style="width:390px;max-width:100%"><small style="display:block;margin-bottom:8px">${t}</small>${p.meSage(false, p.empties[k])}</div>`).join("")}</div>`);
-// Waiting for approval, 29 December 2026.
+// The first was agreed on 29 December 2026.
 export const 我的_放在哪里 = () => {
   const home = (tool, nav) => `<div class="rm-phone"><div class="page"><header><h1>谱夹</h1>${tool}</header>${p.resume("23", "晚风里的歌", "冬季音乐会 · 第 5 小节")}<h2>我管理的谱夹</h2><div class="rm-binders">${p.binder("23", "冬季音乐会", "6 首 · 分享中")}${p.binder("13", "日常练声", "3 首")}</div></div><div class="foot">${nav}</div></div>`;
   const inNav = p.meSage().replace(/<button class="rm-round "[^]*?<\/button>/, "<span></span>").replace(/<\/div>$/, `<div class="foot">${p.navMe(3)}</div></div>`);
-  return doc("我的，放在哪里", "登录后首页看不出来有没有登录。", `<div class="parts" style="gap:24px">${[["一　没有登录：在右上角", home(p.round("account", "我的"), p.nav(0))], ["一　登录以后：移到底部", home("", p.navMe(0))], ["一　点「我的」", inNav], ["二　一直在右上角，登录后加绿底", home(p.round("accountOn", "我的，已登录", "on"), p.nav(0))]].map(([t, html]) => `<div class="rm-spot"><small style="display:block;margin-bottom:8px">${t}</small>${html}</div>`).join("")}</div>`);
+  return doc("我的，放在哪里", "登录后首页看不出来有没有登录。", `<div class="parts" style="gap:24px">${[["一　没有登录：在右上角（已采用）", home(p.round("account", "我的"), p.nav(0))], ["一　登录以后：移到底部", home("", p.navMe(0))], ["一　点「我的」", inNav], ["二　一直在右上角，登录后加绿底", home(p.round("accountOn", "我的，已登录", "on"), p.nav(0))]].map(([t, html]) => `<div class="rm-spot"><small style="display:block;margin-bottom:8px">${t}</small>${html}</div>`).join("")}</div>`);
 };
 // Agreed on 29 December 2026, in the app as src/feedback.js.
 export const 问题反馈 = () => {

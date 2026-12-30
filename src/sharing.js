@@ -31,8 +31,9 @@ function keptAccount() {
   } catch {}
   return null;
 }
-// Scores are on the device with or without an account, so nothing else on the home
-// page tells the two apart: the person at the top right is filled once signed in.
+// Scores are on the device with or without an account, so little else tells the two
+// apart: signed in, 我的 is in the navigation, and on the import page, which has none,
+// the person at the top right is filled.
 const accountLabel = () => (account ? say("我的，已登录", "Me, signed in") : say("我的", "Me"));
 function paintAccount() {
   document.documentElement.toggleAttribute("data-signed-in", !!account);
@@ -57,21 +58,20 @@ async function findAccount() {
     if (kept.user === account.id) mine = kept.mine;
   } catch {}
 }
-// Signed in from another tab, or gone back to a sign-in page from before: that page
-// becomes 我的 by itself. With a sheet open someone is in the middle of something.
-const isStale = () => !account && !folder.hidden && !!part$(".welcome") && part$(".veil").hidden;
+// Signed in from another tab, or gone back to a page from before: it is drawn again
+// with the account. With a sheet open someone is in the middle of something.
+const isIdle = () => !folder.hidden && !pageParams.has("s") && part$(".veil").hidden && !part$(".pickhead");
 async function noticeAccount() {
   if (account || !keptAccount()) return;
-  const stale = isStale();
   await findAccount();
-  if (stale && account && part$(".welcome") && part$(".veil").hidden) await showFolder();
+  if (account && isIdle()) await showFolder();
 }
 async function noticeEnd() {
   if (!account || keptAccount()) return;
   account = null;
   paintAccount();
   keepMine(null);
-  if (!folder.hidden && part$(".mine") && part$(".veil").hidden) await showFolder();
+  if (isIdle()) await showFolder();
 }
 // Not at once: Supabase must not be called from inside its own event.
 db.auth.onAuthStateChange((event) => setTimeout(event === "SIGNED_OUT" ? noticeEnd : noticeAccount));
@@ -792,9 +792,11 @@ ${recordArt()}<div class="hello">${say("欢迎来到", "Welcome to")}<h1>${say("
     main.disabled = false;
   };
 }
-function showMe() {
+function showMe(everything) {
   if (!account) return showWelcome();
-  part$(".nav").hidden = true;
+  const binders = bindersFor(everything),
+    // With nothing imported there are no other pages to go to, only the import page.
+    alone = !everything.length && binders.length < 2;
   const line = (name, icon, title, value = "") =>
       `<button type="button" class="line" data-do="${name}">${folderIcon(icon, 24)}<span class="grow">${title}</span>${value ? `<small>${value}</small>` : ""}${folderIcon("next", 20)}</button>`,
     shares = mine?.shares || [],
@@ -811,8 +813,8 @@ function showMe() {
   const list = shares.length
     ? shares.map((s, i) => `<button type="button" class="listitem" data-share="${i}">${picture(s)}<div class="grow"><b>${plain(shareLabel(s))}</b><small>${note(s)} · ${say("密码", "Passcode")} ${codeOf(s)}</small></div>${folderIcon("next", 20)}</button>`).join("")
     : `<button type="button" class="listitem" data-do="pick"><span class="note">${folderIcon("plus", 24)}</span><div class="grow"><b>${say("选择谱夹", "Choose a binder")}</b><small>${say("暂无分享", "Nothing shared yet")}</small></div>${folderIcon("next", 20)}</button>`;
-  part$(".content").innerHTML = `<div class="welcome mine"><div class="art"><div class="bar"><button type="button" class="page-tool back" aria-label="${say("返回", "Back")}">${folderIcon("back", 24)}</button></div>
-${recordArt()}<div class="hello"><h1>${say("我的", "Me")}</h1><span>${plain(account.email || "")}</span></div></div>
+  part$(".content").innerHTML = `<div class="welcome mine"><div class="art"><div class="bar">${alone ? `<button type="button" class="page-tool back" aria-label="${say("返回", "Back")}">${folderIcon("back", 24)}</button>` : ""}</div>
+<button type="button" class="record still" aria-pressed="false" aria-label="${say("转动唱片", "Spin the record")}">${recordPrints}</button><div class="hello"><h1>${say("我的", "Me")}</h1><span>${plain(account.email || "")}</span></div></div>
 <div class="panel"><section><h2>${say("正在分享", "Shared")}</h2>${list}</section>
 <section class="settings"><h2>${say("设置", "Settings")}</h2>${line("language", "language", say("语言", "Language"), say("中文", "English"))}${line("manage", "account", say("账号管理", "Account"))}</section>
 <section class="others"><h2>${say("其他", "More")}</h2>${line("tell", "support", say("问题反馈", "Feedback"))}<a class="line" href="${policyPage}">${folderIcon("lock", 24)}<span class="grow">${say("隐私政策", "Privacy policy")}</span>${folderIcon("next", 20)}</a></section>
@@ -821,7 +823,19 @@ ${recordArt()}<div class="hello"><h1>${say("我的", "Me")}</h1><span>${plain(ac
     const target = part$(`.content [data-do=${name}]`);
     if (target) target.onclick = run;
   };
-  part$(".back").onclick = () => (location.hash = "");
+  // Only for fun: it stands still until it is tapped, needle up as on the download page.
+  part$(".mine .record").onclick = (e) => {
+    const record = e.currentTarget,
+      playing = record.classList.toggle("still") === false;
+    record.setAttribute("aria-pressed", String(playing));
+  };
+  part$(".nav").hidden = alone;
+  if (alone) part$(".back").onclick = () => (location.hash = "");
+  else {
+    drawNav(meTab, say("添加", "Add"));
+    part$(".nav .add").onclick = () => addSheet(binders);
+    takeFiles(binders);
+  }
   // After "later", or when the first try had no network.
   isWaiting().then((waiting) => {
     const rows = part$(".mine .settings");
@@ -849,8 +863,8 @@ ${recordArt()}<div class="hello"><h1>${say("我的", "Me")}</h1><span>${plain(ac
   loadInbox().then(addInbox);
   refreshOnce();
 }
-const recordArt = () =>
-  `<div class="record" aria-hidden="true">${["disc", "pivot", "arm"].map((name) => `<img class="${name}" src="./loading/${name}.webp" alt="">`).join("")}</div>`;
+const recordPrints = ["disc", "pivot", "arm"].map((name) => `<img class="${name}" src="./loading/${name}.webp" alt="" draggable="false">`).join("");
+const recordArt = () => `<div class="record" aria-hidden="true">${recordPrints}</div>`;
 // From 我的 with nothing shared yet: which binder. Always asked, even with a single
 // one, or nobody knows what is about to be shared. An empty one leads to its page,
 // to add scores first.
@@ -882,7 +896,7 @@ function manageAccount() {
     `<button type="button" class="listitem trash" data-do="${name}">${folderIcon(icon, 24)}<div class="grow"><b>${title}</b><small>${note}</small></div></button>`;
   shareSheet(
     say("账号管理", "Account"),
-    `<p class="address">${plain(account.email || "")}${account.app_metadata?.provider === "google" ? "<br>" + say("已使用 Google 登录", "Signed in with Google") : ""}</p><div class="sheetmenu">${row("out", "out", say("退出登录", "Sign out"), say("乐谱会保留在此设备", "Scores stay on this device"))}${row("erase", "trash", say("删除账号", "Delete account"), say("关闭所有分享，并删除已上传的乐谱", "Stops all sharing and deletes uploaded scores"))}</div>`,
+    `<p class="address">${plain(account.email || "")}${account.app_metadata?.provider === "google" ? "<br>" + say("已使用 Google 登录", "Signed in with Google") : ""}</p><div class="sheetmenu">${row("erase", "trash", say("删除账号", "Delete account"), say("关闭所有分享，并删除已上传的乐谱", "Stops all sharing and deletes uploaded scores"))}${row("out", "out", say("退出登录", "Sign out"), say("乐谱会保留在此设备", "Scores stay on this device"))}</div>`,
     { out: askSignOut, erase: askDeleteAccount },
   );
 }

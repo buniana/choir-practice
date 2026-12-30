@@ -22,7 +22,7 @@ Import a MuseScore or MusicXML file, choose a voice part and loop the hard bars.
 
 ### On another device
 
-Sign in with the same account from the person icon at the top right of the home or import page. Binders and scores you have shared download by themselves, and names, covers and new versions stay in sync. Scores you never shared stay on the first device, so import them again. Deleting a score on one device keeps the copy on the other. The same page has the language, your shared links, sign out and delete account.
+Sign in with the same account from the person icon at the top right of the home or import page. Binders and scores you have shared download by themselves, and names, covers and new versions stay in sync. Scores you never shared stay on the first device, so import them again. Deleting a score on one device keeps the copy on the other. Once signed in, **Me** is in the bottom bar. It has the language, your shared links, sign out and delete account.
 
 ### When a score changes
 
