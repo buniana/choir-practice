@@ -82,6 +82,7 @@ const lost = `<ul class="rm-lost"><li>${icon("link")}<span>1 个分享链接立�
 export const deleteFirst = `<div class="rm-sheet">${head("删除账号？", "正在分享的 1 个链接将立即失效，团员无法再打开。<br>邮箱和已上传的乐谱将从服务器删除，无法恢复。此设备上的乐谱会保留。", "two")}<div class="rm-stack">${button("继续")}${button("取消", "secondary")}</div></div>`;
 export const deleteAgain = {
   button: `<div class="rm-sheet">${head("确定永久删除？", "此操作无法撤销，也无法找回。")}${lost}<div class="rm-stack">${button("永久删除账号", "erase")}${button("取消", "secondary")}</div></div>`,
+  calm: `<div class="rm-sheet calm">${head("确定永久删除？", "此操作无法撤销，也无法找回。")}${lost}<div class="rm-stack">${button("永久删除账号", "erase")}${button("取消", "secondary")}</div></div>`,
   sheet: `<div class="rm-sheet alarm">${head("确定永久删除？", "此操作无法撤销，也无法找回。")}${lost}<div class="rm-stack">${button("永久删除账号", "erase")}${button("取消", "secondary")}</div></div>`,
   hold: `<div class="rm-sheet">${head("确定永久删除？", "此操作无法撤销，也无法找回。")}${lost}<div class="rm-stack"><button class="rm-button hold" data-text="按住 2 秒，永久删除"><span>按住 2 秒，永久删除</span></button>${button("取消", "secondary")}</div></div>`,
 };

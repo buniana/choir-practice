@@ -133,7 +133,7 @@ export const 我的_新版 = () => {
 // Waiting for a choice. The red button is new, so it starts here.
 export const 删除账号_再确认一次 = () => {
   const set = (list) => `<div class="parts" style="gap:24px;align-items:start">${list.map(([t, html]) => `<div style="width:390px;max-width:100%"><small style="display:block;margin-bottom:8px">${t}</small><div class="framed">${html}</div></div>`).join("")}</div>`;
-  const box = doc("删除账号，再确认一次", "删除后找不回来，所以问两次。现在的主按钮都是黑色，和「完成」「继续」一样，看不出危险，所以最后一步需要新的红色按钮。红色用已有的 --rm-danger。", `<h2>第一次</h2>${set([["和现在一样，按钮改成「继续」", p.deleteFirst]])}<h2>第二次，三种样子</h2>${set([["一　红色按钮", p.deleteAgain.button], ["二　整张弹窗变红", p.deleteAgain.sheet], ["三　要按住 2 秒，红色填满才删除", p.deleteAgain.hold]])}`);
+  const box = doc("删除账号，再确认一次", "删除后找不回来，所以问两次。现在的主按钮都是黑色，和「完成」「继续」一样，看不出危险，所以最后一步需要新的红色按钮。红色用已有的 --rm-danger。", `<h2>第一次</h2>${set([["和现在一样，按钮改成「继续」", p.deleteFirst]])}<h2>第二次，四种样子</h2>${set([["一　红色按钮", p.deleteAgain.button], ["二　整张弹窗变红（太吓人，不用）", p.deleteAgain.sheet], ["三　要按住 2 秒，红色填满才删除", p.deleteAgain.hold], ["四　只有按钮是红色", p.deleteAgain.calm]])}`);
   const hold = box.querySelector(".hold"), say = (text) => (hold.firstChild.textContent = hold.dataset.text = text);
   let from = 0, frame = 0;
   const stop = () => {
