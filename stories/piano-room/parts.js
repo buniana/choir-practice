@@ -77,6 +77,14 @@ export const empties = {
 export const meSage = (shared = true, empty = empties.row) =>
   `<div class="rm-phone rm-me sage" style="margin:0"><div class="art"><div class="bar">${round("back", "返回")}<span></span></div><div class="record">${print("disc", "disc")}${print("pivot")}${print("arm")}</div><h1>我的</h1><small>${mail}</small></div><div class="panel"><h2>正在分享</h2>${shared ? out.slice(0, 2).map(([id, name, note]) => pageRow(name, note, "forward").replace(/<i>.*?<\/i>/s, `<img src="${coverUrl(id)}" alt="" style="width:44px;height:44px;border-radius:var(--rm-r-tile)">`)).join("") : empty}${settings}${others}</div></div>`;
 export const meAccount = `<div class="rm-sheet">${head("账号管理", mail + "<br>已使用 Google 登录", "two")}${row("trash", "删除账号", "关闭所有分享，并删除已上传的乐谱", "danger")}${row("signOut", "退出登录", "乐谱会保留在此设备", "danger")}</div>`;
+// Deleting the account asks twice. Three looks for the second time.
+const lost = `<ul class="rm-lost"><li>${icon("link")}<span>1 个分享链接立即失效</span></li><li>${icon("song")}<span>9 首已上传的乐谱永久删除</span></li><li>${icon("account")}<span>账号和邮箱永久删除</span></li></ul>`;
+export const deleteFirst = `<div class="rm-sheet">${head("删除账号？", "正在分享的 1 个链接将立即失效，团员无法再打开。<br>邮箱和已上传的乐谱将从服务器删除，无法恢复。此设备上的乐谱会保留。", "two")}<div class="rm-stack">${button("继续")}${button("取消", "secondary")}</div></div>`;
+export const deleteAgain = {
+  button: `<div class="rm-sheet">${head("确定永久删除？", "此操作无法撤销，也无法找回。")}${lost}<div class="rm-stack">${button("永久删除账号", "erase")}${button("取消", "secondary")}</div></div>`,
+  sheet: `<div class="rm-sheet alarm">${head("确定永久删除？", "此操作无法撤销，也无法找回。")}${lost}<div class="rm-stack">${button("永久删除账号", "erase")}${button("取消", "secondary")}</div></div>`,
+  hold: `<div class="rm-sheet">${head("确定永久删除？", "此操作无法撤销，也无法找回。")}${lost}<div class="rm-stack"><button class="rm-button hold" data-text="按住 2 秒，永久删除"><span>按住 2 秒，永久删除</span></button>${button("取消", "secondary")}</div></div>`,
+};
 export const pickBinder = `<div class="rm-sheet">${head("选择谱夹", "选择要分享给团员的谱夹。")}${[["23", "冬季音乐会", "6 首"], ["13", "日常练声", "3 首"]].map(([id, name, note]) => pageRow(name, note, "forward").replace(/<i>.*?<\/i>/s, `<img src="${coverUrl(id)}" alt="" style="width:44px;height:44px;border-radius:var(--rm-r-tile)">`)).join("")}</div>`;
 // A form instead of an email: works inside WeChat, and nobody's address is public.
 const shot = (n) => `<span class="rm-shot"><img src="${Object.values(scores)[n]}" alt=""><button aria-label="移除截图">${icon("close", 14)}</button></span>`;
