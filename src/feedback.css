@@ -99,7 +99,9 @@
   margin-top: 24px;
 }
 #desk .page-foot :is(button, a) {
-  display: block;
+  display: flex;
+  align-items: center;
+  box-sizing: border-box;
   min-height: 44px;
   margin: 0;
   padding: 12px;
@@ -108,7 +110,7 @@
   text-decoration: underline;
   text-underline-offset: 3px;
 }
-#desk .page-foot button[hidden] {
+#desk .page-foot [hidden] {
   display: none;
 }
 @media (min-width: 700px) {
